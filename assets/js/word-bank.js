@@ -59,6 +59,19 @@ const WORDS = {
     {word:"FITA", syl:["FI","TA"]},
     {word:"TORRE", syl:["TOR","RE"]},
     {word:"PINGUIM", syl:["PIN","GUIM"]},
+    // palavras simples novas (figuras desenhadas em SVG)
+    {word:"TIO", syl:["TI","O"]},
+    {word:"TATU", syl:["TA","TU"]},
+    {word:"LOBO", syl:["LO","BO"]},
+    {word:"BOLO", syl:["BO","LO"]},
+    {word:"SUCO", syl:["SU","CO"]},
+    {word:"PERA", syl:["PE","RA"]},
+    {word:"CAMA", syl:["CA","MA"]},
+    {word:"SINO", syl:["SI","NO"]},
+    {word:"CAJU", syl:["CA","JU"]},
+    {word:"MAPA", syl:["MA","PA"]},
+    {word:"LUPA", syl:["LU","PA"]},
+    {word:"BULE", syl:["BU","LE"]},
   ],
   medio: [
     {word:"TOMATE", syl:["TO","MA","TE"]},
@@ -94,6 +107,14 @@ const WORDS = {
     {word:"BOMBEIRO", syl:["BOM","BEI","RO"]},
     {word:"GIRAFA", syl:["GI","RA","FA"]},
     {word:"PROFESSORA", syl:["PRO","FES","SO","RA"]},
+    // palavras simples novas (figuras desenhadas em SVG)
+    {word:"BONECA", syl:["BO","NE","CA"]},
+    {word:"PIPOCA", syl:["PI","PO","CA"]},
+    {word:"CORUJA", syl:["CO","RU","JA"]},
+    {word:"TUCANO", syl:["TU","CA","NO"]},
+    {word:"SAPATO", syl:["SA","PA","TO"]},
+    {word:"JABUTI", syl:["JA","BU","TI"]},
+    {word:"PIRULITO", syl:["PI","RU","LI","TO"]},
   ]
 };
 const WORDS_PER_ROUND = 8;
@@ -102,11 +123,33 @@ const LOCKED_ART = IMG_DIR + 'cat-nature.webp'; // figurinha ainda não coletada
 
 // Imagem de cada palavra (arquivos em assets/images/).
 // Palavras do banco que NÃO estão nesta lista ficam fora dos jogos
-// (ex.: VACA e VELA, que ainda não têm imagem; a AVÓ ganhou uma figura própria —
+// (a AVÓ ganhou uma figura própria —
 // antes ela usava a mesma figura do avô). Para incluir uma palavra nova:
-//   1. coloque a imagem em assets/images/ (ex.: vaca.webp)
-//   2. adicione a linha  "VACA": 'vaca.webp',  aqui embaixo
+//   1. coloque a imagem em assets/images/ (ex.: zebra.webp)
+//   2. adicione a linha  "ZEBRA": 'zebra.webp',  aqui embaixo
 const INDIVIDUAL_ART = {
+  // figuras novas desenhadas em SVG (e o Tio Tatá para TIO)
+  "TIO": 'tio-tata-rosto.webp',
+  "TATU": 'tatu.svg',
+  "LOBO": 'lobo.svg',
+  "BOLO": 'bolo.svg',
+  "SUCO": 'suco.svg',
+  "PERA": 'pera.svg',
+  "CAMA": 'cama.svg',
+  "SINO": 'sino.svg',
+  "CAJU": 'caju.svg',
+  "MAPA": 'mapa.svg',
+  "LUPA": 'lupa.svg',
+  "BULE": 'bule.svg',
+  "BONECA": 'boneca.svg',
+  "PIPOCA": 'pipoca.svg',
+  "CORUJA": 'coruja.svg',
+  "TUCANO": 'tucano.svg',
+  "SAPATO": 'sapato.svg',
+  "JABUTI": 'jabuti.svg',
+  "PIRULITO": 'pirulito.svg',
+  "VACA": 'vaca.svg',
+  "VELA": 'vela.svg',
   "CASA": 'casa.webp',
   "GELO": 'gelo.webp',
   "BOLA": 'bola.webp',
