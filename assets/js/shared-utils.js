@@ -584,6 +584,18 @@ function setupFullscreen(){
   btn.id = 'fsBtn';
   btn.className = 'fs-btn';
   row.appendChild(btn);
+  // "modo jogo" na tela cheia (fundo colorido, barra fina com o nome do jogo, jogo no centro).
+  // A Tabuada Aventura e o Cipó das Letras têm a tela cheia própria (data-fs-own).
+  if(!gameWindow.hasAttribute('data-fs-own')){
+    gameWindow.classList.add('fs-game');
+    const h1 = document.querySelector('.page-head h1'), ic = document.querySelector('.page-head .page-icon');
+    if(h1){
+      const tt = document.createElement('span');
+      tt.className = 'fs-title';
+      tt.innerHTML = (ic ? `<span class="fs-title-icon">${ic.innerHTML}</span>` : '') + `<span>${h1.textContent}</span>`;
+      row.insertBefore(tt, row.firstChild);
+    }
+  }
 
   let pseudo = false;
   const isNative = ()=> (document.fullscreenElement || document.webkitFullscreenElement) === gameWindow;

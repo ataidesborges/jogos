@@ -86,8 +86,10 @@ fGameOverRestartBtn.addEventListener('click', (e)=>{
 
 // (a tela cheia agora é a mesma de todos os jogos — ver shared-utils.js)
 
-function updateScoreUI(){ fScoreText.textContent = `${score} pontos`; }
+function updateScoreUI(){ fScoreText.textContent = `${score} pontos`; paintHud(); }
+function paintHud(){ const h = document.getElementById('fHud'); if(h) h.textContent = `${lives > 0 ? '❤️'.repeat(lives) : '💔'} ${score}`; }
 function updateLivesUI(){
+  paintHud();
   fLivesText.textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
 }
 
@@ -170,7 +172,28 @@ function jump(){
   bird.vy = cfg.jump;
 }
 
+// ao começar a jogar, o jogo ocupa a tela toda (como o Cipó das Letras e a Tabuada Aventura)
+const fGameWin = document.getElementById('gameWindow');
+function enterPlayFs(){
+  fGameWin.classList.add('f-playing');
+  const b = document.getElementById('fsBtn');
+  if(b && !fGameWin.classList.contains('is-fs')) b.click();
+}
+function leavePlayFs(){
+  fGameWin.classList.remove('f-playing');
+  const b = document.getElementById('fsBtn');
+  if(b && fGameWin.classList.contains('is-fs')) b.click();
+}
+document.getElementById('fExitFs').addEventListener('click', e => { e.stopPropagation(); leavePlayFs(); });
+document.getElementById('fExitFs').addEventListener('pointerdown', e => e.stopPropagation());
+let fWasFs = false;
+new MutationObserver(() => {
+  const fs = fGameWin.classList.contains('is-fs');
+  if(fWasFs && !fs) fGameWin.classList.remove('f-playing');
+  fWasFs = fs;
+}).observe(fGameWin, {attributes:true, attributeFilter:['class']});
 function startRun(){
+  enterPlayFs();
   if(phase !== 'idle') return;
   phase = 'playing';
   lastTime = null;
