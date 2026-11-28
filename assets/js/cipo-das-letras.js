@@ -27,13 +27,14 @@ const LETTER_COLORS = ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#06B6D4', '#
 const LEVELS = {
   // letterEvery: uma letra a cada quantas argolas · decoy: chance de uma letra errada perto da certa
   // hole: [chance de buraco, largura mínima, largura máxima] · air: chance de pula-pula no ar
-  facil:  {gapMin:200, gapMax:250, reach:330, letterR:27, letterEvery:2, decoy:.3, hole:[.65, 150, 210], air:.14, words:w => w.word.length <= 4},
-  medio:  {gapMin:220, gapMax:280, reach:320, letterR:25, letterEvery:2, decoy:.55, hole:[.78, 190, 260], air:.1, words:w => w.word.length >= 5 && w.word.length <= 6},
-  dificil:{gapMin:240, gapMax:310, reach:310, letterR:23, letterEvery:2, decoy:.8, hole:[.88, 230, 300], air:.07, words:w => w.word.length >= 6},
+  facil:  {gapMin:200, gapMax:250, reach:330, letterR:27, letterEvery:2, decoy:.3, hole:[.65, 150, 210], air:.14, beast:[16, 24], words:w => w.word.length <= 4},
+  medio:  {gapMin:220, gapMax:280, reach:320, letterR:25, letterEvery:2, decoy:.55, hole:[.78, 190, 260], air:.1, beast:[11, 17], words:w => w.word.length >= 5 && w.word.length <= 6},
+  dificil:{gapMin:240, gapMax:310, reach:310, letterR:23, letterEvery:2, decoy:.8, hole:[.88, 230, 300], air:.07, beast:[7, 12], words:w => w.word.length >= 6},
 };
 let level = 'facil';
 
 // ---------- estado ----------
+let beasts = [], beastT = 9; // bichos da floresta que atrapalham (arara voando, leãozinho andando)
 let phase = 'idle';  // idle | play | word | over
 let monkey, anchors, letters, pads, effects, camX, word, slots, next, planIdx, lastAnchorX, lives, score, wordsDone, lastWord, rope, holdDown, mistakes, t;
 
@@ -54,7 +55,7 @@ function reset(){
   phase = 'idle';
   t = 0;
   lives = 3; score = 0; wordsDone = 0;
-  anchors = []; letters = []; pads = []; effects = [];
+  anchors = []; letters = []; pads = []; effects = []; beasts = []; beastT = 9;
   camX = 0; lastAnchorX = 120; planIdx = 0; groundEnd = 620; segCount = 0; maxCam = 0;
   monkey = {x:150, y:250, px:150, py:250, face:1, spin:0, inv:0, squash:0};
   rope = null; holdDown = false;
@@ -63,7 +64,7 @@ function reset(){
   addAnchor(150, 110);
   newWord();
   // já começa pendurado na primeira argola
-  rope = {a:anchors[0], len:140};
+  rope = {a:anchors[0], len:140, turn:0}; lastAnchor = null;
   monkey.x = monkey.px = 150 - 110; monkey.y = monkey.py = 110 + 87;
   updateHud();
   cOverOv.classList.remove('show'); cDoneOv.classList.remove('show');
@@ -93,6 +94,7 @@ function paintWord(){
 function updateHud(){
   cScoreText.textContent = `${score} pontos`;
   cLivesText.textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
+  document.getElementById('cHud').textContent = `${lives > 0 ? '❤️'.repeat(lives) : '💔'} ${score}`;
 }
 
 // ---------- o caminho vai sendo criado à frente ----------
@@ -112,6 +114,14 @@ function letterFor(isRight){
 }
 
 let segCount = 0;
+// põe uma letra só se ficar longe das outras (letras grudadas confundem e não dá para escolher)
+const LETTER_GAP = 150;
+function addLetter(x, y, right){
+  y = Math.max(175, Math.min(360, y));
+  if(letters.some(l => !l.pop && Math.hypot(l.x - x, l.y - y) < LETTER_GAP)) return false;
+  letters.push({x, y, ch:letterFor(right), right, col:Math.floor(Math.random() * LETTER_COLORS.length), ph:Math.random() * 6, pop:0});
+  return true;
+}
 let groundEnd = 620, maxCam = 0; // onde acaba o último pula-pula do chão
 function extend(){
   const cfg = LEVELS[level];
@@ -126,11 +136,11 @@ function extend(){
       const mx = (prev.x + x) / 2 + (Math.random() - .5) * 60;
       const my = 190 + Math.random() * 150;
       const right = Math.random() < .75;
-      letters.push({x:mx, y:my, ch:letterFor(right), right, col:Math.floor(Math.random() * LETTER_COLORS.length), ph:Math.random() * 6, pop:0});
-      // letra errada bem pertinho da certa, para atrapalhar
+      addLetter(mx, my, right);
+      // letra errada no caminho, mas BEM separada da certa (dá para pegar uma sem encostar na outra)
       if(right && Math.random() < cfg.decoy){
-        const up = my > 270;
-        letters.push({x:mx + 25 + Math.random() * 30, y:up ? my - 85 : my + 80, ch:letterFor(false), right:false, col:Math.floor(Math.random() * LETTER_COLORS.length), ph:Math.random() * 6, pop:0});
+        const up = my > 265;
+        addLetter(mx + 110 + Math.random() * 40, up ? my - 150 : my + 140, false);
       }
     }
     // chão: pedaços de pula-pula com buracos de água no meio (cair no buraco perde um coração)
@@ -173,15 +183,23 @@ function ensureNextVisible(){
 }
 
 // ---------- controles: segurar = pendurar; soltar = voar ----------
-function nearestAnchor(){
-  // gruda na argola mais perto, seja da frente ou de trás (balançar certo é o que leva para a frente)
-  let best = null, bd = 1e9;
+let lastAnchor = null, lastLen = 140; // a argola que ele acabou de soltar e o tamanho do cipó
+function closest(list){
   const m = monkey;
-  anchors.forEach(a => {
-    const d = Math.hypot(a.x - m.x, a.y - m.y);
-    if(d < bd){ bd = d; best = a; }
-  });
+  let best = null, bd = 1e9;
+  list.forEach(a => { const d = Math.hypot(a.x - m.x, a.y - m.y); if(d < bd){ bd = d; best = a; } });
   return best;
+}
+function nearestAnchor(){
+  // Regra: continua na mesma argola. Só passa para a próxima se ele foi bem para a frente
+  // (soltou lá na ponta do balanço para a frente). No meio ou para trás, volta para a mesma.
+  const m = monkey;
+  if(lastAnchor && anchors.includes(lastAnchor)){
+    const forward = m.x - lastAnchor.x;
+    if(forward > Math.max(60, lastLen * .55)) return closest(anchors.filter(a => a.x > lastAnchor.x + 1)) || lastAnchor;
+    return lastAnchor;
+  }
+  return closest(anchors);
 }
 function press(){
   if(phase === 'over') return;
@@ -196,8 +214,15 @@ function grab(){
   const a = nearestAnchor();
   if(a){
     // o tamanho do fio é a distância na hora de apertar: apertou perto = fio curto; demorou = fio comprido
-    rope = {a, len:Math.max(70, Math.hypot(a.x - monkey.x, a.y - monkey.y))};
+    rope = {a, len:Math.max(70, Math.hypot(a.x - monkey.x, a.y - monkey.y)), turn:0};
     tone([660, 880], .08, 'sine', .05);
+    // cada vez que solta e pega de novo, ganha mais embalo (na direção em que já está indo)
+    const m = monkey, dx = m.x - a.x, dy = m.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const tx = -dy / d, ty = dx / d;
+    const vt = (m.x - m.px) * tx + (m.y - m.py) * ty;          // velocidade no sentido do balanço
+    const dir = Math.abs(vt) > 20 * subDt ? Math.sign(vt) : (tx > 0 ? 1 : -1);
+    const nv = vt * 1.05 + dir * 30 * subDt;                     // +5% e um empurrãozinho (embalo cresce aos poucos)
+    m.px = m.x - tx * nv; m.py = m.y - ty * nv;
   }
 }
 let skipRelease = false;
@@ -207,12 +232,28 @@ function release(){
   if(rope && phase === 'play'){
     // soltou: um empurrãozinho para a frente
     const vx = monkey.x - monkey.px, vy = monkey.y - monkey.py;
-    monkey.px = monkey.x - vx * 1.12; monkey.py = monkey.y - vy * 1.05;
+    monkey.px = monkey.x - vx * 1.04; monkey.py = monkey.y - vy * 1.02;
+    lastAnchor = rope.a; lastLen = rope.len;
     rope = null;
     monkey.spin = .001;
   }
 }
+// ao começar a jogar, o jogo ocupa a tela toda (igual à corrida da Tabuada Aventura)
+const gameWin = document.getElementById('gameWindow');
+let autoFs = false;
+function enterPlayFs(){
+  gameWin.classList.add('c-playing');
+  const b = document.getElementById('fsBtn');
+  if(b && !gameWin.classList.contains('is-fs')){ autoFs = true; b.click(); }
+}
+function leavePlayFs(){
+  gameWin.classList.remove('c-playing');
+  const b = document.getElementById('fsBtn');
+  if(b && gameWin.classList.contains('is-fs')) b.click();
+  autoFs = false;
+}
 function start(){
+  enterPlayFs();
   phase = 'play';
   cStartOv.classList.remove('show');
   holdDown = true; skipRelease = true;
@@ -236,22 +277,34 @@ function tone(freqs, dur, type, vol){
 }
 
 // ---------- física ----------
+let subDt = 1 / 240;
 function step(dt){
+  subDt = dt;
   const m = monkey;
   const vx = (m.x - m.px), vy = (m.y - m.py);
   m.px = m.x; m.py = m.y;
   m.x += vx * .999; m.y += vy * .999 + GRAV * dt * dt;
   if(rope){
-    const dx = m.x - rope.a.x, dy = m.y - rope.a.y, d = Math.hypot(dx, dy);
-    if(d > rope.len){ m.x = rope.a.x + dx / d * rope.len; m.y = rope.a.y + dy / d * rope.len; }
+    // o cipó fica firme (não afrouxa): com bastante embalo dá para dar a volta completa (360°)
+    const dx = m.x - rope.a.x, dy = m.y - rope.a.y, d = Math.hypot(dx, dy) || 1;
+    m.x = rope.a.x + dx / d * rope.len; m.y = rope.a.y + dy / d * rope.len;
+    // conta quanto girou em volta da argola
+    const ang = Math.atan2(m.y - rope.a.y, m.x - rope.a.x);
+    if(rope.ang !== undefined){
+      let da = ang - rope.ang;
+      if(da > Math.PI) da -= Math.PI * 2; else if(da < -Math.PI) da += Math.PI * 2;
+      rope.turn += da;
+      if(Math.abs(rope.turn) >= Math.PI * 2){ rope.turn -= Math.sign(rope.turn) * Math.PI * 2; fullLoop(); }
+    }
+    rope.ang = ang;
     // segurando muito tempo, o balanço vai perdendo força (para ganhar força: soltar e pegar de novo)
     const k = 1 - .35 * dt;
     m.px = m.x - (m.x - m.px) * k; m.py = m.y - (m.y - m.py) * k;
   }
   // fio comprido demais: encostou lá embaixo, solta o cipó (cai no pula-pula ou na água)
-  if(rope && m.y + 22 > GROUND - 2){ rope = null; noGrab = .4; m.py = Math.min(m.py, m.y - 2); }
+  if(rope && m.y + 22 > GROUND - 2){ lastAnchor = rope.a; lastLen = rope.len; rope = null; noGrab = .4; m.py = Math.min(m.py, m.y - 2); }
   // velocidade máxima (para não sair voando demais)
-  const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = 1250 * dt;
+  const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = 980 * dt;
   if(sp > max){ m.px = m.x - nvx / sp * max; m.py = m.y - nvy / sp * max; }
   // camas elásticas
   const fall = m.y - m.py;
@@ -296,7 +349,7 @@ function update(dt){
     const back = anchors.filter(a => a.x < m.x).pop() || anchors[0];
     // volta pendurado na argola, já puxado para trás para balançar
     m.x = m.px = back.x - 105; m.y = m.py = back.y + 75;
-    rope = {a:back, len:129};
+    rope = {a:back, len:129, turn:0};
     loseLife();
   }
 
@@ -317,8 +370,16 @@ function update(dt){
   if(holdDown && !rope) grab();
   anchors.forEach(a => a.glow = 0);
   if(phase === 'play' && !rope){ const a = nearestAnchor(); if(a) a.glow = 1; }
+  if(phase === 'play') updateBeasts(dt);
   effects.forEach(e => e.life -= dt * 1.2);
   effects = effects.filter(e => e.life > 0);
+}
+
+// deu uma volta completa no cipó!
+function fullLoop(){
+  score += 3; addPoints(3); updateHud();
+  effects.push({x:monkey.x, y:monkey.y - 30, text:'🔄 +3', life:1.2, ok:true});
+  tone([523, 659, 784, 1047], .35, 'triangle', .06);
 }
 
 function hitLetter(l){
@@ -340,6 +401,111 @@ function hitLetter(l){
     say(`Ops! A próxima letra é ${LETTER_NAMES[need] || need}.`, 0.95);
     loseLife();
   }
+}
+
+// ============================================================
+// Bichos da floresta (de vez em quando): encostar tira um coração
+// ============================================================
+function updateBeasts(dt){
+  const cfg = LEVELS[level], m = monkey;
+  beastT -= dt;
+  if(beastT <= 0 && beasts.length < 2){
+    beastT = cfg.beast[0] + Math.random() * (cfg.beast[1] - cfg.beast[0]);
+    if(Math.random() < .55){
+      // arara: entra pela direita voando para a esquerda (com aviso antes)
+      beasts.push({kind:'arara', x:camX + W + 140, y:150 + Math.random() * 170, vx:-(140 + Math.random() * 60), warn:1.1, ph:Math.random() * 6});
+    } else {
+      // leãozinho: anda em cima de um pula-pula do chão que ainda vai aparecer
+      const pad = pads.find(p => p.ground && p.x0 > camX + W * .8 && p.x1 - p.x0 > 160);
+      if(pad) beasts.push({kind:'leao', pad, x:pad.x0 + 40, y:pad.y, vx:55 + Math.random() * 25, ph:0});
+      else beastT = 2;
+    }
+  }
+  for(const b of beasts){
+    b.ph += dt;
+    if(b.kind === 'arara'){
+      if(b.warn > 0){ b.warn -= dt; b.x = camX + W + 140; continue; }
+      b.x += b.vx * dt; b.y += Math.sin(b.ph * 3) * 30 * dt;
+    } else {
+      b.x += b.vx * dt;
+      if(b.x > b.pad.x1 - 30){ b.x = b.pad.x1 - 30; b.vx = -Math.abs(b.vx); }
+      if(b.x < b.pad.x0 + 30){ b.x = b.pad.x0 + 30; b.vx = Math.abs(b.vx); }
+      b.y = b.pad.y - 22 + b.pad.boing * 7;
+    }
+    if(!(b.warn > 0) && m.inv <= 0 && Math.hypot(b.x - m.x, b.y - (m.y - 4)) < (b.kind === 'arara' ? 34 : 36)){
+      loseLife();
+      tone([300, 180], .3, 'sawtooth', .05);
+      effects.push({x:m.x, y:m.y - 30, text:b.kind === 'arara' ? 'Ai! 🦜' : 'Ai! 🦁', life:1, ok:false});
+      // empurrãozinho para longe do bicho
+      if(!rope){ const dir = m.x < b.x ? -1 : 1; m.px = m.x - dir * 260 * subDt; m.py = m.y + 320 * subDt; }
+    }
+  }
+  beasts = beasts.filter(b => b.warn > 0 || (b.x > camX - 300 && b.x < camX + W + 600));
+}
+
+function drawBeast(c, b){
+  if(b.kind === 'arara' && b.warn > 0){
+    // aviso piscando na borda da tela
+    if(Math.floor(b.warn * 6) % 2) return;
+    c.fillStyle = 'rgba(239,68,68,.9)'; c.beginPath(); c.arc(W - 26, b.y, 18, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.font = '800 22px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', W - 26, b.y + 1);
+    return;
+  }
+  const x = b.x - camX, y = b.y;
+  if(x < -80 || x > W + 80) return;
+  c.save(); c.translate(x, y);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  if(b.kind === 'arara'){
+    const flap = Math.sin(b.ph * 14);
+    // cauda comprida
+    c.fillStyle = '#2563EB'; c.strokeStyle = '#1E3A8A'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(12, 2); c.quadraticCurveTo(40, 10, 54, 22); c.quadraticCurveTo(38, 16, 12, 10); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#FACC15'; c.beginPath(); c.moveTo(12, 6); c.quadraticCurveTo(34, 14, 46, 24); c.quadraticCurveTo(32, 18, 12, 12); c.closePath(); c.fill();
+    // asa de trás
+    c.fillStyle = '#1D4ED8'; c.beginPath(); c.moveTo(4, -2); c.quadraticCurveTo(16, -20 - flap * 14, 30, -24 - flap * 16); c.quadraticCurveTo(22, -6, 10, 4); c.closePath(); c.fill(); c.stroke();
+    // corpo vermelho
+    c.fillStyle = '#EF4444'; c.strokeStyle = '#7F1D1D';
+    c.beginPath(); c.ellipse(0, 2, 18, 12, -.15, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); c.arc(-15, -6, 11, 0, 7); c.fill(); c.stroke();
+    // rosto branco, olho e bico
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-18, -6, 5, 6, 0, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(-18, -7, 2.4, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-17.3, -7.8, .9, 0, 7); c.fill();
+    c.fillStyle = '#374151'; c.strokeStyle = '#111827';
+    c.beginPath(); c.moveTo(-24, -9); c.quadraticCurveTo(-36, -8, -33, 2); c.quadraticCurveTo(-28, -2, -24, -1); c.closePath(); c.fill(); c.stroke();
+    // asa da frente (verde e amarela)
+    c.fillStyle = '#22C55E'; c.strokeStyle = '#14532D';
+    c.beginPath(); c.moveTo(-4, 0); c.quadraticCurveTo(6, -24 - flap * 18, 22, -30 - flap * 20); c.quadraticCurveTo(14, -8, 4, 6); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#FACC15'; c.beginPath(); c.moveTo(0, -2); c.quadraticCurveTo(6, -14 - flap * 10, 14, -18 - flap * 12); c.quadraticCurveTo(8, -6, 2, 2); c.closePath(); c.fill();
+  } else {
+    // leãozinho andando
+    const dir = b.vx > 0 ? 1 : -1, stp = Math.sin(b.ph * 10);
+    c.scale(dir, 1);
+    // rabo
+    c.strokeStyle = '#B45309'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-18, 2); c.quadraticCurveTo(-30, -6, -28, -16); c.stroke();
+    c.fillStyle = '#92400E'; c.beginPath(); c.arc(-28, -17, 4.5, 0, 7); c.fill();
+    // patinhas
+    c.fillStyle = '#F59E0B'; c.strokeStyle = '#7C2D12'; c.lineWidth = 2;
+    [[-12, stp], [-4, -stp], [6, stp], [13, -stp]].forEach(([px, sv]) => { c.beginPath(); c.ellipse(px + sv * 2, 16, 4.5, 6, 0, 0, 7); c.fill(); c.stroke(); });
+    // corpo
+    c.fillStyle = '#FBBF24'; c.beginPath(); c.ellipse(0, 4, 21, 13, 0, 0, 7); c.fill(); c.stroke();
+    // juba
+    c.fillStyle = '#B45309';
+    c.beginPath();
+    for(let k = 0; k < 10; k++){ const a = k / 10 * Math.PI * 2; c.moveTo(20 + Math.cos(a) * 13 + 6.5, -10 + Math.sin(a) * 13); c.arc(20 + Math.cos(a) * 13, -10 + Math.sin(a) * 13, 6.5, 0, 7); }
+    c.fill();
+    c.beginPath(); c.arc(20, -10, 15, 0, 7); c.fill(); c.strokeStyle = '#7C2D12'; c.stroke();
+    // cara
+    c.fillStyle = '#FCD34D'; c.beginPath(); c.arc(21, -9, 10.5, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); c.arc(14, -19, 3.5, 0, 7); c.fill(); c.beginPath(); c.arc(28, -19, 3.5, 0, 7); c.fill();
+    c.fillStyle = '#1F120A'; c.beginPath(); c.ellipse(18, -11, 1.8, 2.3, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(25, -11, 1.8, 2.3, 0, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(18.6, -11.8, .7, 0, 7); c.fill(); c.beginPath(); c.arc(25.6, -11.8, .7, 0, 7); c.fill();
+    c.fillStyle = '#7C2D12'; c.beginPath(); c.moveTo(19.5, -6.5); c.lineTo(24.5, -6.5); c.lineTo(22, -4); c.closePath(); c.fill();
+    c.strokeStyle = '#7C2D12'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(22, -4); c.quadraticCurveTo(19, -1.5, 17, -3.5); c.moveTo(22, -4); c.quadraticCurveTo(25, -1.5, 27, -3.5); c.stroke();
+    c.fillStyle = 'rgba(244,114,182,.5)'; c.beginPath(); c.ellipse(15, -6, 2.2, 1.4, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(29, -6, 2.2, 1.4, 0, 0, 7); c.fill();
+  }
+  c.restore();
 }
 
 function loseLife(){
@@ -602,6 +768,7 @@ function draw(){
   pads.forEach(p => drawPad(c, p));
   anchors.forEach(a => drawAnchor(c, a));
   letters.forEach(l => drawLetter(c, l));
+  beasts.forEach(b => drawBeast(c, b));
   drawMonkey(c);
   effects.forEach(e => {
     c.globalAlpha = Math.max(0, e.life);
@@ -653,6 +820,14 @@ document.querySelectorAll('.c-level-btn').forEach(b => b.addEventListener('click
   reset();
 }));
 document.getElementById('cRestartBtn').addEventListener('click', reset);
+document.getElementById('cExitFs').addEventListener('click', e => { e.stopPropagation(); leavePlayFs(); });
+// saiu da tela cheia pelo botão do site ou pelo Esc: volta a mostrar tudo
+let wasFs = false;
+new MutationObserver(() => {
+  const fs = gameWin.classList.contains('is-fs');
+  if(wasFs && !fs) gameWin.classList.remove('c-playing');
+  wasFs = fs;
+}).observe(gameWin, {attributes:true, attributeFilter:['class']});
 document.getElementById('cOverBtn').addEventListener('click', e => { e.stopPropagation(); reset(); });
 document.getElementById('cSayWord').addEventListener('click', e => { e.stopPropagation(); if(word) speak(word.word, true); });
 
