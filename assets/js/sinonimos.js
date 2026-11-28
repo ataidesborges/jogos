@@ -68,7 +68,7 @@ function load(){
     qOptions.appendChild(b);
   });
   qProgress.textContent = `Palavra ${idx + 1} de ${rounds.length}`;
-  qScore.textContent = `${score} pontos`;
+  qScore.textContent = roundPts(Math.round(score / 10));
   speak(r.word);
 }
 
@@ -80,7 +80,7 @@ function choose(btn, o){
     const earned = tries === 0 ? 10 : 5;
     score += earned;
     addPoints(earned);
-    qScore.textContent = `${score} pontos`;
+    qScore.textContent = roundPts(Math.round(score / 10));
     ping(true);
     confetti(btn);
     if(tries === 0) rewardSticker(null, earned);
@@ -105,8 +105,7 @@ function next(){
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  levelDone(mode, score / 10, rounds.length);
-  qFinalText.textContent = `Você fez ${score} pontos em ${rounds.length} palavras!`;
+  endRound(mode, Math.round(score / 10), rounds.length);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);

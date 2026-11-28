@@ -938,3 +938,40 @@ function openSticker(w){
 }
 function closeSticker(){ const m = document.getElementById('stickerModal'); if(m) m.remove(); }
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeSticker(); });
+
+// ============================================================
+// Placar da rodada: cada acerto vale 1 ponto. No fim das 10 perguntas
+// mostra e fala "Nota 8!" (a pontuação geral do site,
+// as moedas e as estrelas continuam como antes).
+// ============================================================
+function roundPts(n){ return `${n} ${n === 1 ? 'ponto' : 'pontos'}`; }
+function roundVerdict(hits, total){
+  const r = hits / total;
+  return r >= 1 ? 'Perfeito!' : r >= .8 ? 'Muito bem!' : r >= .5 ? 'Bom trabalho!' : 'Vamos treinar mais!';
+}
+// junta o conteúdo do fim de jogo num cartão quadrado (uma vez só)
+function noteCard(box){
+  if(box.querySelector('.q-final-card')) return;
+  const card = document.createElement('div');
+  card.className = 'q-final-card';
+  while(box.firstChild) card.appendChild(box.firstChild);
+  box.appendChild(card);
+}
+function endRound(level, hits, total){
+  const box = document.getElementById('qFinal');
+  const msg = box && box.querySelector('.q-final-msg');
+  const emoji = box && box.querySelector('.q-final-emoji');
+  const sub = document.getElementById('qFinalText');
+  const verdict = roundVerdict(hits, total);
+  // o jogo fica como estava (com a figura da última pergunta) e a nota aparece por cima, num quadrado
+  const stage = document.getElementById('qStage');
+  if(stage) stage.hidden = false;
+  if(box){ noteCard(box); box.classList.add('q-final-over'); }
+  setTimeout(() => { const c = box && box.querySelector('.q-final-card'); if(c && c.getBoundingClientRect().bottom > innerHeight) c.scrollIntoView({block:'center', behavior:'smooth'}); }, 80);
+  if(msg) msg.textContent = verdict;
+  if(emoji) emoji.textContent = hits === total ? '🏆' : hits / total >= .8 ? '🌟' : hits / total >= .5 ? '👍' : '💪';
+  if(sub) sub.innerHTML = `<span class="q-final-score"><small>Nota</small><b>${hits}</b></span>`;
+  say(`Nota ${hits}!`, 0.95);
+  // a estrela (e a fala dela) só depois que a voz terminar
+  setTimeout(() => levelDone(level, hits, total), Math.max(0, speechLeftMs() - 400) + 600);
+}

@@ -118,7 +118,7 @@ function load(){
   }
   qOptions.classList.toggle('pizzas', view === 'medio');
   qProgress.textContent = `Rodada ${idx + 1} de ${ROUNDS}`;
-  qScore.textContent = `${score} pontos`;
+  qScore.textContent = roundPts(Math.round(score / 10));
 }
 
 function choose(btn, a, b){
@@ -129,7 +129,7 @@ function choose(btn, a, b){
     const earned = tries === 0 ? 10 : 5;
     score += earned;
     addPoints(earned);
-    qScore.textContent = `${score} pontos`;
+    qScore.textContent = roundPts(Math.round(score / 10));
     ping(true);
     confetti(btn);
     if(tries === 0) rewardSticker(null, earned);
@@ -155,8 +155,7 @@ function next(){
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  qFinalText.textContent = `Você fez ${score} pontos em ${ROUNDS} rodadas!`;
-  levelDone(mode, score / 10, ROUNDS);
+  endRound(mode, Math.round(score / 10), ROUNDS);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);

@@ -101,7 +101,7 @@ function loadWord(){
   charState = 'idle';
   $('pcTip').textContent = 'Toque na placa certa! Toque no personagem para ouvir a palavra de novo.';
   $('qProgress').textContent = `Palavra ${idx + 1} de ${items.length}`;
-  $('qScore').textContent = `${score} pontos`;
+  $('qScore').textContent = roundPts(ok);
   setTimeout(() => speak(cur.word), 250);
 }
 
@@ -125,7 +125,7 @@ function arrive(){
     addPoints(earned);
     ping(true);
     burst(SIGN_X[choice], SIGN_Y, 26);
-    $('qScore').textContent = `${score} pontos`;
+    $('qScore').textContent = roundPts(ok);
     $('pcTip').textContent = `✔ ${cur.word}`;
     setTimeout(() => speak(cur.word), 450);
     nextTimer = setTimeout(goBack, 2100);
@@ -153,9 +153,14 @@ function backHome(){
 function finish(){
   phase = 'end';
   charState = 'win'; moodT = 0;
-  const pass = levelDone(level, ok, items.length);
-  if(pass) rewardSticker(null, 10);
-  $('pcEndText').textContent = `Você acertou ${ok} de ${items.length} palavras e fez ${score} pontos!`;
+  const verdict = roundVerdict(ok, items.length);
+  noteCard($('pcEnd')); $('pcEnd').classList.add('q-final-over');
+  if($('pcEnd').parentElement !== $('gameWindow')) $('gameWindow').appendChild($('pcEnd')); // cobre a janela toda do jogo
+  $('pcEnd').querySelector('h2').textContent = verdict;
+  $('pcEnd').querySelector('.pc-end-emoji').textContent = ok === items.length ? '🏆' : ok / items.length >= .8 ? '🌟' : ok / items.length >= .5 ? '👍' : '💪';
+  $('pcEndText').innerHTML = `<span class="q-final-score"><small>Nota</small><b>${ok}</b></span>`;
+  say(`Nota ${ok}!`, 0.95);
+  setTimeout(() => { if(levelDone(level, ok, items.length)) rewardSticker(null, 10); }, Math.max(0, speechLeftMs() - 400) + 600);
   $('pcEnd').hidden = false;
   $('qProgress').textContent = 'Fim de jogo';
   confetti($('pcEnd'));

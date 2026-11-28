@@ -54,7 +54,7 @@ function loadRound(){
   renderNumberOptions(qOptions, numberOptions(n, level === 'facil' ? 3 : 4, max, 1), choose);
   qQuestion.textContent = question(item);
   qProgress.textContent = `Rodada ${round + 1} de ${ROUNDS}`;
-  qScore.textContent = `${score} pontos`;
+  qScore.textContent = roundPts(Math.round(score / 10));
   setTimeout(()=> say(question(item), 0.9), 350);
 }
 
@@ -66,7 +66,7 @@ function choose(btn, v){
     const earned = tries === 0 ? 10 : 5;
     score += earned;
     addPoints(earned);
-    qScore.textContent = `${score} pontos`;
+    qScore.textContent = roundPts(Math.round(score / 10));
     ping(true);
     collectSticker(current.item.word, earned);
     // a voz conta junto, e cada figura ganha o seu número
@@ -95,8 +95,7 @@ function next(){
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  qFinalText.textContent = `Você fez ${score} pontos em ${ROUNDS} rodadas!`;
-  levelDone(level, score / 10, ROUNDS);
+  endRound(level, Math.round(score / 10), ROUNDS);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);

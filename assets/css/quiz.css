@@ -369,3 +369,39 @@
 /* Rimas difícil: só a palavra */
 .dt-opt.word-only{aspect-ratio:2.2; justify-content:center;}
 .dt-opt.word-only .dt-word{font-size:clamp(20px, 3.6vw, 28px);}
+
+/* placar final da rodada: "8 de 10" */
+.q-final-score{display:flex; align-items:baseline; justify-content:center; gap:8px; margin:2px 0 6px; font-family:var(--font-display); color:var(--accent, #6C47FF);}
+.q-final-score b{font-size:clamp(56px, 12vw, 84px); line-height:1; font-weight:600;}
+.q-final-score small{font-size:clamp(22px, 4.6vw, 30px); font-weight:600; color:var(--ink-soft);}
+
+/* ---------- fim de jogo: a nota num quadrado por cima do jogo ---------- */
+.q-final.q-final-over, .pc-over.q-final-over{
+  position:absolute; inset:0; z-index:30; margin:0; padding:16px;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(26,18,56,.30);
+  backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px);
+  border-radius:inherit;
+  animation:noteFade .3s ease;
+}
+.q-final.q-final-over[hidden], .pc-over.q-final-over[hidden]{display:none;}
+@keyframes noteFade{from{opacity:0;}to{opacity:1;}}
+.q-final-card{
+  width:min(300px, 78vw, 100%); aspect-ratio:1; max-height:100%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  padding:16px; border-radius:32px; text-align:center;
+  background:#fff;
+  border:6px solid transparent;
+  background:linear-gradient(#fff, #fff) padding-box, var(--grad, linear-gradient(135deg, #7C3AED, #DB2777)) border-box;
+  box-shadow:0 30px 60px -20px rgba(26,18,56,.65);
+  animation:notePop .5s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes notePop{from{transform:scale(.6) rotate(-4deg); opacity:0;}to{transform:none; opacity:1;}}
+.q-final-over .q-final-emoji, .q-final-over .pc-end-emoji{font-size:clamp(30px, 7vw, 44px);}
+.q-final-over .q-final-msg, .q-final-over h2{font-size:clamp(18px, 4vw, 24px); margin:0;}
+.q-final-over .q-final-sub, .q-final-over p{margin:0 !important; display:block !important;}
+.q-final-over .q-final-score{flex-direction:column; align-items:center; gap:0; margin:0;}
+.q-final-over .q-final-score small{font-size:clamp(18px, 4vw, 24px); text-transform:uppercase; letter-spacing:.12em;}
+.q-final-over .q-final-score b{font-size:clamp(84px, 22vw, 132px); line-height:.95;
+  background:var(--grad, linear-gradient(135deg, #7C3AED, #DB2777)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.q-final-over button{margin-top:6px;}

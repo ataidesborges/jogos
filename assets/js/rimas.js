@@ -30,7 +30,7 @@ const RHYMES = [
   ['BICICLETA', 'BORBOLETA'],
   ['BALA', 'MALA'],
 ];
-const ROUNDS = 8;
+const ROUNDS = 10;
 const byWord = new Map(ALL_WORDS.map(w => [w.word, w]));
 const groups = RHYMES.map(g => g.filter(w => byWord.has(w))).filter(g => g.length >= 2);
 const inSameGroup = (a, b) => groups.some(g => g.includes(a) && g.includes(b));
@@ -80,7 +80,7 @@ function loadRound(){
   });
   qQuestion.textContent = `Qual figura rima com ${r.target.word}?`;
   qProgress.textContent = `Rodada ${idx + 1} de ${rounds.length}`;
-  qScore.textContent = `${score} pontos`;
+  qScore.textContent = roundPts(Math.round(score / 10));
   qCard.classList.remove('pop'); void qCard.offsetWidth; qCard.classList.add('pop');
   setArt(qArt, r.target.art, `Ilustração de ${r.target.word.toLowerCase()}`).then(()=> speak(r.target.word));
 }
@@ -93,7 +93,7 @@ function choose(btn, o){
     const earned = tries === 0 ? 10 : 5;
     score += earned;
     addPoints(earned);
-    qScore.textContent = `${score} pontos`;
+    qScore.textContent = roundPts(Math.round(score / 10));
     ping(true);
     confetti(btn);
     collectSticker(o.word, earned);
@@ -119,8 +119,7 @@ function next(){
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  levelDone(level, score / 10, rounds.length);
-  qFinalText.textContent = `Você fez ${score} pontos em ${rounds.length} rimas!`;
+  endRound(level, Math.round(score / 10), rounds.length);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);

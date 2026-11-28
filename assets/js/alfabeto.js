@@ -60,7 +60,7 @@ function loadRound(){
   });
   abReveal.innerHTML = '';
   qProgress.textContent = `Letra ${idx + 1} de ${targets.length}`;
-  qScore.textContent = `${score} pontos`;
+  qScore.textContent = roundPts(Math.round(score / 10));
   setTimeout(()=> speakLetter(letter), 300);
 }
 
@@ -72,7 +72,7 @@ function choose(btn, l){
     const earned = tries === 0 ? 10 : 5;
     score += earned;
     addPoints(earned);
-    qScore.textContent = `${score} pontos`;
+    qScore.textContent = roundPts(Math.round(score / 10));
     ping(true);
     confetti(btn);
     // "B de BOLA": uma palavra com figura que começa com essa letra
@@ -105,8 +105,7 @@ function next(){
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  qFinalText.textContent = `Você fez ${score} pontos em ${targets.length} letras!`;
-  levelDone(level, score / 10, targets.length);
+  endRound(level, Math.round(score / 10), targets.length);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);

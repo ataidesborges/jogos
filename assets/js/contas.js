@@ -67,7 +67,7 @@ function loadRound(){
   qQuestion.textContent = mode === 'multiplicar' ? `${p.a} ${p.a === 1 ? 'grupo' : 'grupos'} de ${p.b}. Quanto dá?` : 'Qual é o resultado?';
   renderNumberOptions(qOptions, numberOptions(p.answer, 4, mode === 'multiplicar' ? 25 : 10, 0), choose);
   qProgress.textContent = `Conta ${round + 1} de ${ROUNDS}`;
-  qScore.textContent = `${score} pontos`;
+  qScore.textContent = roundPts(Math.round(score / 10));
   setTimeout(readAloud, 300);
 }
 
@@ -85,7 +85,7 @@ function choose(btn, v){
     const earned = tries === 0 ? 10 : 5;
     score += earned;
     addPoints(earned);
-    qScore.textContent = `${score} pontos`;
+    qScore.textContent = roundPts(Math.round(score / 10));
     ping(true);
     confetti(csExpr);
     collectSticker(current.item.word, earned);
@@ -119,8 +119,7 @@ function next(){
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  levelDone(mode, score / 10, ROUNDS);
-  qFinalText.textContent = `Você fez ${score} pontos em ${ROUNDS} contas!`;
+  endRound(mode, Math.round(score / 10), ROUNDS);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);

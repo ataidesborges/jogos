@@ -20,7 +20,7 @@
 .pc-end-emoji{font-size:clamp(40px, 8vw, 64px); line-height:1;}
 @media (max-width:560px){
   .pc-over{gap:6px; padding:8px;}
-  .pc-over p{display:none;}
+  #pcStart p{display:none;}
   .pc-chars .turma-char{padding:4px; font-size:13px;}
   .pc-chars .turma-char canvas{max-width:70px;}
 }

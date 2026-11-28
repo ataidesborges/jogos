@@ -24,7 +24,7 @@ const THINGS = [
   ['figurinhas', true], ['bolinhas de gude', true], ['lápis', false], ['livros', false], ['balas', true], ['pipas', true],
   ['carrinhos', false], ['adesivos', false], ['maçãs', true], ['laranjas', true], ['biscoitos', false], ['canetas', true],
 ];
-const ROUNDS = 8;
+const ROUNDS = 10;
 
 const q = fem => fem ? 'Quantas' : 'Quantos';
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -93,7 +93,7 @@ function load(){
   renderNumberOptions(qOptions, numberOptions(p.answer, 4, max, 0), choose);
   qQuestion.textContent = 'Qual é a resposta?';
   qProgress.textContent = `Problema ${idx + 1} de ${problems.length}`;
-  qScore.textContent = `${score} pontos`;
+  qScore.textContent = roundPts(Math.round(score / 10));
   setTimeout(()=> say(p.text, 0.9), 300);
 }
 
@@ -105,7 +105,7 @@ function choose(btn, v){
     const earned = tries === 0 ? 10 : 5;
     score += earned;
     addPoints(earned);
-    qScore.textContent = `${score} pontos`;
+    qScore.textContent = roundPts(Math.round(score / 10));
     ping(true);
     confetti(btn);
     if(tries === 0) rewardSticker(null, earned);
@@ -131,8 +131,7 @@ function next(){
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  levelDone(level, score / 10, problems.length);
-  qFinalText.textContent = `Você fez ${score} pontos em ${problems.length} problemas!`;
+  endRound(level, Math.round(score / 10), problems.length);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);
