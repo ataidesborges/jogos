@@ -443,3 +443,14 @@ i.coin{
 /* acabaram os corações */
 .ta-ov-hearts{font-size:26px; letter-spacing:4px;}
 .ta-ov-poor{color:#B91C1C; font-weight:700;}
+
+/* raridade dos itens da loja */
+.ta-item{position:relative;}
+.ta-item-rar{position:absolute; top:6px; left:6px; font-size:10px; font-weight:800; letter-spacing:.03em; padding:1px 7px; border-radius:999px; background:#F1F5F9; color:#64748B;}
+.ta-item.rar-1{border-color:#93C5FD; background:linear-gradient(160deg, #fff, #EFF6FF);}
+.ta-item.rar-1 .ta-item-rar{background:#3B82F6; color:#fff;}
+.ta-item.rar-2{border-color:#F59E0B; background:linear-gradient(160deg, #fff, #FEF3C7); animation:shopLegend 2s ease-in-out infinite;}
+.ta-item.rar-2 .ta-item-rar{background:linear-gradient(90deg, #F59E0B, #EF4444, #A855F7); color:#fff;}
+@keyframes shopLegend{0%, 100%{box-shadow:0 0 0 1px #FDE68A, 0 0 8px -2px #F59E0B;} 50%{box-shadow:0 0 0 2px #FCD34D, 0 0 20px 1px #F59E0B;}}
+.ta-item.using.rar-2{border-color:#22C55E;}
+.ta-item canvas{margin-top:8px;}

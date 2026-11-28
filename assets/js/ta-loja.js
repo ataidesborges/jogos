@@ -99,9 +99,27 @@ const SHOP_ITEMS = [
 ];
 // agora as moedas vêm de todos os jogos: tudo ficou 50% mais caro
 SHOP_ITEMS.forEach(it => it.price = Math.round(it.price * 1.5 / 10) * 10);
+// raridade: 0 comum, 1 rara, 2 lendária. Os mais caros de antes viram raros.
+SHOP_ITEMS.forEach(it => { it.rar = it.price >= 750 ? 1 : 0; });
+SHOP_ITEMS.push(
+  // cores raras (especiais)
+  {id:'corPintado', slot:'color', name:'Pintadinho', price:1000, rar:1},
+  {id:'corBronze', slot:'color', name:'Bronze metálico', price:1100, rar:1},
+  {id:'corPrata', slot:'color', name:'Prata metálico', price:1200, rar:1},
+  {id:'corDegrade', slot:'color', name:'Degradê azul e roxo', price:1400, rar:1},
+  // lendários: brilham e se mexem
+  {id:'cometa', slot:'effect', name:'Rastro de cometa', price:2500, rar:2},
+  {id:'aureolaArco', slot:'head', name:'Auréola arco-íris', price:2800, rar:2},
+  {id:'coroaFogo', slot:'head', name:'Coroa de fogo', price:3200, rar:2},
+  {id:'asasFenix', slot:'back', name:'Asas de fênix', price:4000, rar:2},
+  {id:'corGalaxia', slot:'color', name:'Galáxia', price:4000, rar:2},
+  {id:'corArcoiris', slot:'color', name:'Arco-íris', price:4500, rar:2},
+  {id:'corOuroBrilho', slot:'color', name:'Ouro brilhante', price:5000, rar:2},
+);
+const RAR_NAMES = ['Comum', 'Rara', 'Lendária'];
 // itens que chegaram nesta versão (ganham a etiqueta "Novo!")
-const SHOP_NEW = new Set(['boina', 'palha', 'sapinho', 'bombeiro', 'cartola', 'aviador', 'oculosArco', 'balaoBack', 'guardachuva',
-  'confete', 'raios', 'corLaranja', 'corMenta']);
+const SHOP_NEW = new Set(['corPintado', 'corBronze', 'corPrata', 'corDegrade', 'cometa', 'aureolaArco', 'coroaFogo', 'asasFenix',
+  'corGalaxia', 'corArcoiris', 'corOuroBrilho']);
 
 const readJSON = (k, d) => { try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } };
 const saveJSON = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
@@ -195,8 +213,8 @@ function renderShop(){
     const isTrying = trying && trying.id === it.id;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'ta-item' + (has ? ' owned' : '') + (using ? ' using' : '') + (isTrying ? ' trying' : '') + (!has && wallet < it.price ? ' poor' : '');
-    b.innerHTML = (SHOP_NEW.has(it.id) && !has ? '<span class="ta-item-new">Novo!</span>' : '') + `<canvas width="72" height="62" aria-hidden="true"></canvas>
+    b.className = 'ta-item rar-' + it.rar + (has ? ' owned' : '') + (using ? ' using' : '') + (isTrying ? ' trying' : '') + (!has && wallet < it.price ? ' poor' : '');
+    b.innerHTML = (SHOP_NEW.has(it.id) && !has ? '<span class="ta-item-new">Novo!</span>' : '') + `<span class="ta-item-rar">${it.rar === 2 ? '🌟 ' : it.rar ? '✨ ' : ''}${RAR_NAMES[it.rar]}</span><canvas width="72" height="62" aria-hidden="true"></canvas>
       <span class="ta-item-name">${it.name}</span>
       <span class="ta-item-act">${using ? '✓ Usando' : has ? 'Usar' : isTrying ? '👀 Provando' : `<i class="coin"></i>${it.price}`}</span>`;
     b.addEventListener('click', ()=> clickItem(it, b));
@@ -292,7 +310,7 @@ function drawItemIcon(canvas, it){
   else if(it.slot === 'eyes'){ c.translate(36, 32); c.scale(2.4, 2.4); ACC_EYES[it.id](c, true); }
   else if(it.slot === 'back'){
     if(it.id === 'capa'){ c.translate(56, 18); c.scale(1.25, 1.25); }
-    else if(it.id === 'asasAnjo' || it.id === 'asasBorboleta' || it.id === 'asasDragao'){ c.translate(36, 46); c.scale(1.3, 1.3); P.cid = 'robo'; }
+    else if(it.id === 'asasAnjo' || it.id === 'asasBorboleta' || it.id === 'asasDragao' || it.id === 'asasFenix'){ c.translate(36, 46); c.scale(1.3, 1.3); P.cid = 'robo'; }
     else if(it.id === 'violao'){ c.translate(30, 34); c.scale(1.5, 1.5); P.cid = 'robo'; c.rotate(1.1); }
     else if(it.id === 'jetpack'){ c.translate(36, 28); c.scale(1.9, 1.9); P.state = 'jump'; }
     else if(it.id === 'mochila'){ c.translate(38, 42); c.scale(1.9, 1.9); P.cid = 'capivara'; }
@@ -367,6 +385,11 @@ function drawTrailBit(c, x, y, kind, life, hue){
     c.rotate((hue || 0) / 50);
     c.strokeStyle = '#7DD3FC'; c.lineWidth = 1.6; c.lineCap = 'round';
     for(let k = 0; k < 3; k++){ const a = k / 3 * Math.PI; c.beginPath(); c.moveTo(-Math.cos(a) * 6, -Math.sin(a) * 6); c.lineTo(Math.cos(a) * 6, Math.sin(a) * 6); c.stroke(); }
+  } else if(kind === 'cometa'){
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 10);
+    g.addColorStop(0, '#fff'); g.addColorStop(.35, '#A5F3FC'); g.addColorStop(1, 'rgba(56,189,248,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 10, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 2.6, 0, Math.PI * 2); c.fill();
   } else if(kind === 'confete'){
     c.rotate((hue || 0) / 30); c.fillStyle = `hsl(${hue || 0}, 85%, 58%)`; c.fillRect(-4, -2, 8, 4);
   } else if(kind === 'raios'){

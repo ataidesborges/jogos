@@ -491,6 +491,11 @@ function shuffle(arr){
 // Usa os elementos #albumTitle, #albumToggleBtn e #gallery da página.
 let albumKey = null;
 const collectedScores = new Map(); // palavra -> melhor pontuação
+// raridade de cada figurinha: 0 comum, 1 rara, 2 lendária (sorteada ao ganhar; fica a melhor)
+const stickerRarity = new Map();
+const RARITY_NAMES = ['Comum', 'Rara', 'Lendária'];
+function rollRarity(){ const r = Math.random(); return r < .02 ? 2 : r < .22 ? 1 : 0; } // 78% · 20% · 2%
+const rarityKey = () => albumKey ? albumKey.replace('fp-album-', 'fp-raridade-') : null;
 
 function setupAlbum(gameId){
   albumKey = 'fp-album-' + gameId;
@@ -498,6 +503,8 @@ function setupAlbum(gameId){
   try{
     const saved = JSON.parse(localStorage.getItem(albumKey) || '{}');
     Object.entries(saved).forEach(([word, pts])=> collectedScores.set(word, pts));
+    const rar = JSON.parse(localStorage.getItem(rarityKey()) || '{}');
+    Object.entries(rar).forEach(([word, r])=> stickerRarity.set(word, r));
   }catch(e){ /* dados salvos inválidos, começa do zero */ }
 
   const toggle = document.getElementById('albumToggleBtn');
@@ -511,10 +518,30 @@ function setupAlbum(gameId){
 }
 
 function collectSticker(word, earned){
+  const isNew = !collectedScores.has(word);
   const best = collectedScores.get(word) || 0;
   collectedScores.set(word, Math.max(best, earned));
-  try{ localStorage.setItem(albumKey, JSON.stringify(Object.fromEntries(collectedScores))); }catch(e){}
+  // sorteia a raridade; se sair melhor do que a que já tinha, a figurinha melhora
+  const r = rollRarity(), had = stickerRarity.has(word) ? stickerRarity.get(word) : -1;
+  const up = r > had;
+  if(up) stickerRarity.set(word, r);
+  try{
+    localStorage.setItem(albumKey, JSON.stringify(Object.fromEntries(collectedScores)));
+    localStorage.setItem(rarityKey(), JSON.stringify(Object.fromEntries(stickerRarity)));
+  }catch(e){}
   renderAlbum();
+  if(up && r > 0) rarityToast(word, r, !isNew);
+}
+// aviso de figurinha rara / lendária
+function rarityToast(word, r, upgraded){
+  const w = ALL_WORDS.find(x => x.word === word);
+  const el = document.createElement('div');
+  el.className = 'rarity-toast rar-' + r;
+  el.innerHTML = (w ? `<img src="${w.art}" alt="">` : '') + `<div><b>${r === 2 ? '🌟 Figurinha LENDÁRIA!' : '✨ Figurinha RARA!'}</b><small>${upgraded ? 'Sua figurinha melhorou: ' : ''}${word}</small></div>`;
+  overlayRoot().appendChild(el);
+  if(r === 2){ confetti(el); try{ ping(true); setTimeout(() => ping(true), 180); }catch(e){} }
+  setTimeout(() => el.classList.add('out'), 3000);
+  setTimeout(() => el.remove(), 3600);
 }
 
 function renderAlbum(){
@@ -522,15 +549,18 @@ function renderAlbum(){
   const bar = document.getElementById('albumBar');
   const gallery = document.getElementById('gallery');
   const total = ALL_WORDS.filter(w => collectedScores.has(w.word)).length;
-  if(count) count.textContent = `${total} de ${ALL_WORDS.length} figurinhas coletadas`;
+  const nr = [0, 0, 0];
+  ALL_WORDS.forEach(w => { if(collectedScores.has(w.word)) nr[stickerRarity.get(w.word) || 0]++; });
+  if(count) count.innerHTML = `${total} de ${ALL_WORDS.length} figurinhas coletadas` + (total ? ` <span class="rar-count">· ${nr[0]} comuns · <b class="rc-1">${nr[1]} raras</b> · <b class="rc-2">${nr[2]} lendárias</b></span>` : '');
   if(bar) bar.style.width = (100 * total / ALL_WORDS.length) + '%';
   gallery.innerHTML = '';
   ALL_WORDS.forEach(w=>{
     const pts = collectedScores.get(w.word);
     const el = document.createElement(pts ? 'button' : 'div');
-    el.className = 'sticker ' + (pts ? 'unlocked' : 'locked');
+    const rr = stickerRarity.get(w.word) || 0;
+    el.className = 'sticker ' + (pts ? 'unlocked rar-' + rr : 'locked');
     el.innerHTML = pts
-      ? `<img class="word-art" src="${w.art}" alt="${w.word.toLowerCase()}" loading="lazy"><span>${w.word}</span><span class="sticker-score">+${pts} pts</span>`
+      ? `<img class="word-art" src="${w.art}" alt="${w.word.toLowerCase()}" loading="lazy"><span>${w.word}</span><span class="sticker-score">${rr ? RARITY_NAMES[rr] : '+' + pts + ' pts'}</span>`
       : `<span class="sticker-lock" aria-hidden="true">?</span><span>???</span>`;
     if(pts){ // figurinha encontrada: toca para ver grande
       el.type = 'button';
@@ -907,7 +937,8 @@ async function resetStickers(){
     ok:'Sim, apagar', cancel:'Cancelar', danger:true});
   if(!yes) return;
   collectedScores.clear();
-  try{ localStorage.removeItem(albumKey); }catch(e){}
+  stickerRarity.clear();
+  try{ localStorage.removeItem(albumKey); localStorage.removeItem(rarityKey()); }catch(e){}
   albumResetHooks.forEach(fn => { try{ fn(); }catch(e){} });
   renderAlbum();
   say('Figurinhas zeradas!');
@@ -917,8 +948,9 @@ async function resetStickers(){
 function openSticker(w){
   closeSticker();
   const pts = collectedScores.get(w.word);
+  const rr = stickerRarity.get(w.word) || 0;
   const m = document.createElement('div');
-  m.className = 'sticker-modal';
+  m.className = 'sticker-modal rar-' + rr;
   m.id = 'stickerModal';
   m.setAttribute('role', 'dialog');
   m.setAttribute('aria-modal', 'true');
@@ -927,6 +959,7 @@ function openSticker(w){
       <button type="button" class="sticker-close" aria-label="Fechar">✕</button>
       <img src="${w.art}" alt="${w.word.toLowerCase()}">
       <div class="sticker-big-word">${w.word}</div>
+      <div class="sticker-big-rar">${['Comum', '✨ Rara', '🌟 Lendária'][rr]}</div>
       <div class="sticker-big-info">⭐ melhor pontuação: ${pts || 0} pontos</div>
       <button type="button" class="m-new-btn sticker-say">🔊 Ouvir</button>
     </div>`;

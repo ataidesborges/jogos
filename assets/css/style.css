@@ -828,3 +828,49 @@ html:has(body.fs-lock), body.fs-lock{overflow:hidden; overscroll-behavior:none;}
   .game-window.is-fs.fs-game .fs-title-icon{width:28px; height:28px;}
   .game-window.is-fs.fs-game > :not(.levels):not(.progress-row):not(.fs-layer):not(.ios-fs-tip){padding:8px; border-radius:18px;}
 }
+
+/* ============================================================
+   Raridade das figurinhas: comum, rara (azul-prata) e lendária (dourada)
+   ============================================================ */
+.sticker.unlocked{position:relative; overflow:hidden;}
+.sticker.rar-1{border:2px solid #60A5FA; background:linear-gradient(160deg, #EFF6FF, #E0E7FF 60%, #F1F5F9); box-shadow:0 0 0 2px #DBEAFE, 0 6px 14px -8px #3B82F6;}
+.sticker.rar-1 .sticker-score{background:#3B82F6; color:#fff;}
+.sticker.rar-2{border:2px solid #F59E0B; background:linear-gradient(160deg, #FFFBEB, #FEF3C7 50%, #FDE68A); animation:rarGlow 2s ease-in-out infinite;}
+.sticker.rar-2 .sticker-score{background:linear-gradient(90deg, #F59E0B, #EF4444, #A855F7); color:#fff;}
+.sticker.rar-1::after, .sticker.rar-2::after{
+  content:""; position:absolute; inset:-40%; pointer-events:none;
+  background:linear-gradient(115deg, transparent 42%, rgba(255,255,255,.75) 50%, transparent 58%);
+  transform:translateX(-60%); animation:rarShine 3.2s ease-in-out infinite;
+}
+.sticker.rar-2::after{animation-duration:2.2s;}
+.sticker.rar-2::before{content:"\2726"; position:absolute; top:3px; right:6px; color:#F59E0B; font-size:12px; animation:rarTwinkle 1.4s ease-in-out infinite;}
+@keyframes rarShine{0%, 55%{transform:translateX(-60%);} 100%{transform:translateX(60%);}}
+@keyframes rarGlow{0%, 100%{box-shadow:0 0 0 2px #FDE68A, 0 0 10px -2px #F59E0B;} 50%{box-shadow:0 0 0 2px #FCD34D, 0 0 22px 2px #F59E0B;}}
+@keyframes rarTwinkle{0%, 100%{opacity:.3; transform:scale(.8);} 50%{opacity:1; transform:scale(1.2);}}
+.rar-count{font-weight:700; color:var(--ink-muted);}
+.rar-count .rc-1{color:#2563EB;} .rar-count .rc-2{color:#D97706;}
+
+/* figurinha grande */
+.sticker-big-rar{font-weight:800; font-size:13px; letter-spacing:.06em; text-transform:uppercase; padding:3px 12px; border-radius:999px; background:#F1F5F9; color:#64748B;}
+.sticker-modal.rar-1 .sticker-big{box-shadow:0 0 0 4px #60A5FA, 0 0 40px -4px #3B82F6, 0 30px 60px -20px rgba(0,0,0,.5); background:linear-gradient(160deg, #fff, #EFF6FF);}
+.sticker-modal.rar-1 .sticker-big-rar{background:#3B82F6; color:#fff;}
+.sticker-modal.rar-2 .sticker-big{box-shadow:0 0 0 4px #F59E0B, 0 0 60px 4px #FBBF24, 0 30px 60px -20px rgba(0,0,0,.5); background:linear-gradient(160deg, #fff, #FEF3C7);}
+.sticker-modal.rar-2 .sticker-big-rar{background:linear-gradient(90deg, #F59E0B, #EF4444, #A855F7); color:#fff;}
+
+/* aviso de figurinha rara/lendária */
+.rarity-toast{
+  position:fixed; left:50%; top:18%; z-index:10001; transform:translateX(-50%);
+  display:flex; align-items:center; gap:12px; padding:12px 18px 12px 12px; border-radius:22px;
+  background:#fff; font-family:var(--font-display);
+  animation:rarIn .5s cubic-bezier(.34,1.56,.64,1);
+}
+.rarity-toast img{width:64px; height:64px; object-fit:contain; border-radius:14px; background:#fff;}
+.rarity-toast b{display:block; font-weight:600; font-size:20px;}
+.rarity-toast small{display:block; font-weight:800; font-size:14px; color:var(--ink-soft);}
+.rarity-toast.rar-1{box-shadow:0 0 0 4px #60A5FA, 0 20px 40px -14px #1D4ED8;}
+.rarity-toast.rar-1 b{color:#2563EB;}
+.rarity-toast.rar-2{box-shadow:0 0 0 4px #F59E0B, 0 0 50px 6px #FBBF24; background:linear-gradient(160deg, #fff, #FEF3C7);}
+.rarity-toast.rar-2 b{background:linear-gradient(90deg, #D97706, #EF4444, #A855F7); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.rarity-toast.out{opacity:0; transform:translate(-50%, -20px); transition:all .5s ease;}
+@keyframes rarIn{from{opacity:0; transform:translate(-50%, 20px) scale(.6);} to{opacity:1; transform:translate(-50%, 0) scale(1);}}
+.rarity-toast b{white-space:nowrap;} .rarity-toast{max-width:92vw;}

@@ -1063,6 +1063,15 @@ Object.assign(ACC_HEAD, {
 Object.assign(COLOR_VARIANTS, {
   corLaranja:{h:28, s:90, lm:1, la:2, id:'corLaranja'},
   corMenta:  {h:160, s:50, lm:1, la:6, id:'corMenta'},
+  // raras: especiais (fx = efeito por cima)
+  corPintado:  {h:40, s:85, lm:1, la:4, id:'corPintado', fx:'dots'},
+  corBronze:   {h:26, s:58, lm:.85, la:0, id:'corBronze', fx:'metal'},
+  corPrata:    {h:215, s:10, lm:.8, la:14, id:'corPrata', fx:'metal'},
+  corDegrade:  {h:205, s:75, lm:1, la:2, id:'corDegrade', fx:'grad', h2:285},
+  // lendárias: se mexem e brilham
+  corGalaxia:  {h:250, s:55, lm:.42, la:-4, id:'corGalaxia', fx:'galaxy'},
+  corArcoiris: {h:0, s:80, lm:1, la:4, id:'corArcoiris', fx:'rainbow'},
+  corOuroBrilho:{h:42, s:95, lm:.92, la:0, id:'corOuroBrilho', fx:'gold'},
 });
 Object.assign(ACC_HEAD, {
   cartola(c){
@@ -1182,9 +1191,13 @@ function hslToRgb(h, s, l){
   return [f(hh + 1 / 3) * 255, f(hh) * 255, f(hh - 1 / 3) * 255];
 }
 // outra cor: muda só os tons do pelo/casco/lataria (olhos, boca, visor ficam)
-function spriteTinted(id, tint){
+function spriteTinted(id, tint, t){
   const sp = SPRITES[id];
   if(!tint) return sp.img;
+  if(tint.fx === 'rainbow'){ // arco-íris: 24 tons guardados, vai passando um por um
+    const step = Math.floor(((t || 0) * 6) % 24);
+    return spriteTinted(id, {...tint, fx:'', h:step * 15, id:'rainbow' + step});
+  }
   const key = id + tint.id;
   if(spriteTintCache[key]) return spriteTintCache[key];
   const k = document.createElement('canvas'); k.width = sp.img.width; k.height = sp.img.height;
@@ -1198,12 +1211,90 @@ function spriteTinted(id, tint){
       let nl, ns;
       if(sp.robo){ nl = Math.max(18, Math.min(94, l * .74 * tint.lm + tint.la)); ns = Math.min(100, tint.s * .95); }
       else { nl = Math.max(4, Math.min(96, l * tint.lm + tint.la)); ns = Math.min(100, tint.s * (s / 70)); }
-      const [r, g, b] = hslToRgb(tint.h, ns / 100, nl / 100);
+      const hue = tint.fx === 'grad' ? tint.h + (tint.h2 - tint.h) * ((i / 4 / k.width) / k.height) : tint.h;
+      const [r, g, b] = hslToRgb(hue, ns / 100, nl / 100);
       p[i] = r; p[i + 1] = g; p[i + 2] = b;
     }
     c.putImageData(d, 0, 0);
   }catch(e){ return sp.img; }
   return (spriteTintCache[key] = k);
+}
+
+// máscara: onde o efeito pode aparecer (as mesmas partes que mudam de cor)
+const spriteMasks = {};
+function spriteMask(id){
+  if(spriteMasks[id]) return spriteMasks[id];
+  const sp = SPRITES[id], k = document.createElement('canvas'); k.width = sp.img.width; k.height = sp.img.height;
+  const c = k.getContext('2d'); c.drawImage(sp.img, 0, 0);
+  try{
+    const d = c.getImageData(0, 0, k.width, k.height), p = d.data;
+    for(let i = 0; i < p.length; i += 4){
+      if(p[i + 3] < 10) continue;
+      const [h, s2, l] = hexToHsl('#' + ((1 << 24) | (p[i] << 16) | (p[i + 1] << 8) | p[i + 2]).toString(16).slice(1));
+      p[i + 3] = sp.tint(h, s2, l) ? 255 : 0;
+    }
+    c.putImageData(d, 0, 0);
+  }catch(e){}
+  return (spriteMasks[id] = k);
+}
+let fxCanvas = null;
+const fxRand = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+function star4(c, x, y, r){
+  c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r);
+  c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill();
+}
+// desenha o efeito especial da cor (brilho, estrelas, bolinhas) só em cima do pelo/casco
+function spriteFx(id, tint, t){
+  const sp = SPRITES[id], w = sp.img.width, h = sp.img.height;
+  fxCanvas = fxCanvas || document.createElement('canvas');
+  if(fxCanvas.width !== w || fxCanvas.height !== h){ fxCanvas.width = w; fxCanvas.height = h; }
+  const c = fxCanvas.getContext('2d');
+  c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
+  const band = (speed, alpha, width) => { // faixa de brilho passando na diagonal
+    const pos = ((t * speed) % 1.8 - .4) * (w + h);
+    const g = c.createLinearGradient(pos - width, 0, pos + width, h * .6);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${alpha})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  };
+  if(tint.fx === 'metal'){
+    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    band(.35, .55, 70);
+  } else if(tint.fx === 'dots'){
+    c.fillStyle = 'rgba(255,255,255,.55)';
+    for(let y = 0; y < h; y += 46) for(let x = (y / 46) % 2 ? 23 : 0; x < w; x += 46){ c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill(); }
+  } else if(tint.fx === 'gold'){
+    band(.6, .8, 60);
+    c.fillStyle = '#FFFBEB';
+    for(let i = 0; i < 9; i++){ const tw = Math.max(0, Math.sin(t * 4 + i * 1.7)); if(tw < .2) continue; star4(c, fxRand(i) * w, fxRand(i + 9) * h, 10 + tw * 16); }
+  } else if(tint.fx === 'galaxy'){
+    [[.3, .35, '#C084FC'], [.7, .6, '#F472B6'], [.45, .8, '#60A5FA']].forEach(([x, y, col]) => {
+      const g = c.createRadialGradient(x * w, y * h, 0, x * w, y * h, w * .45);
+      g.addColorStop(0, col + '88'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    });
+    for(let i = 0; i < 40; i++){
+      const tw = .35 + .65 * Math.max(0, Math.sin(t * 3 + i * 2.3));
+      c.fillStyle = `rgba(255,255,255,${tw})`;
+      const x = fxRand(i) * w, y = fxRand(i + 40) * h;
+      if(i % 7 === 0) star4(c, x, y, 6 + tw * 8); else { c.beginPath(); c.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); c.fill(); }
+    }
+  } else if(tint.fx === 'rainbow'){
+    band(.5, .55, 60);
+  } else return null;
+  c.globalCompositeOperation = 'destination-in';
+  c.drawImage(spriteMask(id), 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  return fxCanvas;
+}
+// faíscas em volta (ouro brilhante e galáxia), por fora do corpo
+function sparkAround(c, sp, t, col){
+  const W = sp.H * sp.ar;
+  c.fillStyle = col;
+  for(let i = 0; i < 5; i++){
+    const ph = (t * .7 + i / 5) % 1, tw = Math.sin(ph * Math.PI);
+    const x = sp.cx - W * .65 + fxRand(i + 3) * W * 1.3, y = -sp.H * (.15 + fxRand(i + 11) * .9) - ph * 8;
+    star4(c, x, y, 1.2 + tw * 2.6);
+  }
 }
 
 function drawSprite(id, old){
@@ -1228,7 +1319,13 @@ function drawSprite(id, old){
     const scarf = P.eq && P.eq.back === 'cachecol';
     if(back && !scarf) spriteBack(c, P, back, sp);
     if(P.jet && id === 'robo') robotJet(c, P);
-    c.drawImage(spriteTinted(id, TINT), sp.cx - W / 2, -sp.H, W, sp.H);
+    c.drawImage(spriteTinted(id, TINT, t), sp.cx - W / 2, -sp.H, W, sp.H);
+    if(TINT && TINT.fx){
+      const fx = spriteFx(id, TINT, t);
+      if(fx) c.drawImage(fx, sp.cx - W / 2, -sp.H, W, sp.H);
+      if(TINT.fx === 'gold') sparkAround(c, sp, t, '#FDE047');
+      if(TINT.fx === 'galaxy') sparkAround(c, sp, t, '#E9D5FF');
+    }
     if(scarf){ c.save(); c.translate(sp.scarf[0], sp.scarf[1]); c.scale(sp.scarf[2], sp.scarf[2]); c.lineJoin = 'round'; c.lineCap = 'round'; back.draw(c, P, 'front'); c.restore(); }
     accEyes(c, P, ...sp.eyes);
     accHead(c, P, ...sp.head);
@@ -1264,3 +1361,66 @@ function spriteBack(c, P, a, sp){
 CHAR_DRAW.capivara = drawSprite('capivara', drawCapivara);
 CHAR_DRAW.tatu = drawSprite('tatu', drawTatu);
 CHAR_DRAW.robo = drawSprite('robo', drawRobo);
+
+
+// ============================================================
+// Itens lendários (brilham e se mexem)
+// ============================================================
+Object.assign(ACC_HEAD, {
+  coroaFogo(c, P){
+    const t = P.t || 0;
+    // chamas por cima da coroa
+    [[-9, 1.1], [0, 1.45], [9, 1.1]].forEach(([x, s], i) => {
+      const fl = Math.sin(t * 12 + i * 2) * 1.6;
+      [['#EF4444', 1], ['#F97316', .72], ['#FDE047', .45]].forEach(([col, k]) => {
+        const hh = (10 + fl * .7) * s * k, ww = 5 * s * k;
+        c.fillStyle = col; c.beginPath(); c.moveTo(x - ww, -9); c.quadraticCurveTo(x - ww, -9 - hh * .55, x + Math.sin(t * 9 + i) * 1.5, -9 - hh);
+        c.quadraticCurveTo(x + ww, -9 - hh * .55, x + ww, -9); c.closePath(); c.fill();
+      });
+    });
+    c.strokeStyle = '#7C2D12'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-14, 0); c.lineTo(-14, -11); c.lineTo(-7, -5); c.lineTo(0, -14); c.lineTo(7, -5); c.lineTo(14, -11); c.lineTo(14, 0); c.closePath();
+    fs(c, vgrad(c, -14, 0, '#FDE68A', '#F59E0B'));
+    [[-7, -3, '#EF4444'], [0, -4, '#F97316'], [7, -3, '#EF4444']].forEach(([x, y, col]) => dot(c, x, y, 2.2, col));
+  },
+  aureolaArco(c, P){
+    const t = P.t || 0, by = -10 + Math.sin(t * 3) * 1.5;
+    c.save(); c.shadowColor = 'rgba(253,224,71,.9)'; c.shadowBlur = 8;
+    ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7'].forEach((col, i) => {
+      c.strokeStyle = col; c.lineWidth = 1.6;
+      c.beginPath(); c.ellipse(0, by, 15 - i * 1.4, 4.6 - i * .45, 0, 0, Math.PI * 2); c.stroke();
+    });
+    c.restore();
+    c.fillStyle = '#fff';
+    for(let i = 0; i < 3; i++){ const a = t * 2 + i * 2.1; c.beginPath(); c.arc(Math.cos(a) * 15, by + Math.sin(a) * 4.6, 1.3, 0, Math.PI * 2); c.fill(); }
+  },
+});
+Object.assign(ACC_BACK, {
+  asasFenix:{layer:'behind', draw(c, P){
+    const t = P.t || 0, flap = Math.sin(t * 6) * .18;
+    c.save(); c.shadowColor = 'rgba(251,146,60,.9)'; c.shadowBlur = 10;
+    [-1, 1].forEach(side => {
+      c.save(); c.scale(side, 1); c.rotate(-flap);
+      for(let k = 0; k < 5; k++){
+        const a = -.55 - k * .3, len = 22 - k * 2.4;
+        c.save(); c.rotate(a);
+        const g = c.createLinearGradient(0, 0, len, 0);
+        g.addColorStop(0, '#B91C1C'); g.addColorStop(.45, '#F97316'); g.addColorStop(1, '#FDE047');
+        c.fillStyle = g; c.beginPath(); c.ellipse(len / 2 + 2, 0, len / 2, 4.2 - k * .3, 0, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+      c.restore();
+    });
+    c.restore();
+    // brasinhas subindo
+    for(let i = 0; i < 4; i++){ const ph = (t * .8 + i / 4) % 1; c.fillStyle = `rgba(253,224,71,${1 - ph})`; c.beginPath(); c.arc((i - 1.5) * 10, -6 - ph * 26, 1.4, 0, Math.PI * 2); c.fill(); }
+  }},
+});
+Object.assign(ACC_EFFECT, {
+  cometa(c){
+    const g = c.createLinearGradient(-18, 12, 10, -8);
+    g.addColorStop(0, 'rgba(56,189,248,0)'); g.addColorStop(1, 'rgba(165,243,252,.95)');
+    c.strokeStyle = g; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(-18, 12); c.lineTo(8, -6); c.stroke();
+    c.fillStyle = '#fff'; c.shadowColor = '#67E8F9'; c.shadowBlur = 8; c.beginPath(); c.arc(9, -7, 5, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+  },
+});
