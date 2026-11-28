@@ -220,7 +220,7 @@ function grab(){
     const tx = -dy / d, ty = dx / d;
     const vt = (m.x - m.px) * tx + (m.y - m.py) * ty;          // velocidade no sentido do balanço
     const dir = Math.abs(vt) > 20 * subDt ? Math.sign(vt) : (tx > 0 ? 1 : -1);
-    const nv = vt * 1.05 + dir * 30 * subDt;                     // +5% e um empurrãozinho (embalo cresce aos poucos)
+    const nv = vt * 1.15 + dir * 90 * subDt;                     // +15% e um empurrão (cada pegada dá mais embalo)
     m.px = m.x - tx * nv; m.py = m.y - ty * nv;
   }
 }
@@ -231,7 +231,7 @@ function release(){
   if(rope && phase === 'play'){
     // soltou: um empurrãozinho para a frente
     const vx = monkey.x - monkey.px, vy = monkey.y - monkey.py;
-    monkey.px = monkey.x - vx * 1.04; monkey.py = monkey.y - vy * 1.02;
+    monkey.px = monkey.x - vx * 1.14; monkey.py = monkey.y - vy * 1.08;
     lastAnchor = rope.a; lastLen = rope.len;
     rope = null;
     monkey.spin = .001;
@@ -303,7 +303,7 @@ function step(dt){
   // fio comprido demais: encostou lá embaixo, solta o cipó (cai no pula-pula ou na água)
   if(rope && m.y + 22 > GROUND - 2){ lastAnchor = rope.a; lastLen = rope.len; rope = null; noGrab = .4; m.py = Math.min(m.py, m.y - 2); }
   // velocidade máxima (para não sair voando demais)
-  const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = 980 * dt;
+  const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = 1120 * dt;
   if(sp > max){ m.px = m.x - nvx / sp * max; m.py = m.y - nvy / sp * max; }
   // camas elásticas
   const fall = m.y - m.py;
