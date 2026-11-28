@@ -141,6 +141,12 @@ function extend(){
         addLetter(mx + 110 + Math.random() * 40, up ? my - 150 : my + 140, false);
       }
     }
+    else if(Math.random() < (lives < 3 ? .22 : .1)){
+      // coração para pegar (de vez em quando; aparece mais quando tem poucas vidas)
+      const hx = (prev.x + x) / 2, hy = 200 + Math.random() * 130;
+      if(!letters.some(l => !l.pop && Math.hypot(l.x - hx, l.y - hy) < LETTER_GAP))
+        letters.push({x:hx, y:hy, heart:true, ch:'', right:false, col:0, ph:Math.random() * 6, pop:0});
+    }
     // chão: pedaços de pula-pula com buracos de água no meio (cair no buraco perde um coração)
     while(groundEnd < x + 300){
       const [chance, hMin, hMax] = cfg.hole;
@@ -165,7 +171,7 @@ function extend(){
 function relabelAhead(){
   planIdx = 0;
   letters.forEach(l => {
-    if(l.x > camX + W + 20 && !l.pop){ l.ch = letterFor(l.right); }
+    if(l.x > camX + W + 20 && !l.pop && !l.heart){ l.ch = letterFor(l.right); }
   });
   // e se nenhuma letra certa estiver logo ali, a próxima vira a certa
   ensureNextVisible();
@@ -174,7 +180,7 @@ function ensureNextVisible(){
   // se nenhuma letra que falta estiver logo ali na frente, uma letra "certa" vira uma que falta
   if(!word || next >= word.word.length) return;
   const rest = remaining();
-  const soon = letters.filter(l => !l.pop && l.x > monkey.x + 40 && l.x < monkey.x + W * 1.3);
+  const soon = letters.filter(l => !l.pop && !l.heart && l.x > monkey.x + 40 && l.x < monkey.x + W * 1.3);
   if(!soon.some(l => rest.includes(l.ch))){
     const l = soon.find(l => l.right) || soon[soon.length - 1];
     if(l){ l.ch = rest[Math.floor(Math.random() * rest.length)]; l.right = true; }
@@ -220,7 +226,10 @@ function grab(){
     const tx = -dy / d, ty = dx / d;
     const vt = (m.x - m.px) * tx + (m.y - m.py) * ty;          // velocidade no sentido do balanço
     const dir = Math.abs(vt) > 20 * subDt ? Math.sign(vt) : (tx > 0 ? 1 : -1);
-    const nv = vt * 1.15 + dir * 90 * subDt;                     // +15% e um empurrão (cada pegada dá mais embalo)
+    // pegou de novo a MESMA argola: é o impulso do balanço (funciona até parado)
+    const same = a === lastAnchor;
+    const nv = same ? vt * 1.22 + dir * 230 * subDt               // mesma argola: +22% e um empurrão forte
+                    : vt * 1.1 + dir * 60 * subDt;                // argola nova: só um pouquinho
     m.px = m.x - tx * nv; m.py = m.y - ty * nv;
   }
 }
@@ -380,7 +389,16 @@ function fullLoop(){
   tone([523, 659, 784, 1047], .35, 'triangle', .06);
 }
 
+const MAX_LIVES = 5;
 function hitLetter(l){
+  if(l.heart){
+    l.pop = 1;
+    if(lives < MAX_LIVES){ lives++; effects.push({x:l.x, y:l.y, text:'+❤️', life:1.2, ok:true}); }
+    else { score += 5; addPoints(5); effects.push({x:l.x, y:l.y, text:'+5', life:1.2, ok:true}); }
+    updateHud();
+    tone([523, 784, 1047], .3, 'sine', .06);
+    return;
+  }
   // qualquer letra que falta na palavra vai direto para o lugar dela
   const idx = word.word.split('').findIndex((ch, i) => ch === l.ch && !slots[i]);
   l.pop = 1;
@@ -631,6 +649,21 @@ function drawLetter(c, l){
   }
   const s = l.pop ? 1 + (l.pop - 1) * .8 : 1;
   c.save(); c.translate(x, y); c.scale(s, s);
+  if(l.heart){
+    // coração brilhante (dá uma vida)
+    const pulse = 1 + Math.sin(t * 5) * .06;
+    c.scale(pulse, pulse);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 0, R + 6, 0, 7); c.fill();
+    c.beginPath();
+    c.moveTo(0, R * .75);
+    c.bezierCurveTo(-R * 1.15, -R * .05, -R * .7, -R * 1.05, 0, -R * .45);
+    c.bezierCurveTo(R * .7, -R * 1.05, R * 1.15, -R * .05, 0, R * .75);
+    c.closePath();
+    c.fillStyle = '#F43F5E'; c.fill(); c.strokeStyle = '#9F1239'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(-R * .38, -R * .38, R * .2, R * .13, -.6, 0, 7); c.fill();
+    c.restore(); c.globalAlpha = 1;
+    return;
+  }
   c.fillStyle = LETTER_COLORS[l.col]; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
   c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
   c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-R * .35, -R * .45, R * .35, R * .2, -.5, 0, 7); c.fill();
