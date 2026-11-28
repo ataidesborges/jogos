@@ -466,6 +466,7 @@ function update(dt){
   r.t += dt;
   updateParticles(dt);
   if(r.state === 'ready'){ r.anim += dt; return; }
+  if(r.state === 'over') return; // esperando a escolha: continuar ou voltar às contas
   if(r.hintT) r.hintT = Math.max(0, r.hintT - dt);
   if(r.banner) { r.banner.t -= dt; if(r.banner.t <= 0) r.banner = null; }
   const L = r.level;
@@ -906,7 +907,7 @@ function update(dt){
   }
 
   // ---- caiu no buraco ----
-  if(r.plane && r.y > GY + 30){ loseHeart(); if(r.plane){ r.y = 150; r.vy = -120; r.inv = 1.5; } }
+  if(r.plane && r.y > GY + 30){ loseHeart(); if(r.plane && r.state === 'run'){ r.y = 150; r.vy = -120; r.inv = 1.5; } }
   const deepZ = waterAt(r.x);
   if(r.y > (deepZ ? deepZ.floor + 300 : H + 160)){
     let back = r.safe[0] || {x:0, y:GY};
@@ -986,13 +987,29 @@ function breakWall(s){
   r.banner = {text:'CRASH! Paredão quebrado! 💥', t:1.4};
 }
 
-// perde um coração; sem corações, volta para a última bandeirinha com 3 de novo
+// perde um coração; sem corações, o jogo para e pergunta:
+// pagar moedas para ganhar 3 corações de novo (volta à bandeirinha) ou voltar às contas
+const REVIVE_PRICE = 30;
 function loseHeart(){
   const r = run;
+  if(r.state !== 'run') return false;
   r.hearts--;
   for(let k = 0; k < 6; k++) part(r.x, r.y - 40, (Math.random() - .5) * 200, -150 - Math.random() * 150, .7, '#F43F5E', 5, 'spark');
   if(r.hearts <= 0){
-    r.hearts = 3;
+    r.hearts = 0;
+    backToCheck();
+    r.state = 'over';
+    input.left = input.right = false; jumpHeld = false;
+    stopMusic();
+    tone([392, 330, 262, 196], .7, 'triangle', .07);
+    setTimeout(()=> run === r && r.state === 'over' && showGameOver(), 700);
+    return true;
+  }
+  return false;
+}
+function backToCheck(){
+  const r = run;
+  {
     r.x = r.check.x; r.y = r.check.y; r.vx = 0; r.vy = 0; r.jumps = 0; r.spin = 0; r.size = 'normal'; r.scale = 1;
     r.level.chasers.forEach(ch => { if(ch.active && !ch.done) ch.bx = r.x - 560; });
     // voltou para antes do trenó/avião: precisa pegar de novo
@@ -1000,11 +1017,42 @@ function loseHeart(){
     r.level.sleds.forEach(sd => { if(sd.x > r.x){ sd.taken = false; r.sled = false; } });
     r.safe = [{x:r.check.x, y:r.check.y}];
     r.inv = 1.8; r.hurtT = 0;
-    r.banner = {text:'💔 Acabaram os corações! Voltando à bandeirinha 🚩', t:2.2};
-    tone([392, 330, 262, 196], .7, 'triangle', .07);
-    return true;
   }
-  return false;
+}
+function showGameOver(){
+  const r = run, can = wallet >= REVIVE_PRICE;
+  showOverlay(`<div class="ta-ov-card ta-ov-over">
+      <div class="ta-ov-hearts">💔💔💔</div>
+      <b>Acabaram os corações!</b>
+      <small>Quer ganhar <strong>3 corações</strong> e continuar da bandeirinha 🚩?</small>
+      <div class="ta-ov-wallet"><i class="coin"></i> Custa <strong>${REVIVE_PRICE} moedas</strong> · você tem <strong>${wallet}</strong></div>
+      ${can ? '' : `<small class="ta-ov-poor">Faltam ${REVIVE_PRICE - wallet} moedas. Acerte as contas para ganhar outra corrida!</small>`}
+      <div class="ta-ov-btns">
+        ${can ? `<button type="button" class="ta-go ta-go-map" id="taRevive">❤️ Continuar (${REVIVE_PRICE} moedas)</button>` : ''}
+        <button type="button" class="m-new-btn ta-go" id="taBack">Voltar às contas ▶</button>
+      </div>
+    </div>`);
+  say(can ? `Acabaram os corações! Quer continuar por ${REVIVE_PRICE} moedas?`
+          : 'Acabaram os corações! Vamos voltar para as contas.', 0.95);
+  if(can) $('taRevive').addEventListener('click', e=>{ e.stopPropagation(); revive(); });
+  $('taBack').addEventListener('click', e=>{
+    e.stopPropagation();
+    // as moedas pegas nesta corrida não se perdem: vão para a carteira
+    if(r.coins) walletAdd(r.coins);
+    hideOverlay(); leaveRaceFs(); showQuiz();
+  });
+}
+function revive(){
+  const r = run;
+  if(!r || r.state !== 'over' || wallet < REVIVE_PRICE) return;
+  walletAdd(-REVIVE_PRICE);
+  hideOverlay();
+  r.hearts = 3; r.inv = 1.8;
+  r.state = 'run';
+  r.banner = {text:'❤️❤️❤️ Corações de volta! Bora!', t:2};
+  tone([523, 659, 784], .5, 'triangle', .07);
+  say('Corações de volta! Vamos lá!', 1);
+  startMusic(r.def && r.def.boss ? 'Chefe' : r.theme.name);
 }
 
 // bloco com número da porta da tabuada

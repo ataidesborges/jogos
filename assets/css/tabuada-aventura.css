@@ -439,3 +439,7 @@ i.coin{
 /* tabuada que já deu ficha (cada tabuada dá uma ficha só) */
 .ta-table-ficha{position:absolute; left:-7px; top:-9px; font-size:12px; line-height:1; pointer-events:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));}
 .ta-table.ficha-usada:not(.active){opacity:.8;}
+
+/* acabaram os corações */
+.ta-ov-hearts{font-size:26px; letter-spacing:4px;}
+.ta-ov-poor{color:#B91C1C; font-weight:700;}
