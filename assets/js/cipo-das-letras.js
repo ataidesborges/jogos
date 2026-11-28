@@ -196,14 +196,9 @@ function closest(list){
   return best;
 }
 function nearestAnchor(){
-  // Regra: continua na mesma argola. Só passa para a próxima se ele foi bem para a frente
-  // (soltou lá na ponta do balanço para a frente). No meio ou para trás, volta para a mesma.
-  const m = monkey;
-  if(lastAnchor && anchors.includes(lastAnchor)){
-    const forward = m.x - lastAnchor.x;
-    if(forward > Math.max(60, lastLen * .55)) return closest(anchors.filter(a => a.x > lastAnchor.x + 1)) || lastAnchor;
-    return lastAnchor;
-  }
+  // Igual gancho: gruda na argola mais perto NA HORA de apertar.
+  // Só não volta para argolas que ficaram para trás da última que ele usou.
+  if(lastAnchor && anchors.includes(lastAnchor)) return closest(anchors.filter(a => a.x >= lastAnchor.x - 1)) || lastAnchor;
   return closest(anchors);
 }
 function press(){
@@ -221,15 +216,14 @@ function grab(){
     // o tamanho do fio é a distância na hora de apertar: apertou perto = fio curto; demorou = fio comprido
     rope = {a, len:Math.max(70, Math.hypot(a.x - monkey.x, a.y - monkey.y)), turn:0};
     tone([660, 880], .08, 'sine', .05);
-    // cada vez que solta e pega de novo, ganha mais embalo (na direção em que já está indo)
+    // mantém toda a velocidade do voo: o balanço continua o mesmo arco, sem tranco
     const m = monkey, dx = m.x - a.x, dy = m.y - a.y, d = Math.hypot(dx, dy) || 1;
     const tx = -dy / d, ty = dx / d;
-    const vt = (m.x - m.px) * tx + (m.y - m.py) * ty;          // velocidade no sentido do balanço
+    const vx = m.x - m.px, vy = m.y - m.py, vt = vx * tx + vy * ty;
+    const spd = Math.hypot(vx, vy);
     const dir = Math.abs(vt) > 20 * subDt ? Math.sign(vt) : (tx > 0 ? 1 : -1);
-    // pegou de novo a MESMA argola: é o impulso do balanço (funciona até parado)
-    const same = a === lastAnchor;
-    const nv = same ? vt * 1.22 + dir * 230 * subDt               // mesma argola: +22% e um empurrão forte
-                    : vt * 1.1 + dir * 60 * subDt;                // argola nova: só um pouquinho
+    // toda a velocidade vira balanço; se estiver quase parado, um empurrãozinho para nunca ficar travado
+    const nv = dir * Math.max(spd, 160 * subDt);
     m.px = m.x - tx * nv; m.py = m.y - ty * nv;
   }
 }
@@ -238,9 +232,9 @@ function release(){
   holdDown = false;
   if(skipRelease){ skipRelease = false; return; } // o toque que começou o jogo não solta o cipó
   if(rope && phase === 'play'){
-    // soltou: um empurrãozinho para a frente
+    // soltou: sai voando com a velocidade que tinha (+ um tiquinho)
     const vx = monkey.x - monkey.px, vy = monkey.y - monkey.py;
-    monkey.px = monkey.x - vx * 1.14; monkey.py = monkey.y - vy * 1.08;
+    monkey.px = monkey.x - vx * 1.05; monkey.py = monkey.y - vy * 1.05;
     lastAnchor = rope.a; lastLen = rope.len;
     rope = null;
     monkey.spin = .001;
@@ -265,6 +259,9 @@ function start(){
   phase = 'play';
   cStartOv.classList.remove('show');
   holdDown = true; skipRelease = true;
+  // já começa balançando para a frente
+  const dx = monkey.x - rope.a.x, dy = monkey.y - rope.a.y, d = Math.hypot(dx, dy) || 1;
+  monkey.px = monkey.x - dy / d * 320 * subDt; monkey.py = monkey.y + dx / d * 320 * subDt;
   say('Segure para se pendurar no cipó. Solte para voar!', 0.95);
 }
 
@@ -305,8 +302,8 @@ function step(dt){
       if(Math.abs(rope.turn) >= Math.PI * 2){ rope.turn -= Math.sign(rope.turn) * Math.PI * 2; fullLoop(); }
     }
     rope.ang = ang;
-    // segurando muito tempo, o balanço vai perdendo força (para ganhar força: soltar e pegar de novo)
-    const k = 1 - .35 * dt;
+    // quase sem perder força enquanto segura (o embalo vem da queda)
+    const k = 1 - .03 * dt;
     m.px = m.x - (m.x - m.px) * k; m.py = m.y - (m.y - m.py) * k;
   }
   // fio comprido demais: encostou lá embaixo, solta o cipó (cai no pula-pula ou na água)
