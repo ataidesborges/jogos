@@ -1,0 +1,651 @@
+// ============================================================
+// Cipó das Letras — o macaquinho se pendura nas argolas do cipó,
+// balança, solta e voa para pegar as letras da palavra, na ordem.
+// As camas elásticas do chão (e algumas no ar) fazem ele pular alto.
+// (depende de word-bank.js e shared-utils.js)
+// ============================================================
+const cCanvas = document.getElementById('cCanvas');
+const cx = cCanvas.getContext('2d');
+const cWrap = document.getElementById('cCanvasWrap');
+const cWordEl = document.getElementById('cWord');
+const cImg = document.getElementById('cTargetImg');
+const cScoreText = document.getElementById('cScoreText');
+const cLivesText = document.getElementById('cLivesText');
+const cStartOv = document.getElementById('cStartOverlay');
+const cDoneOv = document.getElementById('cWordOverlay');
+const cOverOv = document.getElementById('cOverOverlay');
+
+const W = 800, H = 450;
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+cCanvas.width = W * DPR; cCanvas.height = H * DPR;
+cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+const GRAV = 1500;          // gravidade (px/s²)
+const GROUND = H - 34;      // altura das camas elásticas do chão
+const LETTER_COLORS = ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#06B6D4', '#3B82F6', '#8B5CF6', '#EC4899'];
+
+const LEVELS = {
+  // letterEvery: uma letra a cada quantas argolas · decoy: chance de uma letra errada perto da certa
+  // hole: [chance de buraco, largura mínima, largura máxima] · air: chance de pula-pula no ar
+  facil:  {gapMin:200, gapMax:250, reach:330, letterR:27, letterEvery:2, decoy:.3, hole:[.65, 150, 210], air:.14, words:w => w.word.length <= 4},
+  medio:  {gapMin:220, gapMax:280, reach:320, letterR:25, letterEvery:2, decoy:.55, hole:[.78, 190, 260], air:.1, words:w => w.word.length >= 5 && w.word.length <= 6},
+  dificil:{gapMin:240, gapMax:310, reach:310, letterR:23, letterEvery:2, decoy:.8, hole:[.88, 230, 300], air:.07, words:w => w.word.length >= 6},
+};
+let level = 'facil';
+
+// ---------- estado ----------
+let phase = 'idle';  // idle | play | word | over
+let monkey, anchors, letters, pads, effects, camX, word, slots, next, planIdx, lastAnchorX, lives, score, wordsDone, lastWord, rope, holdDown, mistakes, t;
+
+function pool(){
+  const cfg = LEVELS[level];
+  const p = ALL_WORDS.filter(w => /^[A-Z]+$/.test(w.word) && cfg.words(w));
+  return p.length >= 4 ? p : ALL_WORDS.filter(w => /^[A-Z]+$/.test(w.word));
+}
+function pickWord(){
+  const p = pool();
+  let w;
+  do { w = p[Math.floor(Math.random() * p.length)]; } while(p.length > 1 && lastWord && w.word === lastWord);
+  lastWord = w.word;
+  return w;
+}
+
+function reset(){
+  phase = 'idle';
+  t = 0;
+  lives = 3; score = 0; wordsDone = 0;
+  anchors = []; letters = []; pads = []; effects = [];
+  camX = 0; lastAnchorX = 120; planIdx = 0; groundEnd = 620; segCount = 0;
+  monkey = {x:150, y:250, px:150, py:250, face:1, spin:0, inv:0, squash:0};
+  rope = null; holdDown = false;
+  // começo: chão inteiro de cama elástica e a primeira argola
+  pads.push({x0:-400, x1:620, y:GROUND, ground:true, boing:0});
+  addAnchor(150, 110);
+  newWord();
+  // já começa pendurado na primeira argola
+  rope = {a:anchors[0], len:140};
+  monkey.x = monkey.px = 150 - 110; monkey.y = monkey.py = 110 + 87;
+  updateHud();
+  cOverOv.classList.remove('show'); cDoneOv.classList.remove('show');
+  cStartOv.classList.add('show');
+}
+
+function newWord(){
+  word = pickWord();
+  slots = word.word.split('').map(() => false);
+  next = 0; mistakes = 0;
+  setArt(cImg, word.art, `Ilustração de ${word.word.toLowerCase()}`);
+  // as letras que ainda não apareceram na tela ganham as letras da nova palavra
+  relabelAhead();
+  paintWord();
+}
+
+function paintWord(){
+  cWordEl.innerHTML = '';
+  word.word.split('').forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.className = 'c-slot' + (slots[i] ? ' filled' : '') + (i === next ? ' next' : '');
+    if(slots[i]) s.style.background = LETTER_COLORS[i % LETTER_COLORS.length];
+    s.textContent = ch;
+    cWordEl.appendChild(s);
+  });
+}
+function updateHud(){
+  cScoreText.textContent = `${score} pontos`;
+  cLivesText.textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
+}
+
+// ---------- o caminho vai sendo criado à frente ----------
+function addAnchor(x, y){ anchors.push({x, y, glow:0}); lastAnchorX = x; }
+
+function letterFor(isRight){
+  const target = word.word;
+  if(isRight){
+    const i = Math.min(next + planIdx, target.length - 1);
+    planIdx = Math.min(planIdx + 1, target.length - 1 - next);
+    return target[i];
+  }
+  const ABC = 'ABCDEFGHIJLMNOPRSTUVXZ';
+  let l;
+  do { l = ABC[Math.floor(Math.random() * ABC.length)]; } while(l === target[next] || target.slice(next, next + 2).includes(l));
+  return l;
+}
+
+let segCount = 0;
+let groundEnd = 620; // onde acaba o último pula-pula do chão
+function extend(){
+  const cfg = LEVELS[level];
+  while(lastAnchorX < camX + W * 2.2){
+    const x = lastAnchorX + cfg.gapMin + Math.random() * (cfg.gapMax - cfg.gapMin);
+    const y = 70 + Math.random() * 80;
+    const prev = anchors[anchors.length - 1];
+    addAnchor(x, y);
+    segCount++;
+    // poucas letras: uma a cada algumas argolas, em lugares que pedem pontaria
+    if(segCount % cfg.letterEvery === 0){
+      const mx = (prev.x + x) / 2 + (Math.random() - .5) * 60;
+      const my = 190 + Math.random() * 150;
+      const right = Math.random() < .75;
+      letters.push({x:mx, y:my, ch:letterFor(right), right, col:Math.floor(Math.random() * LETTER_COLORS.length), ph:Math.random() * 6, pop:0});
+      // letra errada bem pertinho da certa, para atrapalhar
+      if(right && Math.random() < cfg.decoy){
+        const up = my > 270;
+        letters.push({x:mx + 25 + Math.random() * 30, y:up ? my - 85 : my + 80, ch:letterFor(false), right:false, col:Math.floor(Math.random() * LETTER_COLORS.length), ph:Math.random() * 6, pop:0});
+      }
+    }
+    // chão: pedaços de pula-pula com buracos de água no meio (cair no buraco perde um coração)
+    while(groundEnd < x + 300){
+      const [chance, hMin, hMax] = cfg.hole;
+      const start = Math.random() < chance ? groundEnd + hMin + Math.random() * (hMax - hMin) : groundEnd + 6;
+      groundEnd = start + 140 + Math.random() * 150;
+      pads.push({x0:start, x1:groundEnd, y:GROUND, ground:true, boing:0});
+    }
+    // pula-pula no ar, de vez em quando (em cima de um buraco ajuda a atravessar)
+    if(Math.random() < cfg.air){ const ax = (prev.x + x) / 2; pads.push({x0:ax - 45, x1:ax + 45, y:330 + Math.random() * 20, ground:false, boing:0}); }
+    pads.sort((a, b) => a.x0 - b.x0);
+  }
+  // tira o que ficou muito para trás
+  anchors = anchors.filter(a => a.x > camX - 400 || (rope && rope.a === a));
+  letters = letters.filter(l => l.x > camX - 200);
+  pads = pads.filter(p => p.x1 > camX - 400);
+}
+
+// as letras certas que ainda não apareceram são refeitas para a próxima letra
+function relabelAhead(){
+  planIdx = 0;
+  letters.forEach(l => {
+    if(l.x > camX + W + 20 && !l.pop){ l.ch = letterFor(l.right); }
+  });
+  // e se nenhuma letra certa estiver logo ali, a próxima vira a certa
+  ensureNextVisible();
+}
+function ensureNextVisible(){
+  if(!word || next >= word.word.length) return;
+  const need = word.word[next];
+  const soon = letters.filter(l => !l.pop && l.x > monkey.x + 40 && l.x < monkey.x + W * 1.3);
+  if(!soon.some(l => l.ch === need)){
+    const l = soon.find(l => l.right) || soon[soon.length - 1];
+    if(l){ l.ch = need; l.right = true; }
+  }
+}
+
+// ---------- controles: segurar = pendurar; soltar = voar ----------
+function nearestAnchor(){
+  const cfg = LEVELS[level];
+  let best = null, bd = 1e9;
+  anchors.forEach(a => {
+    if(a.y > monkey.y - 20) return;              // só argolas acima dele
+    if(a.x < monkey.x - 60) return;              // não volta para trás
+    const d = Math.hypot(a.x - monkey.x, a.y - monkey.y);
+    if(d < cfg.reach && d < bd){ bd = d; best = a; }
+  });
+  return best;
+}
+function press(){
+  if(phase === 'over') return;
+  if(phase === 'idle'){ start(); return; }
+  holdDown = true;
+  if(phase !== 'play' || rope) return;
+  const a = nearestAnchor();
+  if(a){
+    // o tamanho do fio é a distância na hora de apertar: apertou perto = fio curto; demorou = fio comprido
+    rope = {a, len:Math.max(70, Math.hypot(a.x - monkey.x, a.y - monkey.y))};
+    tone([660, 880], .08, 'sine', .05);
+  }
+}
+let skipRelease = false;
+function release(){
+  holdDown = false;
+  if(skipRelease){ skipRelease = false; return; } // o toque que começou o jogo não solta o cipó
+  if(rope && phase === 'play'){
+    // soltou: um empurrãozinho para a frente
+    const vx = monkey.x - monkey.px, vy = monkey.y - monkey.py;
+    monkey.px = monkey.x - vx * 1.12; monkey.py = monkey.y - vy * 1.05;
+    rope = null;
+    monkey.spin = .001;
+  }
+}
+function start(){
+  phase = 'play';
+  cStartOv.classList.remove('show');
+  holdDown = true; skipRelease = true;
+  say('Segure para se pendurar no cipó. Solte para voar!', 0.95);
+}
+
+// ---------- sons simples ----------
+function tone(freqs, dur, type, vol){
+  if(!audioEnabled) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state !== 'running') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.connect(g); g.connect(audioCtx.destination);
+    const t0 = audioCtx.currentTime;
+    freqs.forEach((f, i) => o.frequency.setValueAtTime(f, t0 + i * dur / freqs.length));
+    g.gain.setValueAtTime(vol || .06, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur);
+  }catch(e){}
+}
+
+// ---------- física ----------
+function step(dt){
+  const m = monkey;
+  const vx = (m.x - m.px), vy = (m.y - m.py);
+  m.px = m.x; m.py = m.y;
+  m.x += vx * .999; m.y += vy * .999 + GRAV * dt * dt;
+  if(rope){
+    const dx = m.x - rope.a.x, dy = m.y - rope.a.y, d = Math.hypot(dx, dy);
+    if(d > rope.len){ m.x = rope.a.x + dx / d * rope.len; m.y = rope.a.y + dy / d * rope.len; }
+    // segurando muito tempo, o balanço vai perdendo força (para ganhar força: soltar e pegar de novo)
+    const k = 1 - .35 * dt;
+    m.px = m.x - (m.x - m.px) * k; m.py = m.y - (m.y - m.py) * k;
+  }
+  // fio comprido demais: encostou lá embaixo, solta o cipó (cai no pula-pula ou na água)
+  if(rope && m.y + 22 > GROUND - 2){ rope = null; holdDown = false; m.py = Math.min(m.py, m.y - 2); }
+  // velocidade máxima (para não sair voando demais)
+  const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = 1250 * dt;
+  if(sp > max){ m.px = m.x - nvx / sp * max; m.py = m.y - nvy / sp * max; }
+  // camas elásticas
+  const fall = m.y - m.py;
+  if(fall > 0 && !rope){
+    for(const p of pads){
+      if(m.x > p.x0 - 6 && m.x < p.x1 + 6 && m.py + 22 <= p.y + 2 && m.y + 22 >= p.y){
+        m.y = p.y - 22;
+        const out = Math.max(fall * .95, (p.ground ? 820 : 900) * dt);  // pula alto
+        m.py = m.y + out;
+        m.px = m.x - Math.max(m.x - m.px, 90 * dt);                     // e sempre um pouco para a frente
+        p.boing = 1; m.squash = 1; m.spin = .001;
+        tone([300, 520], .18, 'triangle', .06);
+        break;
+      }
+    }
+  }
+}
+
+function update(dt){
+  t += dt;
+  const m = monkey;
+  if(phase === 'play' || phase === 'word'){
+    const N = 4;
+    for(let i = 0; i < N; i++) step(dt / N);
+  }
+  if(m.inv > 0) m.inv -= dt;
+  if(m.squash > 0) m.squash = Math.max(0, m.squash - dt * 4);
+  const vx = (m.x - m.px);
+  if(Math.abs(vx) > .3) m.face = vx > 0 ? 1 : -1;
+  if(m.spin){ m.spin += dt * 9; if(m.spin > Math.PI * 2) m.spin = 0; }
+  pads.forEach(p => { if(p.boing > 0) p.boing = Math.max(0, p.boing - dt * 3); });
+
+  // câmera segue para a frente
+  const target = m.x - W * .38;
+  camX += (target - camX) * Math.min(1, dt * 4);
+  extend();
+
+  // caiu na água (buraco entre as camas elásticas)
+  if(m.y > H + 60 && phase === 'play'){
+    tone([400, 250, 150], .4, 'sine', .07);
+    effects.push({x:m.x, y:H - 20, text:'💦', life:1, ok:false});
+    const back = anchors.filter(a => a.x < m.x).pop() || anchors[0];
+    // volta pendurado na argola, já puxado para trás para balançar
+    m.x = m.px = back.x - 105; m.y = m.py = back.y + 75;
+    rope = {a:back, len:129};
+    loseLife();
+  }
+
+  // pegou uma letra?
+  if(phase === 'play'){
+    const R = LEVELS[level].letterR;
+    for(const l of letters){
+      if(l.pop) continue;
+      if(Math.hypot(l.x - m.x, l.y + Math.sin(t * 2 + l.ph) * 5 - (m.y - 6)) < R + 15) hitLetter(l);
+    }
+    // passou da letra certa sem pegar: as próximas são refeitas
+    const need = word.word[next];
+    const missed = letters.find(l => !l.pop && l.ch === need && l.x < m.x - 220 && !l.counted);
+    if(missed){ missed.counted = true; ensureNextVisible(); }
+  }
+  anchors.forEach(a => a.glow = 0);
+  if(phase === 'play' && !rope){ const a = nearestAnchor(); if(a) a.glow = 1; }
+  effects.forEach(e => e.life -= dt * 1.2);
+  effects = effects.filter(e => e.life > 0);
+}
+
+function hitLetter(l){
+  const need = word.word[next];
+  l.pop = 1;
+  if(l.ch === need){
+    slots[next] = true; next++;
+    speakLetter(l.ch);
+    tone([660, 990], .15, 'sine', .06);
+    effects.push({x:l.x, y:l.y, text:'✓', life:1, ok:true});
+    score += 2; addPoints(2);
+    paintWord(); updateHud();
+    if(next >= word.word.length) wordComplete();
+    else ensureNextVisible();
+  } else if(monkey.inv <= 0){
+    mistakes++;
+    ping(false);
+    effects.push({x:l.x, y:l.y, text:'✗', life:1, ok:false});
+    say(`Ops! A próxima letra é ${LETTER_NAMES[need] || need}.`, 0.95);
+    loseLife();
+  }
+}
+
+function loseLife(){
+  if(monkey.inv > 0) return;
+  lives--; monkey.inv = 1.5;
+  updateHud();
+  if(lives <= 0) gameOver();
+}
+
+function wordComplete(){
+  phase = 'word';
+  wordsDone++;
+  const earned = 10 + (mistakes === 0 ? 5 : 0);
+  score += earned; addPoints(earned); updateHud();
+  collectSticker(word.word, earned);
+  confetti(cWrap);
+  ping(true);
+  speak(word.word);
+  cDoneOv.querySelector('.c-ov-msg').innerHTML = `🎉 <b>${word.word}</b>! +${earned} pontos${mistakes === 0 ? ' (sem erros!)' : ''}`;
+  cDoneOv.classList.add('show');
+  if(wordsDone === 5) levelDone(level, 1, 1);
+  setTimeout(() => {
+    if(phase !== 'word') return;
+    cDoneOv.classList.remove('show');
+    newWord();
+    phase = 'play';
+  }, 2000);
+}
+
+function gameOver(){
+  phase = 'over';
+  rope = null;
+  cOverOv.querySelector('.c-ov-msg').innerHTML = `Acabaram os corações!<br><small>${wordsDone} ${wordsDone === 1 ? 'palavra' : 'palavras'} · ${score} pontos</small>`;
+  cOverOv.classList.add('show');
+  say('Acabaram os corações! Vamos jogar de novo?', 0.95);
+}
+
+// ============================================================
+// Desenho
+// ============================================================
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+function drawBg(c){
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#7DD3FC'); g.addColorStop(.6, '#BAE6FD'); g.addColorStop(1, '#D9F99D');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // sol
+  c.fillStyle = 'rgba(253,224,71,.9)'; c.beginPath(); c.arc(W - 90, 70, 34, 0, Math.PI * 2); c.fill();
+  // nuvens (devagar)
+  c.fillStyle = 'rgba(255,255,255,.85)';
+  for(let i = 0; i < 5; i++){
+    const x = ((i * 260 - camX * .15) % (W + 300) + W + 300) % (W + 300) - 150, y = 50 + (i % 3) * 38;
+    c.beginPath(); c.arc(x, y, 22, 0, 7); c.arc(x + 24, y - 8, 26, 0, 7); c.arc(x + 50, y, 20, 0, 7); c.fill();
+  }
+  // morros e árvores ao fundo
+  c.fillStyle = '#86EFAC';
+  c.beginPath(); c.moveTo(0, H);
+  for(let x = 0; x <= W; x += 20) c.lineTo(x, 330 + Math.sin((x + camX * .3) / 90) * 25);
+  c.lineTo(W, H); c.fill();
+  for(let i = 0; i < 8; i++){
+    const x = ((i * 140 - camX * .45) % (W + 140) + W + 140) % (W + 140) - 70, y = 345;
+    c.fillStyle = '#92400E'; c.fillRect(x - 4, y - 30, 8, 34);
+    c.fillStyle = i % 2 ? '#22C55E' : '#16A34A';
+    c.beginPath(); c.arc(x, y - 44, 24, 0, 7); c.arc(x - 16, y - 30, 16, 0, 7); c.arc(x + 16, y - 30, 16, 0, 7); c.fill();
+  }
+  // água (aparece nos buracos)
+  c.fillStyle = '#38BDF8'; c.fillRect(0, GROUND + 8, W, H);
+  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2;
+  for(let x = -((camX * .9) % 40); x < W; x += 40){ c.beginPath(); c.arc(x, GROUND + 20 + Math.sin(t * 3 + x) * 2, 8, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+}
+
+function drawPad(c, p){
+  const x0 = p.x0 - camX, x1 = p.x1 - camX, y = p.y + p.boing * 7;
+  if(x1 < -20 || x0 > W + 20) return;
+  if(p.ground){
+    // terra com grama embaixo da cama elástica
+    c.fillStyle = '#A16207'; rr(c, x0, p.y + 6, x1 - x0, H - p.y, 10); c.fill();
+    c.fillStyle = '#65A30D'; rr(c, x0, p.y + 4, x1 - x0, 12, 6); c.fill();
+  } else {
+    // perninhas
+    c.strokeStyle = '#475569'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(x0 + 12, y + 4); c.lineTo(x0 + 6, y + 26); c.moveTo(x1 - 12, y + 4); c.lineTo(x1 - 6, y + 26); c.stroke();
+  }
+  // lona colorida, com listras
+  const g = c.createLinearGradient(0, y - 6, 0, y + 8);
+  g.addColorStop(0, '#F472B6'); g.addColorStop(1, '#BE185D');
+  c.fillStyle = g; rr(c, x0, y - 6, x1 - x0, 13, 7); c.fill();
+  c.save(); rr(c, x0, y - 6, x1 - x0, 13, 7); c.clip();
+  c.fillStyle = 'rgba(253,224,71,.85)';
+  for(let x = x0 + 8; x < x1; x += 28) c.fillRect(x, y - 6, 12, 13);
+  c.restore();
+  c.strokeStyle = '#831843'; c.lineWidth = 2; rr(c, x0, y - 6, x1 - x0, 13, 7); c.stroke();
+}
+
+function drawAnchor(c, a){
+  const x = a.x - camX, y = a.y;
+  if(x < -40 || x > W + 40) return;
+  // cipó pendurado do alto, com folhinhas
+  c.strokeStyle = '#15803D'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(x, -5); c.quadraticCurveTo(x + 8, y / 2, x, y - 14); c.stroke();
+  c.fillStyle = '#22C55E';
+  for(let k = 1; k <= 3; k++){ const ly = y * k / 4; c.beginPath(); c.ellipse(x + (k % 2 ? 8 : -6), ly, 7, 4, k % 2 ? .6 : -.6, 0, 7); c.fill(); }
+  // brilho quando dá para alcançar
+  if(a.glow){
+    c.fillStyle = 'rgba(250,204,21,.35)'; c.beginPath(); c.arc(x, y, 26 + Math.sin(t * 8) * 3, 0, 7); c.fill();
+  }
+  // argola de madeira
+  c.strokeStyle = '#78350F'; c.lineWidth = 7; c.beginPath(); c.arc(x, y, 13, 0, 7); c.stroke();
+  c.strokeStyle = '#D97706'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 13, 0, 7); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 13, 3.6, 4.6); c.stroke();
+}
+
+function drawLetter(c, l){
+  const x = l.x - camX, y = l.y + Math.sin(t * 2 + l.ph) * 5;
+  if(x < -40 || x > W + 40) return;
+  const R = LEVELS[level].letterR;
+  if(l.pop){
+    l.pop += .08;
+    if(l.pop > 2) return;
+    c.globalAlpha = Math.max(0, 2 - l.pop);
+  }
+  const s = l.pop ? 1 + (l.pop - 1) * .8 : 1;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = LETTER_COLORS[l.col]; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-R * .35, -R * .45, R * .35, R * .2, -.5, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.font = `700 ${Math.round(R * 1.05)}px Fredoka, sans-serif`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.25)'; c.strokeText(l.ch, 0, 2); c.fillText(l.ch, 0, 2);
+  c.restore();
+  c.globalAlpha = 1;
+}
+
+// macaquinho: os dois braços levantados seguram o cipó com as mãos
+const MK = {fur:'#A8662E', fur2:'#7A431B', light:'#F6D3AA', out:'#3B1D0B'};
+const HAND = {x:1, y:-40};
+const MS = .8;   // tamanho do macaquinho // onde as mãos seguram o cipó (no desenho do macaco)
+function mkLimb(c, pts, w){
+  // braço/perna: contorno escuro e pelo por cima
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  [[MK.out, w + 3.4], [MK.fur, w]].forEach(([col, lw]) => {
+    c.strokeStyle = col; c.lineWidth = lw;
+    c.beginPath(); c.moveTo(pts[0], pts[1]);
+    if(pts.length === 6) c.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); else c.lineTo(pts[2], pts[3]);
+    c.stroke();
+  });
+}
+function mkBall(c, x, y, rx, ry, fill){
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fillStyle = fill; c.fill();
+  c.strokeStyle = MK.out; c.lineWidth = 1.8; c.stroke();
+}
+function monkeyPose(){ return rope ? 'hang' : (monkey.y - monkey.py) < 0 ? 'up' : 'fall'; }
+function monkeyAngle(){
+  const m = monkey;
+  if(rope) return Math.atan2(rope.a.x - m.x, m.y - rope.a.y); // cabeça virada para a argola
+  if(m.spin) return m.spin * m.face;
+  return Math.max(-.35, Math.min(.35, (m.x - m.px) * .01)) * 0;
+}
+// posição das mãos na tela (para o cipó sair delas)
+function handWorld(){
+  const m = monkey, a = monkeyAngle(), hx = HAND.x * m.face * MS, hy = HAND.y * MS;
+  return {x:m.x + hx * Math.cos(a) - hy * Math.sin(a), y:m.y + hx * Math.sin(a) + hy * Math.cos(a)};
+}
+function drawMonkey(c){
+  const m = monkey, x = m.x - camX, y = m.y;
+  if(m.inv > 0 && Math.floor(m.inv * 10) % 2) return;
+  const pose = monkeyPose();
+  // cipó até as mãos
+  if(rope){
+    const h = handWorld();
+    c.strokeStyle = '#14532D'; c.lineWidth = 4.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(rope.a.x - camX, rope.a.y + 10); c.lineTo(h.x - camX, h.y); c.stroke();
+    c.strokeStyle = '#22C55E'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(rope.a.x - camX, rope.a.y + 10); c.lineTo(h.x - camX, h.y); c.stroke();
+  }
+  c.save(); c.translate(x, y);
+  c.rotate(monkeyAngle());
+  const sq = m.squash;
+  c.scale(MS * m.face * (1 + sq * .18), MS * (1 - sq * .18));
+  const t2 = t * 6;
+
+  // rabo enroladinho
+  const tw = Math.sin(t2) * 2;
+  c.lineCap = 'round';
+  [[MK.out, 7], [MK.fur, 4]].forEach(([col, lw]) => {
+    c.strokeStyle = col; c.lineWidth = lw;
+    c.beginPath(); c.moveTo(-8, 12);
+    c.bezierCurveTo(-24, 18, -32, 2 + tw, -24, -6 + tw);
+    c.bezierCurveTo(-18, -11 + tw, -12, -4 + tw, -17, -1 + tw);
+    c.stroke();
+  });
+
+  // braço de trás e pernas
+  const legs = pose === 'hang' ? [[-5, 14, -9, 22, -6, 26], [6, 14, 10, 21, 8, 26]]
+            : pose === 'up'   ? [[-5, 14, -12, 18, -14, 24], [6, 14, 12, 18, 15, 23]]
+            :                   [[-5, 14, -10, 24, -4, 27], [6, 14, 11, 23, 13, 28]];
+  legs.forEach(l => mkLimb(c, l, 6));
+  legs.forEach(l => mkBall(c, l[4], l[5] + 1, 4.6, 3.4, MK.light));
+
+  // corpo
+  const g = c.createRadialGradient(-3, 0, 2, 0, 6, 15);
+  g.addColorStop(0, '#C07B3C'); g.addColorStop(1, MK.fur2);
+  c.beginPath(); c.ellipse(0, 6, 11.5, 13, 0, 0, 7); c.fillStyle = g; c.fill();
+  c.strokeStyle = MK.out; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.ellipse(1.5, 8.5, 7, 8.5, 0, 0, 7); c.fillStyle = MK.light; c.fill();
+
+  // braços: pendurado = os dois para cima segurando o cipó; voando = abertos
+  const arms = pose === 'hang' ? [[-8, -2, -19, -22, HAND.x - 2, HAND.y + 2], [8, -2, 19, -22, HAND.x + 2, HAND.y + 2]]
+             : pose === 'up'   ? [[-8, -2, -20, -14, -24, -28], [8, -2, 20, -14, 24, -28]]
+             :                   [[-8, -2, -20, -6, -26, -16], [8, -2, 20, -6, 26, -16]];
+  arms.forEach(a => mkLimb(c, a, 5.5));
+
+  // cabeça
+  const hy = -14;
+  [[-13, hy - 1], [15, hy - 1]].forEach(([ex, ey]) => {
+    mkBall(c, ex, ey, 6.5, 6.5, MK.fur);
+    c.beginPath(); c.arc(ex + (ex < 0 ? .5 : -.5), ey, 3.6, 0, 7); c.fillStyle = '#EBB98C'; c.fill();
+  });
+  const hg = c.createRadialGradient(-4, hy - 6, 2, 1, hy, 16);
+  hg.addColorStop(0, '#C58444'); hg.addColorStop(1, MK.fur2);
+  c.beginPath(); c.arc(1, hy, 14, 0, 7); c.fillStyle = hg; c.fill();
+  c.strokeStyle = MK.out; c.lineWidth = 2; c.stroke();
+  // topetinho
+  c.fillStyle = MK.fur2;
+  c.beginPath(); c.moveTo(-3, hy - 13); c.quadraticCurveTo(0, hy - 21, 4, hy - 13.5); c.quadraticCurveTo(7, hy - 19, 8, hy - 12); c.fill();
+  c.strokeStyle = MK.out; c.lineWidth = 1.5; c.stroke();
+  // rosto claro (formato de coração) + focinho
+  c.fillStyle = MK.light;
+  c.beginPath(); c.ellipse(-3, hy - 1, 6.2, 7.2, -.15, 0, 7); c.ellipse(6, hy - 1, 6.2, 7.2, .15, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(1.5, hy + 6.5, 9.5, 6.5, 0, 0, 7); c.fill();
+  // olhos grandes com brilho
+  const blink = (performance.now() / 1000) % 3.4 < .13;
+  [[-3, hy - 2], [6.2, hy - 2]].forEach(([ex, ey]) => {
+    if(blink){ c.strokeStyle = MK.out; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ex - 2.5, ey); c.lineTo(ex + 2.5, ey); c.stroke(); return; }
+    c.beginPath(); c.ellipse(ex, ey, 3.1, 3.8, 0, 0, 7); c.fillStyle = '#1A0E06'; c.fill();
+    c.beginPath(); c.arc(ex + 1, ey - 1.4, 1.2, 0, 7); c.fillStyle = '#fff'; c.fill();
+    c.beginPath(); c.arc(ex - .9, ey + 1.3, .55, 0, 7); c.fill();
+  });
+  // narizinho e boca
+  c.fillStyle = '#6B3A1C';
+  c.beginPath(); c.ellipse(.5, hy + 4, 1, .8, 0, 0, 7); c.ellipse(3.2, hy + 4, 1, .8, 0, 0, 7); c.fill();
+  c.strokeStyle = MK.out; c.lineWidth = 1.5;
+  if(pose === 'fall' || pose === 'up'){
+    c.beginPath(); c.ellipse(2, hy + 8, 2.6, 2.2, 0, 0, 7); c.fillStyle = '#9F1239'; c.fill(); c.stroke(); // "uhuu!"
+  } else {
+    c.beginPath(); c.arc(2, hy + 6.5, 3.6, .25, Math.PI - .25); c.stroke();
+  }
+  c.fillStyle = 'rgba(244,114,182,.55)';
+  c.beginPath(); c.ellipse(-6, hy + 5, 2.6, 1.6, 0, 0, 7); c.ellipse(10, hy + 5, 2.6, 1.6, 0, 0, 7); c.fill();
+
+  // mãos por cima de tudo
+  arms.forEach(a => mkBall(c, a[4], a[5], 3.6, 3.6, MK.light));
+  c.restore();
+  c.lineCap = 'butt';
+}
+
+function draw(){
+  const c = cx;
+  drawBg(c);
+  pads.forEach(p => drawPad(c, p));
+  anchors.forEach(a => drawAnchor(c, a));
+  letters.forEach(l => drawLetter(c, l));
+  drawMonkey(c);
+  effects.forEach(e => {
+    c.globalAlpha = Math.max(0, e.life);
+    c.fillStyle = e.ok ? '#16A34A' : '#DC2626';
+    c.font = '700 30px Fredoka, sans-serif'; c.textAlign = 'center';
+    c.fillText(e.text, e.x - camX, e.y - (1 - e.life) * 40);
+    c.globalAlpha = 1;
+  });
+  // dica na tela
+  if(phase === 'play' && t < 6){
+    c.globalAlpha = Math.min(1, 6 - t);
+    c.fillStyle = 'rgba(15,23,42,.55)'; rr(c, W / 2 - 230, H - 72, 460, 34, 17); c.fill();
+    c.fillStyle = '#fff'; c.font = '700 17px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('Segure = pendurar no cipó  ·  Solte = voar', W / 2, H - 55);
+    c.globalAlpha = 1;
+  }
+}
+
+let last = null;
+function loop(ts){
+  if(last === null) last = ts;
+  const dt = Math.min(.033, (ts - last) / 1000); last = ts;
+  if(phase !== 'idle' && phase !== 'over') update(dt);
+  else { t += dt; }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ---------- entradas ----------
+cWrap.addEventListener('pointerdown', e => {
+  if(e.target.closest('button')) return;
+  e.preventDefault(); press();
+});
+window.addEventListener('pointerup', release);
+window.addEventListener('pointercancel', release);
+window.addEventListener('keydown', e => {
+  if(e.code !== 'Space' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  if(e.repeat) return;
+  press();
+});
+window.addEventListener('keyup', e => { if(e.code === 'Space' || e.key === 'ArrowUp') release(); });
+window.addEventListener('blur', release);
+
+document.querySelectorAll('.c-level-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.c-level-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  level = b.dataset.level;
+  reset();
+}));
+document.getElementById('cRestartBtn').addEventListener('click', reset);
+document.getElementById('cOverBtn').addEventListener('click', e => { e.stopPropagation(); reset(); });
+document.getElementById('cSayWord').addEventListener('click', e => { e.stopPropagation(); if(word) speak(word.word, true); });
+
+initCommon('cipo-das-letras');
+reset();
+requestAnimationFrame(loop);
