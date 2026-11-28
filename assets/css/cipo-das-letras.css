@@ -38,3 +38,7 @@
 .game-window.is-fs.c-playing .c-canvas-wrap{width:min(100vw, calc((100vh - 64px) * 1.7778)) !important; border-radius:0; border:none;}
 .game-window.is-fs.c-playing .c-hud{display:inline-flex; align-items:center; gap:4px; font-weight:800; font-size:15px; white-space:nowrap; color:var(--ink);}
 .game-window.is-fs.c-playing .c-exit{display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:12px; border:none; background:var(--surface-2); font-size:18px; font-weight:800; cursor:pointer; color:var(--ink);}
+
+/* iPhone: segurar o dedo no jogo não seleciona texto nem abre o menu */
+.game-window, .game-window *{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;}
+body.fs-lock{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}

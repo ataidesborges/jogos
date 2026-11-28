@@ -85,7 +85,7 @@ function paintWord(){
   cWordEl.innerHTML = '';
   word.word.split('').forEach((ch, i) => {
     const s = document.createElement('span');
-    s.className = 'c-slot' + (slots[i] ? ' filled' : '') + (i === next ? ' next' : '');
+    s.className = 'c-slot' + (slots[i] ? ' filled' : '');
     if(slots[i]) s.style.background = LETTER_COLORS[i % LETTER_COLORS.length];
     s.textContent = ch;
     cWordEl.appendChild(s);
@@ -100,16 +100,14 @@ function updateHud(){
 // ---------- o caminho vai sendo criado à frente ----------
 function addAnchor(x, y){ anchors.push({x, y, glow:0}); lastAnchorX = x; }
 
+// letras que ainda faltam na palavra (pode pegar em qualquer ordem)
+const remaining = () => word.word.split('').filter((ch, i) => !slots[i]);
 function letterFor(isRight){
-  const target = word.word;
-  if(isRight){
-    const i = Math.min(next + planIdx, target.length - 1);
-    planIdx = Math.min(planIdx + 1, target.length - 1 - next);
-    return target[i];
-  }
+  const rest = remaining();
+  if(isRight && rest.length) return rest[Math.floor(Math.random() * rest.length)];
   const ABC = 'ABCDEFGHIJLMNOPRSTUVXZ';
   let l;
-  do { l = ABC[Math.floor(Math.random() * ABC.length)]; } while(l === target[next] || target.slice(next, next + 2).includes(l));
+  do { l = ABC[Math.floor(Math.random() * ABC.length)]; } while(word.word.includes(l));
   return l;
 }
 
@@ -173,12 +171,13 @@ function relabelAhead(){
   ensureNextVisible();
 }
 function ensureNextVisible(){
+  // se nenhuma letra que falta estiver logo ali na frente, uma letra "certa" vira uma que falta
   if(!word || next >= word.word.length) return;
-  const need = word.word[next];
+  const rest = remaining();
   const soon = letters.filter(l => !l.pop && l.x > monkey.x + 40 && l.x < monkey.x + W * 1.3);
-  if(!soon.some(l => l.ch === need)){
+  if(!soon.some(l => rest.includes(l.ch))){
     const l = soon.find(l => l.right) || soon[soon.length - 1];
-    if(l){ l.ch = need; l.right = true; }
+    if(l){ l.ch = rest[Math.floor(Math.random() * rest.length)]; l.right = true; }
   }
 }
 
@@ -361,9 +360,8 @@ function update(dt){
       if(Math.hypot(l.x - m.x, l.y + Math.sin(t * 2 + l.ph) * 5 - (m.y - 6)) < R + 15) hitLetter(l);
     }
     // passou da letra certa sem pegar: as próximas são refeitas
-    const need = word.word[next];
-    const missed = letters.find(l => !l.pop && l.ch === need && l.x < m.x - 220 && !l.counted);
-    if(missed){ missed.counted = true; ensureNextVisible(); }
+    // de vez em quando confere se ainda tem letra que falta pela frente
+    if(Math.floor(t * 2) !== Math.floor((t - dt) * 2)) ensureNextVisible();
   }
   // segurando o clique/dedo: gruda assim que uma argola ficar ao alcance
   if(noGrab > 0) noGrab -= dt;
@@ -383,10 +381,11 @@ function fullLoop(){
 }
 
 function hitLetter(l){
-  const need = word.word[next];
+  // qualquer letra que falta na palavra vai direto para o lugar dela
+  const idx = word.word.split('').findIndex((ch, i) => ch === l.ch && !slots[i]);
   l.pop = 1;
-  if(l.ch === need){
-    slots[next] = true; next++;
+  if(idx >= 0){
+    slots[idx] = true; next++;
     speakLetter(l.ch);
     tone([660, 990], .15, 'sine', .06);
     effects.push({x:l.x, y:l.y, text:'✓', life:1, ok:true});
@@ -394,11 +393,14 @@ function hitLetter(l){
     paintWord(); updateHud();
     if(next >= word.word.length) wordComplete();
     else ensureNextVisible();
+  } else if(word.word.includes(l.ch)){
+    // é da palavra, mas já foi completada: não tira coração
+    effects.push({x:l.x, y:l.y, text:'✓', life:1, ok:true});
   } else if(monkey.inv <= 0){
     mistakes++;
     ping(false);
     effects.push({x:l.x, y:l.y, text:'✗', life:1, ok:false});
-    say(`Ops! A próxima letra é ${LETTER_NAMES[need] || need}.`, 0.95);
+    say('Ops! Essa letra não é da palavra.', 0.95);
     loseLife();
   }
 }
@@ -802,6 +804,13 @@ cWrap.addEventListener('pointerdown', e => {
   if(e.target.closest('button')) return;
   e.preventDefault(); press();
 });
+// iPhone: segurar o dedo não pode selecionar a tela nem abrir o menu de copiar/lupa
+['touchstart', 'touchmove', 'touchend'].forEach(ev => cWrap.addEventListener(ev, e => {
+  if(e.target.closest('button')) return;
+  e.preventDefault();
+}, {passive:false}));
+cWrap.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('selectstart', e => { if(phase === 'play' || e.target.closest && e.target.closest('#cCanvasWrap')) e.preventDefault(); });
 window.addEventListener('pointerup', release);
 window.addEventListener('pointercancel', release);
 window.addEventListener('keydown', e => {
