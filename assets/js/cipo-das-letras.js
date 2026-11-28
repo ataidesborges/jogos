@@ -563,7 +563,6 @@ function gameOver(){
 // ============================================================
 // Desenho
 // ============================================================
-function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 function drawBg(c){
   const g = c.createLinearGradient(0, 0, 0, H);

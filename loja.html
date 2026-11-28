@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Loja da Turma — Tio Tatá - Jogos</title>
+<meta name="theme-color" content="#6C47FF">
+<link rel="icon" href="assets/images/tio-tata-icone.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/images/app-icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tio Tatá">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/quiz.css">
+<link rel="stylesheet" href="assets/css/tabuada-aventura.css">
+<link rel="stylesheet" href="assets/css/turma.css">
+</head>
+<body style="--accent:#EA580C; --accent-50:#FFEDD5; --grad:linear-gradient(135deg, #F59E0B 0%, #EA580C 100%); --glow:rgba(234,88,12,.42);">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Tio Tatá - Jogos"><img src="assets/images/tio-tata-rosto.webp" alt="" width="40" height="40">Tio Tatá<span class="brand-sub">Jogos</span></a>
+    <a class="back-link" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>Todos os jogos</a>
+  </div>
+</header>
+
+<section class="page-hero">
+  <div class="page-hero-inner">
+  <div class="page-head">
+    <span class="page-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg></span>
+    <div>
+      <h1>Loja da Turma</h1>
+      <p class="subtitle">Troque as moedas que você ganha nos jogos por roupinhas. O que você comprar vale em todos os jogos!</p>
+    </div>
+  </div>
+  </div>
+</section>
+
+<main class="wrap wrap-overlap">
+  <div class="game-window" id="gameWindow" data-fs-own>
+  <div class="ta-shop" id="taShop" hidden>
+    <div class="ta-shop-head">
+      <h2 class="ta-shop-title">🛒 Loja da Turma</h2>
+      <span class="ta-coin-pill big"><i class="coin"></i><b data-wallet>0</b> moedas</span>
+    </div>
+    <div class="ta-shop-main">
+      <div class="ta-shop-stage">
+        <canvas id="taShopPreview" aria-label="Personagem com os acessórios"></canvas>
+        <div class="ta-shop-buy" id="taShopBuy" hidden></div>
+        <div class="ta-shop-chars" id="taShopChars" role="group" aria-label="Quem vai vestir"></div>
+      </div>
+      <div class="ta-shop-side">
+        <div class="ta-shop-tabs" id="taShopTabs" role="group" aria-label="Tipo de acessório"></div>
+        <div class="ta-shop-grid" id="taShopGrid"></div>
+        <p class="ta-shop-hint">Cada acerto nos jogos vale moedas, e a corrida da Tabuada Aventura dá ainda mais. Toque num item para provar no personagem; ele só fica se você apertar Comprar. Os que você já tem: toque para usar ou tirar.</p>
+      </div>
+    </div>
+    <div class="ta-shop-tip" id="taShopTip" role="status" aria-live="polite"></div>
+    <button type="button" class="m-new-btn ta-shop-close" id="taShopClose">◀ Voltar ao jogo</button>
+  </div>
+  <div hidden><canvas id="taCharIcon" width="34" height="34"></canvas><div id="taMap"></div><button id="taShopBtn" type="button"></button></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>© Tio Tatá - Jogos · Alfabetização e matemática brincando</span>
+    <a href="index.html">Ver todos os jogos</a>
+  </div>
+</footer>
+<script src="assets/js/word-bank.js"></script>
+<script src="assets/js/shared-utils.js"></script>
+<script src="assets/js/ta-personagens.js"></script>
+<script src="assets/js/ta-loja.js"></script>
+<script src="assets/js/loja.js"></script>
+</body>
+</html>

@@ -425,6 +425,7 @@ html{scroll-behavior:smooth;}
 .win-badge.alfa, .win-dot.alfa{background:#F43F5E;}
 .win-badge.mat, .win-dot.mat{background:#F97316;}
 .win-badge.fund, .win-dot.fund{background:#2563EB;}
+.win-badge.orto, .win-dot.orto{background:#16A34A;}
 .win-badge.destaque{background:linear-gradient(135deg, #7C3AED, #DB2777);}
 .win-title{display:block; margin:12px 6px 0; font-family:var(--font-display); font-weight:600; font-size:19px; line-height:1.25;}
 .game-win .card-stars{left:10px; top:10px; font-size:13px;}

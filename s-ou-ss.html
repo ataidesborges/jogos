@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>S ou SS? — Tio Tatá - Jogos</title>
+<meta name="theme-color" content="#6C47FF">
+<link rel="icon" href="assets/images/tio-tata-icone.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/images/app-icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tio Tatá">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/quiz.css">
+<link rel="stylesheet" href="assets/css/turma.css">
+<link rel="stylesheet" href="assets/css/placa-certa.css">
+</head>
+<body data-modo="s-ou-ss" data-turma="off" data-turma-pick="own" style="--accent:#7C3AED; --accent-50:#EDE9FE; --grad:linear-gradient(135deg, #7C3AED 0%, #EC4899 100%); --glow:rgba(124,58,237,.42);">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Tio Tatá - Jogos"><img src="assets/images/tio-tata-rosto.webp" alt="" width="40" height="40">Tio Tatá<span class="brand-sub">Jogos</span></a>
+    <a class="back-link" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>Todos os jogos</a>
+  </div>
+</header>
+
+<section class="page-hero">
+  <div class="page-hero-inner">
+  <div class="page-head">
+    <span class="page-icon"><span style="font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1">SS</span></span>
+    <div>
+      <h1>S ou SS?</h1>
+      <p class="subtitle">Um esse ou dois esses? Toque na placa certa e o seu personagem vai até ela!</p>
+    </div>
+  </div>
+  <img class="page-art" src="assets/images/tatu.svg" alt="" aria-hidden="true">
+  </div>
+</section>
+
+<main class="wrap wrap-overlap">
+  <div class="game-window" id="gameWindow">
+  <div class="levels" role="group" aria-label="Nível">
+    <button class="level-btn active" data-level="facil">Fácil <small>palavras curtas</small></button>
+    <button class="level-btn" data-level="medio">Médio <small>palavras médias</small></button>
+    <button class="level-btn" data-level="dificil">Difícil <small>palavras longas</small></button>
+  </div>
+
+  <div class="progress-row">
+    <span class="progress-pill" id="qProgress">Palavra 1</span>
+    <span class="progress-pill score-pill" id="qScore">0 pontos</span>
+    <span class="turma-coins" title="Suas moedas"><i class="turma-coin" aria-hidden="true"></i><b data-turma-coins>0</b></span>
+    <button id="qNewBtn" class="m-new-btn">Novo jogo</button>
+    <button id="soundBtn" title="Ligar/desligar o som"></button>
+  </div>
+
+  <div class="pc-stage">
+    <canvas id="pcCanvas" width="960" height="540" aria-label="Palavra com uma letra faltando e duas placas para escolher"></canvas>
+    <div class="pc-over" id="pcStart">
+      <h2>Escolha quem vai jogar!</h2>
+      <p>Ele joga com você em todos os jogos. Cada acerto dá moedas para a loja.</p>
+      <div class="pc-chars" id="pcChars"></div>
+      <button type="button" class="m-new-btn pc-go" id="pcGo">Jogar ▶</button>
+    </div>
+    <div class="pc-over" id="pcEnd" hidden>
+      <div class="pc-end-emoji">🏆</div>
+      <h2>Muito bem!</h2>
+      <p id="pcEndText"></p>
+      <button type="button" class="m-new-btn pc-go" id="pcAgain">Jogar de novo</button>
+    </div>
+  </div>
+  <p class="pc-tip" id="pcTip" aria-live="polite"></p>
+  </div>
+
+  <section class="card gallery-wrap" aria-labelledby="albumTitle">
+    <div class="album-head">
+      <div>
+        <h2 class="gallery-title" id="albumTitle">Álbum de figurinhas</h2>
+        <p class="album-sub" id="albumCount">0 figurinhas coletadas</p>
+      </div>
+      <button id="albumToggleBtn" aria-expanded="false">Ver álbum</button>
+    </div>
+    <div class="album-bar"><span id="albumBar"></span></div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>© Tio Tatá - Jogos · Alfabetização e matemática brincando</span>
+    <a href="index.html">Ver todos os jogos</a>
+  </div>
+</footer>
+<script src="assets/js/word-bank.js"></script>
+<script src="assets/js/shared-utils.js"></script>
+<script src="assets/js/ta-personagens.js"></script>
+<script src="assets/js/turma.js"></script>
+<script src="assets/js/placa-certa.js"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
 <link rel="stylesheet" href="assets/css/home.css">
+<link rel="stylesheet" href="assets/css/turma.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -59,6 +60,7 @@
       <a href="#professores">Para professores</a>
       <a class="nav-cta" href="silabas.html">Jogar agora</a>
     </nav>
+    <a class="turma-shop-link" href="loja.html" title="Loja: troque moedas por roupinhas"><span aria-hidden="true">🛒</span><span class="turma-shop-txt">Loja</span><span class="turma-coins"><i class="turma-coin" aria-hidden="true"></i><b data-turma-coins>0</b></span></a>
   </div>
 </header>
 
@@ -70,13 +72,13 @@
       <div class="hero-copy">
         <span class="eyebrow">Alfabetização · Matemática · Maternal ao 5º ano</span>
         <h1>Ler, escrever e contar <span class="hl">brincando</span>, um jogo de cada vez.</h1>
-        <p class="lead">Vinte e quatro jogos de letras, sílabas, leitura, contas, tabuada e frações, do Maternal ao 5º ano. Gratuitos, sem cadastro e prontos para usar na sala de aula ou em casa.</p>
+        <p class="lead">Vinte e oito jogos de letras, sílabas, ortografia, leitura, contas, tabuada e frações, do Maternal ao 5º ano. Gratuitos, sem cadastro e prontos para usar na sala de aula ou em casa.</p>
         <div class="hero-cta">
           <a class="btn btn-primary btn-lg" href="#jogos">Escolher um jogo <svg class="icon"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-glass btn-lg" href="#professores">Para professores</a>
         </div>
         <ul class="hero-stats" aria-label="Números">
-          <li><strong>24</strong><span>jogos</span></li>
+          <li><strong>28</strong><span>jogos</span></li>
           <li><strong>106</strong><span>palavras ilustradas</span></li>
           <li><strong>3</strong><span>níveis em cada jogo</span></li>
         </ul>
@@ -186,6 +188,27 @@
         </a>
       </div>
     </div>
+    <div class="win-group" id="ortografia">
+      <div class="win-group-head"><h3 class="win-group-title"><span class="win-dot orto"></span>Ortografia</h3><span class="win-count">4 jogos</span><p>R ou RR, S ou SS, S ou Z, G ou J — com o seu personagem.</p></div>
+      <div class="win-grid">
+        <a class="game-win" href="r-ou-rr.html" style="--accent:#B91C1C">
+          <div class="win-thumb"><img src="assets/images/capas/r-ou-rr.webp" alt="" width="480" height="270" loading="lazy"><span class="win-badge destaque">Novo!</span></div>
+          <span class="win-title">R ou RR?</span>
+        </a>
+        <a class="game-win" href="s-ou-ss.html" style="--accent:#7C3AED">
+          <div class="win-thumb"><img src="assets/images/capas/s-ou-ss.webp" alt="" width="480" height="270" loading="lazy"><span class="win-badge destaque">Novo!</span></div>
+          <span class="win-title">S ou SS?</span>
+        </a>
+        <a class="game-win" href="s-ou-z.html" style="--accent:#0369A1">
+          <div class="win-thumb"><img src="assets/images/capas/s-ou-z.webp" alt="" width="480" height="270" loading="lazy"><span class="win-badge destaque">Novo!</span></div>
+          <span class="win-title">S ou Z?</span>
+        </a>
+        <a class="game-win" href="g-ou-j.html" style="--accent:#15803D">
+          <div class="win-thumb"><img src="assets/images/capas/g-ou-j.webp" alt="" width="480" height="270" loading="lazy"><span class="win-badge destaque">Novo!</span></div>
+          <span class="win-title">G ou J?</span>
+        </a>
+      </div>
+    </div>
     <div class="win-group" id="fundamental">
       <div class="win-group-head"><h3 class="win-group-title"><span class="win-dot fund"></span>3º ao 5º ano</h3><span class="win-count">5 jogos</span><p>Ortografia, sílabas, sinônimos, problemas e frações.</p></div>
       <div class="win-grid">
@@ -262,6 +285,8 @@
   </div>
 </footer>
 <script>
+// moedas da turma (valem em todos os jogos)
+try{ document.querySelectorAll('[data-turma-coins]').forEach(function(el){ el.textContent = (+(localStorage.getItem('fp-tabuada-moedas') || 0)).toLocaleString('pt-BR'); }); }catch(e){}
 // estrelas ganhas em cada jogo (Fácil, Médio, Difícil) nos cartões
 (function(){
   var TOTAL = {'contas':3, 'relampago':4, 'sinonimos':2, 'tabuada-aventura':4};

@@ -1056,3 +1056,211 @@ Object.assign(ACC_HEAD, {
     gloss(c, -6, -8, 2, 3.4, .5, .4);
   },
 });
+
+// ============================================================
+// Terceira leva da loja (loja única para todos os jogos)
+// ============================================================
+Object.assign(COLOR_VARIANTS, {
+  corLaranja:{h:28, s:90, lm:1, la:2, id:'corLaranja'},
+  corMenta:  {h:160, s:50, lm:1, la:6, id:'corMenta'},
+});
+Object.assign(ACC_HEAD, {
+  cartola(c){
+    c.strokeStyle = OUT; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(0, -1, 16, 4, 0, 0, Math.PI * 2); fs(c, '#1F2937');
+    rr(c, -10, -26, 20, 25, 3); fs(c, vgrad(c, -26, 0, '#374151', '#111827'));
+    c.fillStyle = '#DC2626'; c.fillRect(-10, -9, 20, 5); c.strokeRect(-10, -9, 20, 5);
+    c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-7, -24, 3, 13);
+  },
+  palha(c){
+    c.strokeStyle = '#92400E'; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(0, -1, 21, 5, 0, 0, Math.PI * 2); fs(c, '#FCD34D');
+    c.beginPath(); c.moveTo(-11, -1); c.bezierCurveTo(-11, -17, 11, -17, 11, -1); c.closePath(); fs(c, vgrad(c, -15, 0, '#FDE68A', '#F59E0B'));
+    c.fillStyle = '#EF4444'; c.beginPath(); c.moveTo(-11, -3); c.lineTo(11, -3); c.lineTo(11, -7); c.lineTo(-11, -7); c.fill();
+    c.strokeStyle = 'rgba(146,64,14,.45)'; c.lineWidth = 1;
+    for(let x = -17; x <= 17; x += 5){ c.beginPath(); c.moveTo(x, -3); c.lineTo(x * 1.12, 1); c.stroke(); }
+  },
+  bombeiro(c){
+    c.strokeStyle = OUT; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(4, -1, 18, 4, 0, 0, Math.PI * 2); fs(c, '#B91C1C');
+    c.beginPath(); c.moveTo(-12, -1); c.bezierCurveTo(-13, -21, 12, -21, 12, -1); c.closePath(); fs(c, vgrad(c, -18, 0, '#F87171', '#DC2626'));
+    c.beginPath(); c.moveTo(0, -18); c.lineTo(0, -2); c.stroke();
+    rr(c, -5, -14, 10, 8, 2); fs(c, '#FACC15');
+    c.fillStyle = '#B91C1C'; c.font = '800 6px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1', 0, -10);
+  },
+  boina(c){
+    c.strokeStyle = OUT; c.lineWidth = 2;
+    c.save(); c.rotate(-.15);
+    c.beginPath(); c.ellipse(-2, -6, 15, 8, 0, 0, Math.PI * 2); fs(c, vgrad(c, -14, 2, '#A78BFA', '#6D28D9'));
+    c.beginPath(); c.moveTo(-2, -14); c.lineTo(-1, -18); c.stroke();
+    c.restore();
+  },
+  sapinho(c){
+    c.strokeStyle = '#14532D'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-13, 0); c.bezierCurveTo(-14, -16, 14, -16, 13, 0); c.closePath(); fs(c, vgrad(c, -14, 0, '#86EFAC', '#22C55E'));
+    [-7, 7].forEach(x => { c.beginPath(); c.arc(x, -13, 5, 0, Math.PI * 2); fs(c, '#4ADE80'); dot(c, x, -13, 3, '#fff'); dot(c, x + .6, -13, 1.8, '#111'); });
+    c.strokeStyle = '#14532D'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-5, -4); c.quadraticCurveTo(0, -1, 5, -4); c.stroke();
+  },
+});
+Object.assign(ACC_EYES, {
+  aviador(c, front){
+    c.strokeStyle = '#78350F'; c.lineWidth = 1.8;
+    const lens = x => { c.beginPath(); c.ellipse(x, 0, 6, 5, 0, 0, Math.PI * 2); c.fillStyle = 'rgba(125,211,252,.55)'; c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(x - 3, -2.5, 2.4, 1.4); };
+    if(front){ c.lineWidth = 3; c.beginPath(); c.moveTo(-16, -1); c.lineTo(16, -1); c.strokeStyle = '#92400E'; c.stroke(); c.lineWidth = 1.8; c.strokeStyle = '#78350F'; lens(-6); lens(6); }
+    else { c.lineWidth = 3; c.strokeStyle = '#92400E'; c.beginPath(); c.moveTo(-4, -1); c.lineTo(-15, -3); c.stroke(); c.lineWidth = 1.8; c.strokeStyle = '#78350F'; lens(0); }
+  },
+  oculosArco(c, front){
+    const cols = ['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7'];
+    const lens = x => { cols.forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.arc(x, 0, 6.5 - i * 1.1, 0, Math.PI * 2); c.stroke(); }); };
+    if(front){ lens(-6); lens(6); }
+    else { lens(0); c.strokeStyle = '#A855F7'; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, -1); c.lineTo(-13, -3); c.stroke(); }
+  },
+});
+Object.assign(ACC_BACK, {
+  balaoBack:{layer:'behind', draw(c, P){
+    const sw = Math.sin((P.t || 0) * 2) * 2;
+    c.strokeStyle = '#64748B'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-8, -18, -10 + sw, -34); c.stroke();
+    c.strokeStyle = '#9F1239'; c.lineWidth = 1.8;
+    c.beginPath(); c.ellipse(-10 + sw, -44, 9, 11, 0, 0, Math.PI * 2); fs(c, vgrad(c, -55, -33, '#FB7185', '#E11D48'));
+    dot(c, -13 + sw, -48, 2.2, 'rgba(255,255,255,.75)');
+  }},
+  guardachuva:{layer:'behind', draw(c){
+    c.strokeStyle = '#1E3A8A'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(0, 2); c.lineTo(-6, -28); c.stroke();
+    c.beginPath(); c.moveTo(-28, -24); c.quadraticCurveTo(-8, -50, 16, -30);
+    c.quadraticCurveTo(10, -33, 4, -29); c.quadraticCurveTo(-3, -34, -9, -28); c.quadraticCurveTo(-16, -32, -22, -26); c.quadraticCurveTo(-25, -27, -28, -24); c.closePath();
+    fs(c, vgrad(c, -46, -24, '#60A5FA', '#2563EB'));
+    c.strokeStyle = '#FDE047'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-8, -44); c.lineTo(-9, -28); c.stroke();
+  }},
+});
+Object.assign(ACC_EFFECT, {
+  confete(c){ ['#EF4444', '#22C55E', '#3B82F6', '#FACC15', '#EC4899'].forEach((col, i)=>{
+    c.save(); c.translate([-10, 4, 10, -4, 12][i], [6, -8, 4, -14, 12][i]); c.rotate(i); c.fillStyle = col; c.fillRect(-3, -1.6, 6, 3.2); c.restore(); }); },
+  raios(c){ [[-6, 0, 1], [8, -4, .8]].forEach(([x, y, s])=>{
+    c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#FACC15'; c.strokeStyle = '#B45309'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(2, -12); c.lineTo(-5, 1); c.lineTo(0, 1); c.lineTo(-3, 12); c.lineTo(6, -3); c.lineTo(1, -3); c.lineTo(5, -12); c.closePath(); c.fill(); c.stroke(); c.restore(); }); },
+});
+
+// ============================================================
+// Turma nova: as figuras desenhadas pelo Tio Tatá (capivara, tatu e robô,
+// em assets/images/*-turma.webp) no lugar dos desenhos antigos. Elas ganham
+// vida com pulinhos, balanço e achatadinhas; as cores da loja trocam o tom e
+// os acessórios encaixam na cabeça, nos olhos e nas costas de cada uma.
+// Enquanto a imagem não carrega, aparece o desenho antigo.
+// ============================================================
+const SPRITES = {
+  // H = altura (unidades do desenho); cx = meio do corpo; eyes/head/scarf/back = pontos de encaixe
+  capivara:{src:'capivara-turma', H:58, ar:383 / 600, cx:8, eyes:[3.6, -45.2, 1.3, false], head:[11, -49.5, 1.2], scarf:[7, -27, 1.3], back:[0, -30],
+            tint:(h, s, l) => h >= 12 && h <= 48 && s >= 18},
+  tatu:    {src:'tatu-turma', H:46, ar:569 / 600, cx:1, eyes:[6.4, -29.5, 1.05, false], head:[8.6, -38.6, .95], scarf:[4, -20, 1.1], back:[-9, -26],
+            tint:(h, s, l) => h >= 15 && h <= 45 && s >= 22},
+  robo:    {src:'robo-turma', H:62, ar:390 / 600, cx:0, eyes:[.5, -42.4, 1.15, true], head:[0, -54, 1.25], scarf:[0, -28, 1.2], back:[0, -32],
+            tint:(h, s, l) => l > 60 && !(h >= 180 && h <= 220 && s > 55), robo:true},
+};
+const spriteTintCache = {};
+const portraitsDrawn = new Map();
+let spritesWaiting = 0;
+Object.entries(SPRITES).forEach(([id, sp]) => {
+  sp.img = new Image();
+  spritesWaiting++;
+  sp.img.onload = () => {
+    // redesenha os retratos que já tinham sido feitos com o desenho antigo
+    portraitsDrawn.forEach((args, cv) => { if(cv.isConnected && args[0] === id) portrait(cv, ...args); });
+    if(--spritesWaiting === 0) window.dispatchEvent(new Event('capiready'));
+  };
+  sp.img.src = 'assets/images/' + sp.src + '.webp';
+});
+const CAPI_IMG = SPRITES.capivara.img;
+const _portrait = portrait;
+portrait = function(canvas, id, t, state){ portraitsDrawn.set(canvas, [id, t, state]); return _portrait(canvas, id, t, state); };
+
+function hslToRgb(h, s, l){
+  const q = l < .5 ? l * (1 + s) : l + s - l * s, pp = 2 * l - q, hh = h / 360;
+  const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? pp + (q - pp) * 6 * t : t < .5 ? q : t < 2 / 3 ? pp + (q - pp) * (2 / 3 - t) * 6 : pp; };
+  return [f(hh + 1 / 3) * 255, f(hh) * 255, f(hh - 1 / 3) * 255];
+}
+// outra cor: muda só os tons do pelo/casco/lataria (olhos, boca, visor ficam)
+function spriteTinted(id, tint){
+  const sp = SPRITES[id];
+  if(!tint) return sp.img;
+  const key = id + tint.id;
+  if(spriteTintCache[key]) return spriteTintCache[key];
+  const k = document.createElement('canvas'); k.width = sp.img.width; k.height = sp.img.height;
+  const c = k.getContext('2d'); c.drawImage(sp.img, 0, 0);
+  try{
+    const d = c.getImageData(0, 0, k.width, k.height), p = d.data;
+    for(let i = 0; i < p.length; i += 4){
+      if(p[i + 3] < 10) continue;
+      const [h, s, l] = hexToHsl('#' + ((1 << 24) | (p[i] << 16) | (p[i + 1] << 8) | p[i + 2]).toString(16).slice(1));
+      if(!sp.tint(h, s, l)) continue;
+      let nl, ns;
+      if(sp.robo){ nl = Math.max(18, Math.min(94, l * .74 * tint.lm + tint.la)); ns = Math.min(100, tint.s * .95); }
+      else { nl = Math.max(4, Math.min(96, l * tint.lm + tint.la)); ns = Math.min(100, tint.s * (s / 70)); }
+      const [r, g, b] = hslToRgb(tint.h, ns / 100, nl / 100);
+      p[i] = r; p[i + 1] = g; p[i + 2] = b;
+    }
+    c.putImageData(d, 0, 0);
+  }catch(e){ return sp.img; }
+  return (spriteTintCache[key] = k);
+}
+
+function drawSprite(id, old){
+  return function(c, P){
+    const sp = SPRITES[id];
+    if(!sp.img.complete || !sp.img.naturalWidth) return old(c, P);
+    if(id === 'tatu' && (P.state === 'jump' || P.state === 'fall')) return old(c, P); // no pulo vira bolinha
+    const t = P.t || 0, st = P.state, W = sp.H * sp.ar;
+    let bob = 0, rot = 0, sx = 1, sy = 1;
+    if(st === 'run'){ const ph = t * 15; bob = -Math.abs(Math.sin(ph)) * 4; rot = Math.sin(ph) * .07; sy = 1 + Math.abs(Math.cos(ph)) * .04; sx = 2 - sy; }
+    else if(st === 'jump'){ rot = -.12; sy = 1.06; sx = .95; }
+    else if(st === 'fall'){ rot = .08; sy = .97; sx = 1.03; }
+    else if(st === 'win'){ rot = Math.sin(t * 10) * .1; sy = 1 + Math.sin(t * 10) * .03; }
+    else if(st === 'hurt'){ rot = -.22; sx = 1.04; sy = .94; }
+    else { sy = 1 + Math.sin(t * 3) * .018; sx = 1 - Math.sin(t * 3) * .01; }
+    c.save();
+    c.translate(sp.cx, bob);
+    c.rotate(rot); c.scale(sx, sy);
+    c.translate(-sp.cx, 0);
+    // de pé, quase de frente: tudo das costas fica atrás, menos o cachecol
+    const back = P.eq && ACC_BACK[P.eq.back];
+    const scarf = P.eq && P.eq.back === 'cachecol';
+    if(back && !scarf) spriteBack(c, P, back, sp);
+    if(P.jet && id === 'robo') robotJet(c, P);
+    c.drawImage(spriteTinted(id, TINT), sp.cx - W / 2, -sp.H, W, sp.H);
+    if(scarf){ c.save(); c.translate(sp.scarf[0], sp.scarf[1]); c.scale(sp.scarf[2], sp.scarf[2]); c.lineJoin = 'round'; c.lineCap = 'round'; back.draw(c, P, 'front'); c.restore(); }
+    accEyes(c, P, ...sp.eyes);
+    accHead(c, P, ...sp.head);
+    c.restore();
+  };
+}
+// fogo do pulo duplo do robô
+function robotJet(c, P){
+  [-6, 6].forEach(x => {
+    const f = 8 + Math.random() * 7;
+    c.fillStyle = '#FB923C'; c.beginPath(); c.moveTo(x - 4, -2); c.quadraticCurveTo(x, f * 1.6, x + 4, -2); c.fill();
+    c.fillStyle = '#FDE047'; c.beginPath(); c.moveTo(x - 2, -2); c.quadraticCurveTo(x, f, x + 2, -2); c.fill();
+  });
+}
+function spriteBack(c, P, a, sp){
+  const id = P.eq.back;
+  c.save();
+  c.translate(sp.back[0], sp.back[1]);
+  // asas e balão saem das costas (no alto); capa e mochila ficam atrás dos ombros
+  if(/^asas/.test(id)){ c.translate(2, -4); c.scale(1.15, 1.15); }
+  else if(id === 'capa'){ c.translate(4, 0); c.scale(.85, .85); }
+  else if(id === 'jetpack'){ c.translate(-6, 6); c.scale(1.1, 1.1); }
+  else if(id === 'mochila'){ c.translate(-9, 4); c.scale(1.2, 1.2); }
+  else if(id === 'violao'){ c.translate(0, 4); c.rotate(-.5); }
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  const cid = P.cid; P.cid = 'robo'; // desenha como no robô (de frente, atrás do corpo)
+  const l = typeof a.layer === 'function' ? a.layer(P) : a.layer;
+  a.draw(c, P, l === 'both' ? 'behind' : l);
+  if(l === 'both') a.draw(c, P, 'front');
+  P.cid = cid;
+  c.restore();
+}
+CHAR_DRAW.capivara = drawSprite('capivara', drawCapivara);
+CHAR_DRAW.tatu = drawSprite('tatu', drawTatu);
+CHAR_DRAW.robo = drawSprite('robo', drawRobo);

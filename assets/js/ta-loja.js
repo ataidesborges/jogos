@@ -1,6 +1,9 @@
 // ============================================================
 // Tabuada Aventura: CARTEIRA e LOJA
 //  As moedas pegas na corrida (e 5 por estrela) vão para a carteira.
+//  A carteira, o personagem e as roupas valem para TODOS os jogos do site
+//  (os outros jogos dão moedas a cada acerto, ver turma.js). A loja também
+//  abre sozinha na página loja.html.
 //  Na loja a criança compra acessórios (chapéus, óculos, costas e
 //  rastros) e escolhe o que cada personagem usa. Tudo fica salvo
 //  no aparelho. Comprou uma vez, pode usar em qualquer personagem.
@@ -79,10 +82,26 @@ const SHOP_ITEMS = [
   {id:'arcoiris', slot:'effect', name:'Rastro arco-íris', price:1000},
   {id:'flores', slot:'effect', name:'Rastro de flores', price:380},
   {id:'neve', slot:'effect', name:'Flocos de neve', price:450},
+  // terceira leva
+  {id:'boina', slot:'head', name:'Boina de artista', price:140},
+  {id:'palha', slot:'head', name:'Chapéu de palha', price:180},
+  {id:'sapinho', slot:'head', name:'Chapéu de sapinho', price:320},
+  {id:'bombeiro', slot:'head', name:'Capacete de bombeiro', price:460},
+  {id:'cartola', slot:'head', name:'Cartola de mágico', price:640},
+  {id:'aviador', slot:'eyes', name:'Óculos de aviador', price:300},
+  {id:'oculosArco', slot:'eyes', name:'Óculos arco-íris', price:560},
+  {id:'balaoBack', slot:'back', name:'Balão vermelho', price:260},
+  {id:'guardachuva', slot:'back', name:'Guarda-chuva', price:380},
+  {id:'confete', slot:'effect', name:'Confetes', price:330},
+  {id:'raios', slot:'effect', name:'Raios', price:700},
+  {id:'corLaranja', slot:'color', name:'Laranja', price:320},
+  {id:'corMenta', slot:'color', name:'Verde-menta', price:380},
 ];
+// agora as moedas vêm de todos os jogos: tudo ficou 50% mais caro
+SHOP_ITEMS.forEach(it => it.price = Math.round(it.price * 1.5 / 10) * 10);
 // itens que chegaram nesta versão (ganham a etiqueta "Novo!")
-const SHOP_NEW = new Set(['laco', 'folhas', 'tiara', 'viking', 'bruxa', 'nerd', 'estrela', 'violao', 'asasDragao', 'flores', 'neve',
-  'corRosa', 'corAzul', 'corVerde', 'corRoxo', 'corFogo', 'corNeve', 'corNoite', 'corDourado']);
+const SHOP_NEW = new Set(['boina', 'palha', 'sapinho', 'bombeiro', 'cartola', 'aviador', 'oculosArco', 'balaoBack', 'guardachuva',
+  'confete', 'raios', 'corLaranja', 'corMenta']);
 
 const readJSON = (k, d) => { try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } };
 const saveJSON = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
@@ -116,7 +135,7 @@ function showShop(){
   trying = null; // sempre entra sem nada sendo provado
   taQuiz.hidden = true; taPick.hidden = true; taRun.hidden = true; $('taMap').hidden = true; $('taShop').hidden = false;
   renderShop();
-  say(wallet ? `Você tem ${wallet} moedas. Escolha um presente!` : 'Jogue as corridas para ganhar moedas!', 0.95);
+  say(wallet ? `Você tem ${wallet} moedas. Escolha um presente!` : 'Jogue os jogos do site para ganhar moedas!', 0.95);
   const t0 = performance.now();
   const anim = now=>{
     if($('taShop').hidden) return;
@@ -214,7 +233,7 @@ function renderBuyBar(){
     <div class="ta-buy-btns">
       <button type="button" class="ta-buy-ok${falta > 0 ? ' poor' : ''}" id="taBuyOk"><span>Comprar</span><span class="ta-buy-price"><i class="coin"></i>${it.price}</span></button>
     </div>
-    ${falta > 0 ? `<small class="ta-buy-falta">Faltam ${falta} moedas — jogue mais corridas! 🏃</small>` : ''}`;
+    ${falta > 0 ? `<small class="ta-buy-falta">Faltam ${falta} moedas — cada acerto nos jogos dá moedas! 🎮</small>` : ''}`;
   $('taBuyOk').addEventListener('click', ()=> buyItem(it, $('taBuyOk')));
 }
 
@@ -223,8 +242,8 @@ async function buyItem(it, btn){
     btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
     ping(false);
     const falta = it.price - wallet;
-    say(`Faltam ${falta} moedas. Jogue mais corridas!`, 0.95);
-    showShopTip(`Faltam ${falta} moedas para ${it.name}. Jogue mais corridas! 🏃`);
+    say(`Faltam ${falta} moedas. Jogue mais um pouquinho!`, 0.95);
+    showShopTip(`Faltam ${falta} moedas para ${it.name}. Jogue mais um pouquinho! 🎮`);
     return;
   }
   const yes = await askBox({icon:'🛒', title:`Comprar ${it.name}?`,
@@ -348,6 +367,11 @@ function drawTrailBit(c, x, y, kind, life, hue){
     c.rotate((hue || 0) / 50);
     c.strokeStyle = '#7DD3FC'; c.lineWidth = 1.6; c.lineCap = 'round';
     for(let k = 0; k < 3; k++){ const a = k / 3 * Math.PI; c.beginPath(); c.moveTo(-Math.cos(a) * 6, -Math.sin(a) * 6); c.lineTo(Math.cos(a) * 6, Math.sin(a) * 6); c.stroke(); }
+  } else if(kind === 'confete'){
+    c.rotate((hue || 0) / 30); c.fillStyle = `hsl(${hue || 0}, 85%, 58%)`; c.fillRect(-4, -2, 8, 4);
+  } else if(kind === 'raios'){
+    c.fillStyle = '#FACC15'; c.strokeStyle = '#B45309'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(2, -8); c.lineTo(-3, 1); c.lineTo(0, 1); c.lineTo(-2, 8); c.lineTo(4, -2); c.lineTo(1, -2); c.lineTo(4, -8); c.closePath(); c.fill(); c.stroke();
   } else {
     c.fillStyle = `hsl(${hue || 0}, 90%, 62%)`;
     c.beginPath(); c.arc(0, 0, 6, 0, Math.PI * 2); c.fill();
