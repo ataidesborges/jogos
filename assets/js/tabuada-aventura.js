@@ -239,6 +239,18 @@ function updateTrack(){
   qScore.textContent = `${score} pontos`;
 }
 
+// espera a voz terminar de falar antes de seguir (no mínimo ms milissegundos)
+function afterSpeech(fn, ms){
+  clearTimeout(nextTimer);
+  const deadline = Date.now() + ms + 10000;
+  const go = () => {
+    const left = typeof speechLeftMs === 'function' ? speechLeftMs() : 0;
+    if(left > 0 && Date.now() < deadline) nextTimer = setTimeout(go, left + 450);
+    else fn();
+  };
+  nextTimer = setTimeout(go, ms);
+}
+
 function loadProblem(){
   clearTimeout(nextTimer);
   locked = false;
@@ -293,15 +305,15 @@ function choose(btn, v){
       say(`${current.a} ${SPOKEN[mode]} ${current.b}, igual a ${v}!`, 0.9);
     }
     const wait = justDone ? 3400 : 0;
-    if(hits >= GOAL && !fichaUsed()) nextTimer = setTimeout(()=>{ useFicha(); hits = 0; updateTrack(); renderTables(); earnToken(); }, 1900 + wait);
-    else if(hits >= GOAL) nextTimer = setTimeout(()=>{
+    if(hits >= GOAL && !fichaUsed()) afterSpeech(()=>{ useFicha(); hits = 0; updateTrack(); renderTables(); earnToken(); }, 1900 + wait);
+    else if(hits >= GOAL) afterSpeech(()=>{
       // essa tabuada já deu ficha: precisa trocar de número para ganhar outra
       hits = 0; updateTrack();
       qQuestion.textContent = `🎟️ A tabuada do ${table} de ${OPNAME[mode]} já te deu uma ficha. ${fichaHint()}`;
       say(`Essa tabuada já te deu uma ficha. ${fichaHint()}`, 0.95);
-      nextTimer = setTimeout(loadProblem, 4500);
+      afterSpeech(loadProblem, 2500);
     }, 1900 + wait);
-    else nextTimer = setTimeout(loadProblem, 1700 + wait);
+    else afterSpeech(loadProblem, 1200 + wait);
   } else {
     btn.classList.add('wrong');
     ans.classList.add('done', 'missed');
@@ -316,7 +328,7 @@ function choose(btn, v){
     // a mesma conta volta depois de 3 perguntas (se ainda não estiver na fila)
     const key = current.pair.join(',');
     if(!retry.some(r => r.p.join(',') === key)) retry.push({p:current.pair, wait:3});
-    nextTimer = setTimeout(loadProblem, 3200);
+    afterSpeech(loadProblem, 2200);
   }
 }
 

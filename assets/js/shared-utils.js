@@ -112,11 +112,19 @@ if('speechSynthesis' in window){
 // usa a voz do navegador.
 let falas = null; // texto normalizado -> nome do arquivo
 try{
-  fetch('assets/audio/falas.json').then(r => r.ok ? r.json() : null).then(j => { falas = j; }).catch(()=>{});
+  fetch('assets/audio/falas.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { falas = j; }).catch(()=>{});
 }catch(e){}
 const FALAS_DIR = 'assets/audio/falas/';
 const clipCache = new Map();
 let speechToken = 0, speechSources = [];
+let speechEndAt = 0, speechLoading = -1; // até quando a voz está falando (para o jogo esperar)
+// quanto falta (ms) para a voz terminar de falar
+function speechLeftMs(){
+  let left = speechEndAt - performance.now();
+  if(speechLoading === speechToken) left = Math.max(left, 400); // ainda carregando os pedaços
+  if('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) left = Math.max(left, 300);
+  return Math.max(0, left);
+}
 
 // iPhone/iPad: o áudio do jogo é "mídia" (toca mesmo com a chavinha do silencioso)
 try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
@@ -203,10 +211,12 @@ function stopSpeech(){
   speechToken++;
   speechSources.forEach(s => { try{ s.stop(); }catch(e){} });
   speechSources = [];
+  speechEndAt = 0;
   if('speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
 }
-function playClips(plan){
+function playClips(plan, text, rate){
   const token = ++speechToken;
+  speechEndAt = 0; speechLoading = token;
   speechSources.forEach(s => { try{ s.stop(); }catch(e){} });
   speechSources = [];
   try{
@@ -222,7 +232,14 @@ function playClips(plan){
       speechSources.push(s);
       t += b.duration + .07;
     });
-  }).catch(()=>{});
+    speechEndAt = performance.now() + (t - audioCtx.currentTime) * 1000;
+    speechLoading = -1;
+  }).catch(()=>{
+    // algum pedaço não carregou (internet ou arquivo velho no cache): usa a voz do aparelho
+    if(token !== speechToken) return;
+    speechLoading = -1;
+    if(text) sayDevice(text, rate);
+  });
   return true;
 }
 
@@ -235,15 +252,19 @@ function say(text, rate, force){
     // tudo gravado: usa as falas. Faltou pedaço e o aparelho não tem voz: fala o que tem.
     if(plan.length && (!missing || !ptVoice)){
       if('speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
-      if(playClips(plan)) return;
+      if(playClips(plan, text, rate)) return;
     }
   }
-  if(!('speechSynthesis' in window)) return;
   stopSpeech();
+  sayDevice(text, rate);
+}
+// voz do próprio aparelho (quando a fala não está gravada)
+function sayDevice(text, rate){
+  if(!('speechSynthesis' in window)) return;
   if(!voicesReady) pickVoice();
   if(!ptVoice){
     // as vozes ainda estão carregando: tenta de novo em instantes
-    if(!voicesReady) setTimeout(()=>{ pickVoice(); if(ptVoice) say(text, rate, force); }, 400);
+    if(!voicesReady) setTimeout(()=>{ pickVoice(); if(ptVoice) sayDevice(text, rate); }, 400);
     return;
   }
   try{
