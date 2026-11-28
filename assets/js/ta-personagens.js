@@ -570,13 +570,16 @@ function starPathP(c, x, y, R, r){
 }
 
 function accHead(c, P, x, y, s){
+  if(P.eq && drawItemArt(c, P.eq.head, 'head', x, y, s, P)) return;
   const f = P.eq && ACC_HEAD[P.eq.head];
   if(!f) return;
   c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round'; f(c, P); c.restore();
 }
 function accEyes(c, P, x, y, s, front){
+  if(P.state === 'hurt') return;
+  if(P.eq && drawItemArt(c, P.eq.eyes, 'eyes', x, y, s, P, front)) return;
   const f = P.eq && ACC_EYES[P.eq.eyes];
-  if(!f || P.state === 'hurt') return;
+  if(!f) return;
   c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round'; f(c, front); c.restore();
 }
 function accBack(c, P, layer, nx, ny, s, bx, by){
@@ -1161,9 +1164,9 @@ Object.assign(ACC_EFFECT, {
 // ============================================================
 const SPRITES = {
   // H = altura (unidades do desenho); cx = meio do corpo; eyes/head/scarf/back = pontos de encaixe
-  capivara:{src:'capivara-turma', H:58, ar:383 / 600, cx:8, eyes:[3.6, -45.2, 1.3, false], head:[11, -49.5, 1.2], scarf:[7, -27, 1.3], back:[0, -30],
+  capivara:{src:'capivara-turma', H:58, ar:383 / 600, cx:8, eyes:[3.6, -45.2, 1.3, false], head:[11, -57, 1.2], scarf:[7, -27, 1.3], back:[0, -30],
             tint:(h, s, l) => h >= 12 && h <= 48 && s >= 18},
-  tatu:    {src:'tatu-turma', H:46, ar:569 / 600, cx:1, eyes:[6.4, -29.5, 1.05, false], head:[8.6, -38.6, .95], scarf:[4, -20, 1.1], back:[-9, -26],
+  tatu:    {src:'tatu-turma', H:46, ar:569 / 600, cx:1, eyes:[6.4, -29.5, 1.05, false], head:[9.5, -40, 1.05], scarf:[4, -20, 1.1], back:[-9, -26],
             tint:(h, s, l) => h >= 15 && h <= 45 && s >= 22},
   robo:    {src:'robo-turma', H:62, ar:390 / 600, cx:0, eyes:[.5, -42.4, 1.15, true], head:[0, -54, 1.25], scarf:[0, -28, 1.2], back:[0, -32],
             tint:(h, s, l) => l > 60 && !(h >= 180 && h <= 220 && s > 55), robo:true},
@@ -1424,3 +1427,94 @@ Object.assign(ACC_EFFECT, {
     c.fillStyle = '#fff'; c.shadowColor = '#67E8F9'; c.shadowBlur = 8; c.beginPath(); c.arc(9, -7, 5, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
   },
 });
+
+
+// ============================================================
+// Chapéus e óculos com figura (geradas e recortadas: assets/images/itens/<id>.webp)
+// w = largura (unidades do desenho), dx/dy = ajuste. Chapéus: a base fica na
+// cabeça. Óculos: de frente (robô) aparecem inteiros; de lado (bichos) só a
+// lente da esquerda, em cima do olho. Enquanto a figura carrega, usa o desenho.
+// ============================================================
+const ITEM_ART = {
+  // chapéus
+  bone:{w:30, dy:4}, coroa:{w:22, dy:4}, mago:{w:30, dy:5}, cartola:{w:24, dy:4}, festa:{w:17, dy:3}, cauboi:{w:38, dy:5},
+  flor:{w:14, dx:-7, dy:4}, gorro:{w:26, dy:5}, chef:{w:24, dy:4}, orelhas:{w:24, dy:6}, pirata:{w:36, dy:5}, aureola:{w:22, dy:-5},
+  unicornio:{w:13, dy:3}, laco:{w:18, dx:-6, dy:4}, folhas:{w:28, dy:5}, tiara:{w:20, dy:4}, viking:{w:34, dy:6}, bruxa:{w:34, dy:5},
+  boina:{w:27, dy:5}, palha:{w:40, dy:6}, sapinho:{w:28, dy:5}, bombeiro:{w:32, dy:6}, folhasVerdes:{w:28, dy:5},
+  // fone: no robô inteiro; nos bichos (de lado) só a metade de trás, com a concha na orelha de trás
+  fones:{w:34, dy:17, per:{
+    // de lado: concha (recortada da figura) na orelha de trás, arco por cima da cabeça e a outra concha espiando do outro lado
+    capivara:{side:{cup:[-8, -43, 12], top:-58.5, far:[27, -47]}},
+    tatu:{side:{cup:[-2.5, -28, 10], top:-42.5, far:[22, -31]}},
+    // robô: só o arco; as orelhas redondas dele viram as conchas
+    robo:{band:{w:44, y:-40}}}},
+  // óculos (lens = onde fica o meio da lente da esquerda, de 0 a 1)
+  redondos:{w:24, eye:1, lens:.27}, natacao:{w:26, eye:1, lens:.27}, escuros:{w:26, eye:1, lens:.27}, oculos3d:{w:26, eye:1, lens:.27},
+  coracao:{w:26, eye:1, lens:.27}, mascara:{w:28, eye:1, lens:.28}, monoculo:{w:11, eye:1, mono:1}, nerd:{w:26, eye:1, lens:.27},
+  estrela:{w:28, eye:1, lens:.27}, aviador:{w:28, eye:1, lens:.27}, oculosArco:{w:26, eye:1, lens:.27}, gatinho:{w:28, eye:1, lens:.27},
+};
+// na capivara (cabeça redondinha) os enfeites pequenos descem um pouco
+['coroa', 'festa', 'tiara', 'folhas', 'laco', 'unicornio', 'flor', 'folhasVerdes', 'cartola'].forEach(id => {
+  ITEM_ART[id].per = {...(ITEM_ART[id].per || {}), capivara:{dy:ITEM_ART[id].dy + 2.5}};
+});
+const itemImgs = {};
+function itemImg(id){
+  if(!ITEM_ART[id]) return null;
+  if(!itemImgs[id]){
+    const im = new Image();
+    im.onload = () => window.dispatchEvent(new CustomEvent('itemart', {detail:id}));
+    im.src = 'assets/images/itens/' + id + '.webp';
+    itemImgs[id] = im;
+  }
+  const im = itemImgs[id];
+  return im.complete && im.naturalWidth ? im : null;
+}
+function drawItemArt(c, id, slot, x, y, s, P, front){
+  let a = ITEM_ART[id];
+  if(!a) return false;
+  if(a.per && a.per[P.cid]) a = {...a, ...a.per[P.cid]};
+  const im = itemImg(id);
+  if(!im) return false;
+  const ar = im.naturalHeight / im.naturalWidth;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  if(slot === 'head' && a.band){
+    c.scale(1 / s, 1 / s); c.translate(-x, -y);
+    const sh = im.naturalHeight * .52, dw = a.band.w, dh = dw * sh / im.naturalWidth;
+    c.drawImage(im, 0, 0, im.naturalWidth, sh, -dw / 2, a.band.y - dh, dw, dh);
+  } else if(slot === 'head' && a.side){
+    // fone visto de lado (coordenadas do personagem, por isso desfaz a escala)
+    c.scale(1 / s, 1 / s); c.translate(-x, -y);
+    const [cx, cy, cw] = a.side.cup, top = a.side.top, [fx, fy] = a.side.far;
+    const OUTL = '#1E293B';
+    // arco: da concha de trás, por cima da cabeça, até a concha do outro lado
+    const arc = () => { c.beginPath(); c.moveTo(cx, cy - cw * .45); c.bezierCurveTo(cx - 1, top - 4, fx - 2, top - 4, fx, fy - 3); };
+    c.lineCap = 'round';
+    arc(); c.strokeStyle = OUTL; c.lineWidth = 5.4; c.stroke();
+    arc(); c.strokeStyle = '#E2E8F0'; c.lineWidth = 3.4; c.stroke();
+    arc(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.2; c.stroke();
+    // concha do outro lado (só um pedacinho)
+    c.fillStyle = '#1D4ED8'; c.strokeStyle = OUTL; c.lineWidth = 1.4;
+    c.beginPath(); c.ellipse(fx, fy, 2.6, 5, .15, 0, Math.PI * 2); c.fill(); c.stroke();
+    // concha da frente: recorte da figura (a concha da esquerda)
+    const sx = 0, sy = im.naturalHeight * .52, sw = im.naturalWidth * .43, sh = im.naturalHeight * .48;
+    const dh = cw * sh / sw;
+    c.drawImage(im, sx, sy, sw, sh, cx - cw / 2, cy - dh / 2, cw, dh);
+  } else if(slot === 'head'){
+    const w = a.w, h = w * ar;
+    const bob = id === 'aureola' ? Math.sin((P.t || 0) * 3) * 1.2 : 0;
+    if(a.half) c.drawImage(im, 0, 0, im.naturalWidth * a.half, im.naturalHeight, -w / 2 + (a.dx || 0), -h + (a.dy || 0) + bob, w * a.half, h);
+    else c.drawImage(im, -w / 2 + (a.dx || 0), -h + (a.dy || 0) + bob, w, h);
+  } else if(a.mono){
+    const w = a.w, h = w * ar;
+    c.drawImage(im, -w / 2 + (front ? 5.5 : 0), -w * .45, w, h);
+  } else if(front){
+    const w = a.w, h = w * ar;
+    c.drawImage(im, -w / 2, -h / 2, w, h);
+  } else {
+    // de lado: só a parte da esquerda (lente + hastezinha), com a lente no olho
+    const w = a.w, h = w * ar, part = .56;
+    c.drawImage(im, 0, 0, im.naturalWidth * part, im.naturalHeight, -w * a.lens, -h / 2, w * part, h);
+  }
+  c.restore();
+  return true;
+}

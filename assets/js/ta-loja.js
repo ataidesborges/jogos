@@ -102,6 +102,9 @@ SHOP_ITEMS.forEach(it => it.price = Math.round(it.price * 1.5 / 10) * 10);
 // raridade: 0 comum, 1 rara, 2 lendária. Os mais caros de antes viram raros.
 SHOP_ITEMS.forEach(it => { it.rar = it.price >= 750 ? 1 : 0; });
 SHOP_ITEMS.push(
+  // chegaram com as figuras novas
+  {id:'folhasVerdes', slot:'head', name:'Coroa de folhas', price:220, rar:0},
+  {id:'gatinho', slot:'eyes', name:'Óculos gatinho', price:450, rar:0},
   // cores raras (especiais)
   {id:'corPintado', slot:'color', name:'Pintadinho', price:1000, rar:1},
   {id:'corBronze', slot:'color', name:'Bronze metálico', price:1100, rar:1},
@@ -301,13 +304,24 @@ function drawItemIcon(canvas, it){
   c.lineJoin = 'round'; c.lineCap = 'round';
   const P = {t:0, state:'idle'};
   c.save();
-  if(it.slot === 'color'){ // o próprio personagem da loja, já pintado
+  const art = (it.slot === 'head' || it.slot === 'eyes') && typeof itemImg === 'function' && ITEM_ART[it.id] ? itemImg(it.id) : null;
+  if((it.slot === 'head' || it.slot === 'eyes') && ITEM_ART[it.id] && !art){
+    // a figura ainda está carregando: desenha quando chegar
+    const again = e => { if(e.detail === it.id){ window.removeEventListener('itemart', again); if(canvas.isConnected) drawItemIcon(canvas, it); } };
+    window.addEventListener('itemart', again);
+  }
+  if(art){
+    const ar = art.naturalHeight / art.naturalWidth, mw = w - 8, mh = h - 6;
+    const dw = Math.min(mw, mh / ar), dh = dw * ar;
+    c.drawImage(art, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+  else if(it.slot === 'color'){ // o próprio personagem da loja, já pintado
     const id = shopChar || 'capivara';
     drawChar(c, id, w / 2 - ({capivara:10, tatu:1, robo:0}[id] || 0) * .78, h - 4, {t:0, state:'idle', eq:{color:it.id}}, .78);
   }
   else if(it.id === 'astronauta'){ c.translate(33, 18); c.scale(1.05, 1.05); ACC_HEAD[it.id](c, P); }
-  else if(it.slot === 'head'){ c.translate(36, 52); c.scale(it.id === 'orelhas' || it.id === 'unicornio' ? 1.3 : 1.6, it.id === 'orelhas' || it.id === 'unicornio' ? 1.3 : 1.6); ACC_HEAD[it.id](c, P); }
-  else if(it.slot === 'eyes'){ c.translate(36, 32); c.scale(2.4, 2.4); ACC_EYES[it.id](c, true); }
+  else if(it.slot === 'head'){ c.translate(36, 52); c.scale(it.id === 'orelhas' || it.id === 'unicornio' ? 1.3 : 1.6, it.id === 'orelhas' || it.id === 'unicornio' ? 1.3 : 1.6); if(ACC_HEAD[it.id]) ACC_HEAD[it.id](c, P); }
+  else if(it.slot === 'eyes'){ c.translate(36, 32); c.scale(2.4, 2.4); if(ACC_EYES[it.id]) ACC_EYES[it.id](c, true); }
   else if(it.slot === 'back'){
     if(it.id === 'capa'){ c.translate(56, 18); c.scale(1.25, 1.25); }
     else if(it.id === 'asasAnjo' || it.id === 'asasBorboleta' || it.id === 'asasDragao' || it.id === 'asasFenix'){ c.translate(36, 46); c.scale(1.3, 1.3); P.cid = 'robo'; }
