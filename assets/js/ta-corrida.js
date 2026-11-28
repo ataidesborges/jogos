@@ -1146,7 +1146,7 @@ function tone(freqs, dur, type, vol){
   if(!audioEnabled) return;
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
+    if(audioCtx.state !== 'running') audioCtx.resume();
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = type || 'square';
     o.connect(g); g.connect(audioCtx.destination);

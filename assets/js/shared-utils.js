@@ -118,17 +118,30 @@ const FALAS_DIR = 'assets/audio/falas/';
 const clipCache = new Map();
 let speechToken = 0, speechSources = [];
 
+// iPhone/iPad: o áudio do jogo é "mídia" (toca mesmo com a chavinha do silencioso)
+try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+let silentEl = null;
 function unlockAudio(){
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-    if(!unlockAudio.done){ // iPad/iPhone: um somzinho vazio dentro do toque libera o áudio
+    // 'interrupted' acontece no iPhone depois de ligação, bloqueio de tela ou outro app
+    if(audioCtx.state !== 'running') audioCtx.resume();
+    if(audioCtx.state !== 'running' || !unlockAudio.done){ // um somzinho vazio dentro do toque libera o áudio
       const s = audioCtx.createBufferSource(); s.buffer = audioCtx.createBuffer(1, 1, 22050);
       s.connect(audioCtx.destination); s.start(0); unlockAudio.done = true;
     }
+    // iPhone antigo (sem audioSession): um <audio> mudo tocando faz o som sair mesmo no silencioso
+    if(!navigator.audioSession && /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document && !silentEl){
+      silentEl = new Audio('assets/audio/silencio.mp3');
+      silentEl.loop = true; silentEl.volume = 0; silentEl.setAttribute('playsinline', '');
+      const p = silentEl.play(); if(p && p.catch) p.catch(()=>{ silentEl = null; });
+    }
   }catch(e){}
 }
-['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, {capture:true, passive:true}));
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running') try{ audioCtx.resume(); }catch(e){}
+});
+['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, {capture:true, passive:true}));
 
 // ---------- iPhone/iPad: nada de zoom sem querer dentro dos jogos ----------
 // O Safari ignora o "user-scalable=no": dois dedos nos botões (andar + pular)
@@ -198,7 +211,7 @@ function playClips(plan){
   speechSources = [];
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
+    if(audioCtx.state !== 'running') audioCtx.resume();
   }catch(e){ return false; }
   Promise.all(plan.map(loadClip)).then(bufs => {
     if(token !== speechToken) return;
@@ -363,7 +376,7 @@ function ping(success){
   if(!audioEnabled) return;
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
+    if(audioCtx.state !== 'running') audioCtx.resume();
     const ctx = audioCtx;
     const o = ctx.createOscillator();
     const g = ctx.createGain();

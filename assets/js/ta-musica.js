@@ -34,7 +34,7 @@ const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 function musicCtx(){
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if(audioCtx.state === 'suspended') audioCtx.resume();
+    if(audioCtx.state !== 'running') audioCtx.resume();
     return audioCtx;
   }catch(e){ return null; }
 }
