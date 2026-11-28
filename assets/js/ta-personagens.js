@@ -1162,6 +1162,7 @@ Object.assign(ACC_EFFECT, {
 // os acessórios encaixam na cabeça, nos olhos e nas costas de cada uma.
 // Enquanto a imagem não carrega, aparece o desenho antigo.
 // ============================================================
+const RETIRED_BACK = new Set(['mochila', 'mochilaUrso', 'cachecol']);
 const SPRITES = {
   // H = altura (unidades do desenho); cx = meio do corpo; eyes/head/scarf/back = pontos de encaixe
   capivara:{src:'capivara-turma', H:58, ar:383 / 600, cx:8, eyes:[3.6, -45.2, 1.3, false], head:[11, -57, 1.2], scarf:[7, -27, 1.3], back:[0, -30],
@@ -1318,9 +1319,13 @@ function drawSprite(id, old){
     c.rotate(rot); c.scale(sx, sy);
     c.translate(-sp.cx, 0);
     // de pé, quase de frente: tudo das costas fica atrás, menos o cachecol
+    // mochila e cachecol saíram da loja: não aparecem mais
+    if(P.eq && RETIRED_BACK.has(P.eq.back)) P.eq = {...P.eq, back:undefined};
     const back = P.eq && ACC_BACK[P.eq.back];
     const scarf = P.eq && P.eq.back === 'cachecol';
-    if(back && !scarf) spriteBack(c, P, back, sp);
+    if(P.eq && WEAR[P.eq.back] && wearBehind(c, P.eq.back, id, P)) {}
+    else if(P.eq && P.eq.back && !scarf && backArt(c, P.eq.back, sp, P, id)) {}
+    else if(back && !scarf) spriteBack(c, P, back, sp);
     if(P.jet && id === 'robo') robotJet(c, P);
     c.drawImage(spriteTinted(id, TINT, t), sp.cx - W / 2, -sp.H, W, sp.H);
     if(TINT && TINT.fx){
@@ -1329,7 +1334,8 @@ function drawSprite(id, old){
       if(TINT.fx === 'gold') sparkAround(c, sp, t, '#FDE047');
       if(TINT.fx === 'galaxy') sparkAround(c, sp, t, '#E9D5FF');
     }
-    if(scarf){ c.save(); c.translate(sp.scarf[0], sp.scarf[1]); c.scale(sp.scarf[2], sp.scarf[2]); c.lineJoin = 'round'; c.lineCap = 'round'; back.draw(c, P, 'front'); c.restore(); }
+    if(P.eq && (WEAR[P.eq.back] || scarf)) wearFront(c, P.eq.back, id);
+    else if(false){ c.save(); c.translate(sp.scarf[0], sp.scarf[1]); c.scale(sp.scarf[2], sp.scarf[2]); c.lineJoin = 'round'; c.lineCap = 'round'; back.draw(c, P, 'front'); c.restore(); }
     accEyes(c, P, ...sp.eyes);
     accHead(c, P, ...sp.head);
     c.restore();
@@ -1517,4 +1523,98 @@ function drawItemArt(c, id, slot, x, y, s, P, front){
   }
   c.restore();
   return true;
+}
+
+
+// ============================================================
+// Costas e rastros com figura (geradas). Costas: posição em "unidades da
+// capivara" (ela tem 58 de altura), a partir do meio do corpo; os outros
+// personagens usam a mesma conta proporcional à altura deles.
+// ============================================================
+Object.assign(ITEM_ART, {
+  asasAnjo:{back:1, w:74, y:-36}, asasBorboleta:{back:1, w:70, y:-34}, asasDragao:{back:1, w:78, y:-36}, asasFada:{back:1, w:66, y:-34},
+  capa:{back:1, w:46, y:-20}, jetpack:{back:1, w:44, y:-30}, mochila:{back:1, w:26, x:-15, y:-26}, mochilaUrso:{back:1, w:28, x:-15, y:-26},
+  balaoBack:{back:1, w:18, x:-21, y:-58, sway:1}, guardachuva:{back:1, w:52, x:-4, y:-62}, violao:{back:1, w:30, x:-11, y:-26, rot:-.55},
+  cachecol:{back:1, w:24, x:-1, y:-27, front:1},
+  // rastros (figurinha pequena que vai ficando para trás na corrida)
+  coracoes:{fx:1}, estrelas:{fx:1}, arcoiris:{fx:1}, bolhas:{fx:1}, notas:{fx:1}, brilho:{fx:1},
+  fogo:{fx:1}, flores:{fx:1}, neve:{fx:1}, confete:{fx:1}, raios:{fx:1}, cometa:{fx:1},
+});
+// ajuste fino por personagem (o tatu é largo e baixinho; o robô é alto)
+const BACK_FIT = {capivara:{}, tatu:{dx:-6, sy:.92}, robo:{}};
+function backArt(c, id, sp, P, cid){
+  const a = ITEM_ART[id];
+  if(!a || !a.back) return false;
+  const im = itemImg(id);
+  if(!im) return false;
+  const k = sp.H / 58, fit = BACK_FIT[cid] || {};
+  const w = a.w * k, h = w * im.naturalHeight / im.naturalWidth;
+  let x = sp.cx + ((a.x || 0) + (fit.dx || 0)) * k, y = a.y * k * (fit.sy || 1);
+  if(id === 'cachecol') { x = sp.scarf[0] - 1 * k; y = sp.scarf[1] + (cid === 'capivara' ? 5 : 2) * k; }
+  c.save();
+  c.translate(x, y);
+  if(a.sway) c.rotate(Math.sin((P.t || 0) * 2) * .08);
+  if(a.rot) c.rotate(a.rot);
+  if(/^asas/.test(id)){ const f = 1 + Math.sin((P.t || 0) * 6) * .04; c.scale(f, 1); } // asas batendo de leve
+  c.drawImage(im, -w / 2, -h / 2, w, h);
+  c.restore();
+  return true;
+}
+
+// ============================================================
+// Mochila e cachecol "vestidos" (de frente): a bolsa fica atrás e as alças
+// passam pela frente dos ombros; o cachecol é uma faixa no pescoço com uma
+// ponta caindo. BODY = meio do corpo, altura dos ombros, meia-largura do peito.
+// ============================================================
+const BODY = {capivara:{cx:8, sh:-27, hw:11, bot:-12}, tatu:{cx:12, sh:-19.5, hw:7, bot:-8, onShell:[-9, -27, 17]}, robo:{cx:0, sh:-30, hw:9, bot:-17}};
+const WEAR = {
+  mochila:{bag:'mochila', strap:'#2563EB', strap2:'#1E3A8A'},
+  mochilaUrso:{bag:'mochilaUrso', strap:'#92400E', strap2:'#5B2A0A'},
+};
+function wearBehind(c, id, cid, P){
+  const wr = WEAR[id], b = BODY[cid];
+  if(!wr || !b) return false;
+  const im = itemImg(wr.bag);
+  if(!im) return false;
+  if(b.onShell) return true; // no tatu a mochila vai por cima do casco (desenhada na frente)
+  // eles estão meio de lado (olhando para a direita): a bolsa aparece atrás do ombro esquerdo
+  const w = b.hw * 1.9, h = w * im.naturalHeight / im.naturalWidth;
+  c.drawImage(im, b.cx - b.hw - w * .55, b.sh - 4, w, h);
+  return true;
+}
+function wearFront(c, id, cid){
+  const b = BODY[cid];
+  if(!b) return;
+  const OUTL = '#1F1A17';
+  if(WEAR[id]){
+    const wr = WEAR[id];
+    if(b.onShell){ const im = itemImg(wr.bag); if(im){ const [x, y, w] = b.onShell, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - w / 2, y - h / 2, w, h); } }
+    [-1, 1].forEach(sd => {
+      const x0 = b.cx + sd * (b.hw - 3), x1 = b.cx + sd * (b.hw - 1);
+      c.beginPath(); c.moveTo(x0, b.sh - 1); c.quadraticCurveTo(x0 + sd * 1.5, (b.sh + b.bot) / 2, x1, b.bot);
+      c.lineCap = 'round';
+      c.strokeStyle = OUTL; c.lineWidth = 3.6; c.stroke();
+      c.strokeStyle = wr.strap; c.lineWidth = 2.2; c.stroke();
+      // fivela
+      c.fillStyle = '#FACC15'; c.strokeStyle = OUTL; c.lineWidth = .8;
+      const by = b.sh + (b.bot - b.sh) * .55, bx = x0 + sd * 1.2;
+      c.fillRect(bx - 1.6, by - 1.2, 3.2, 2.4); c.strokeRect(bx - 1.6, by - 1.2, 3.2, 2.4);
+    });
+    return;
+  }
+  if(id === 'cachecol'){
+    const L = b.cx - b.hw - 1.5, R = b.cx + b.hw + 1.5, y = b.sh + 1;
+    // ponta caindo (por baixo da faixa)
+    c.beginPath(); c.moveTo(L + 3, y); c.lineTo(L + 1, y + 13); c.lineTo(L + 7, y + 13.5); c.lineTo(L + 8, y + 1); c.closePath();
+    c.fillStyle = '#3B82F6'; c.fill(); c.strokeStyle = OUTL; c.lineWidth = 1.1; c.stroke();
+    c.strokeStyle = '#93C5FD'; c.lineWidth = 1; [y + 4, y + 8].forEach(yy => { c.beginPath(); c.moveTo(L + 2.4, yy); c.lineTo(L + 7.6, yy + .3); c.stroke(); });
+    c.strokeStyle = '#1E3A8A'; c.lineWidth = .8; for(let i = 0; i < 4; i++){ c.beginPath(); c.moveTo(L + 1.6 + i * 1.6, y + 13.4); c.lineTo(L + 1.4 + i * 1.6, y + 15.6); c.stroke(); }
+    // faixa em volta do pescoço
+    c.beginPath(); c.moveTo(L, y - 3); c.quadraticCurveTo(b.cx, y + 1.5, R, y - 3); c.lineTo(R, y + 2.5); c.quadraticCurveTo(b.cx, y + 7, L, y + 2.5); c.closePath();
+    const g = c.createLinearGradient(0, y - 3, 0, y + 6); g.addColorStop(0, '#60A5FA'); g.addColorStop(1, '#2563EB');
+    c.fillStyle = g; c.fill(); c.strokeStyle = OUTL; c.lineWidth = 1.2; c.stroke();
+    // tricô
+    c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = .8;
+    for(let x = L + 2.5; x < R - 1; x += 2.6){ const t = (x - L) / (R - L), yy = y - 3 + 4.5 * 4 * t * (1 - t) * .5; c.beginPath(); c.moveTo(x, yy + 1); c.lineTo(x + .8, yy + 4); c.stroke(); }
+  }
 }

@@ -103,6 +103,8 @@ SHOP_ITEMS.forEach(it => it.price = Math.round(it.price * 1.5 / 10) * 10);
 SHOP_ITEMS.forEach(it => { it.rar = it.price >= 750 ? 1 : 0; });
 SHOP_ITEMS.push(
   // chegaram com as figuras novas
+  {id:'asasFada', slot:'back', name:'Asas de fada', price:700, rar:0},
+  {id:'mochilaUrso', slot:'back', name:'Mochila de ursinho', price:420, rar:0},
   {id:'folhasVerdes', slot:'head', name:'Coroa de folhas', price:220, rar:0},
   {id:'gatinho', slot:'eyes', name:'Óculos gatinho', price:450, rar:0},
   // cores raras (especiais)
@@ -120,6 +122,12 @@ SHOP_ITEMS.push(
   {id:'corOuroBrilho', slot:'color', name:'Ouro brilhante', price:5000, rar:2},
 );
 const RAR_NAMES = ['Comum', 'Rara', 'Lendária'];
+// itens que saíram da loja (não encaixavam bem no corpo): quem já tinha recebe as moedas de volta
+const RETIRED_ITEMS = ['mochila', 'mochilaUrso', 'cachecol'];
+const RETIRED_PRICES = {};
+for(let i = SHOP_ITEMS.length - 1; i >= 0; i--){
+  if(RETIRED_ITEMS.includes(SHOP_ITEMS[i].id)){ RETIRED_PRICES[SHOP_ITEMS[i].id] = SHOP_ITEMS[i].price; SHOP_ITEMS.splice(i, 1); }
+}
 // itens que chegaram nesta versão (ganham a etiqueta "Novo!")
 const SHOP_NEW = new Set(['corPintado', 'corBronze', 'corPrata', 'corDegrade', 'cometa', 'aureolaArco', 'coroaFogo', 'asasFenix',
   'corGalaxia', 'corArcoiris', 'corOuroBrilho']);
@@ -130,6 +138,17 @@ const saveJSON = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }c
 let wallet = +(localStorage.getItem(WALLET_KEY) || 0);
 let owned = new Set(readJSON(OWNED_KEY, []));
 let equipped = readJSON(EQUIP_KEY, {});      // {capivara:{head:'bone', ...}, ...}
+(function refundRetired(){
+  let back = 0;
+  RETIRED_ITEMS.forEach(id => { if(owned.has(id)){ owned.delete(id); back += RETIRED_PRICES[id] || 0; } });
+  Object.values(equipped).forEach(eq => { if(eq && RETIRED_ITEMS.includes(eq.back)) delete eq.back; });
+  if(back){
+    wallet += back;
+    try{ localStorage.setItem(WALLET_KEY, wallet); }catch(e){}
+    saveJSON(OWNED_KEY, [...owned]);
+  }
+  saveJSON(EQUIP_KEY, equipped);
+})();
 
 function walletAdd(n){
   wallet = Math.max(0, wallet + n);
@@ -304,8 +323,9 @@ function drawItemIcon(canvas, it){
   c.lineJoin = 'round'; c.lineCap = 'round';
   const P = {t:0, state:'idle'};
   c.save();
-  const art = (it.slot === 'head' || it.slot === 'eyes') && typeof itemImg === 'function' && ITEM_ART[it.id] ? itemImg(it.id) : null;
-  if((it.slot === 'head' || it.slot === 'eyes') && ITEM_ART[it.id] && !art){
+  const hasArt = it.slot !== 'color' && typeof itemImg === 'function' && !!ITEM_ART[it.id];
+  const art = hasArt ? itemImg(it.id) : null;
+  if(hasArt && !art){
     // a figura ainda está carregando: desenha quando chegar
     const again = e => { if(e.detail === it.id){ window.removeEventListener('itemart', again); if(canvas.isConnected) drawItemIcon(canvas, it); } };
     window.addEventListener('itemart', again);
@@ -329,7 +349,7 @@ function drawItemIcon(canvas, it){
     else if(it.id === 'jetpack'){ c.translate(36, 28); c.scale(1.9, 1.9); P.state = 'jump'; }
     else if(it.id === 'mochila'){ c.translate(38, 42); c.scale(1.9, 1.9); P.cid = 'capivara'; }
     else { c.translate(40, 26); c.scale(2.2, 2.2); }
-    ACC_BACK[it.id].draw(c, P, P.cid === 'robo' ? 'behind' : 'front');
+    if(ACC_BACK[it.id]) ACC_BACK[it.id].draw(c, P, P.cid === 'robo' ? 'behind' : 'front');
   } else { c.translate(36, 30); c.scale(1.5, 1.5); ACC_EFFECT[it.id](c); }
   c.restore();
 }
@@ -371,7 +391,12 @@ function drawTrailBit(c, x, y, kind, life, hue){
   c.translate(x, y);
   const s = .5 + life * .6;
   c.scale(s, s);
-  if(kind === 'coracoes'){
+  const art = typeof itemImg === 'function' && ITEM_ART[kind] ? itemImg(kind) : null;
+  if(art){ // figurinha gerada, girando de leve
+    const sz = kind === 'arcoiris' ? 20 : kind === 'cometa' ? 18 : 14, ar = art.naturalHeight / art.naturalWidth;
+    c.rotate(Math.sin((hue || 0) / 40) * .4);
+    c.drawImage(art, -sz / 2, -sz * ar / 2, sz, sz * ar);
+  } else if(kind === 'coracoes'){
     c.beginPath(); c.moveTo(0, 5); c.bezierCurveTo(-9, -1, -5, -8, 0, -3); c.bezierCurveTo(5, -8, 9, -1, 0, 5); c.closePath();
     c.fillStyle = '#F43F5E'; c.fill();
   } else if(kind === 'estrelas'){
