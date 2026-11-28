@@ -219,7 +219,7 @@ function onCorrect(w){
 // uma tentativa só: errou, mostra a palavra certa (0 ponto) e segue
 function onWrong(){
   uSolved = true;
-  ping(false);
+  ping(false); loseCoins();
   const w = uWordList[uWordIdx];
   uTryAgainMsg.textContent = 'Ops! Não era essa palavra.';
   uTryAgainMsg.classList.add('show');

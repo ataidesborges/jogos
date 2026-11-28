@@ -277,7 +277,7 @@ function onBubbleHit(bubble){
     popEffects.push({x:bubble.x, y:bubble.y, text:'✓', life:1, ok:true, soft:true});
   } else {
     mistakeCount++;
-    ping(false);
+    ping(false); loseCoins();
     bird.vy = Math.max(bird.vy, 0) + 90;
     popEffects.push({x:bubble.x, y:bubble.y, text:'✗', life:1, ok:false});
     loseLife(false);

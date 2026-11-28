@@ -119,7 +119,7 @@ function pick(side, word, el){
   } else {
     // uma tentativa só: errou o par, esse item é ligado no certo (sem ponto)
     [other.el, el].forEach(x => { x.classList.remove('wrong'); void x.offsetWidth; x.classList.add('wrong'); });
-    ping(false);
+    ping(false); loseCoins();
     const w = other.word;
     links.push({word:w, color:'#CBD5E1'});
     [lgPics.querySelector(`[data-word="${w}"]`), lgNames.querySelector(`[data-word="${w}"]`)].forEach(x=>{

@@ -110,3 +110,5 @@ i.turma-coin{
 .zerar-btns button{padding:11px 20px; border-radius:999px; border:0; cursor:pointer; font:inherit; font-weight:800;}
 .zerar-cancel{background:#EEF2F7; color:var(--ink);}
 .zerar-ok{background:linear-gradient(135deg, #F97316, #DC2626); color:#fff;}
+
+.turma-float.neg{color:#DC2626;}

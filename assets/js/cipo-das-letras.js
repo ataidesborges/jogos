@@ -413,7 +413,7 @@ function hitLetter(l){
     effects.push({x:l.x, y:l.y, text:'✓', life:1, ok:true});
   } else if(monkey.inv <= 0){
     mistakes++;
-    ping(false);
+    ping(false); loseCoins();
     effects.push({x:l.x, y:l.y, text:'✗', life:1, ok:false});
     say('Ops! Essa letra não é da palavra.', 0.95);
     loseLife();

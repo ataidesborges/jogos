@@ -103,7 +103,7 @@ function guess(btn, k){
     if(found.every(Boolean)) win();
   } else {
     btn.classList.add('miss');
-    ping(false);
+    ping(false); loseCoins();
     popBalloon();
     if(balloons === 0) lose();
   }

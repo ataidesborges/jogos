@@ -321,7 +321,7 @@ function choose(btn, v){
     const lost = streak;
     streak = 0;
     updateTrack();
-    ping(false);
+    ping(false); walletAdd(-5); // errou: perde 5 moedas
     qQuestion.textContent = `Ops! A resposta é ${current.answer}. Essa conta vai voltar daqui a pouco.`;
     say(`Ops! ${current.a} ${SPOKEN[mode]} ${current.b} é igual a ${current.answer}.`, 0.9);
     if(lost >= 3) taGoal.innerHTML += ` <span class="ta-streak lost">sequência de ${lost} perdida</span>`;

@@ -125,7 +125,7 @@ function tapLetter(tile, ch){
     locked = true;
     tile.classList.add('nope');
     [...vgWord.children].forEach(t => { if(isVowel(t.textContent) && !t.classList.contains('found')) t.classList.add('found', 'reveal-vowel'); });
-    ping(false);
+    ping(false); loseCoins();
     missToast(`Ops! <b>${ch}</b> não é vogal. As vogais estão marcadas.`);
     setTimeout(()=> speak(current.word), 350);
     nextTimer = setTimeout(next, MISS_DELAY);

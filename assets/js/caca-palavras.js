@@ -251,7 +251,7 @@ function finishSelection(){
       levelDone(cacaLevel, 1, 1); // achou todas: ganha a estrela
     }
   } else {
-    ping(false);
+    ping(false); loseCoins();
     clearSelectionVisual();
   }
   selCells = [];

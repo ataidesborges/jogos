@@ -362,6 +362,10 @@ function starWin(text, isNew){
   setTimeout(()=> el.remove(), 3800);
 }
 
+// ---------- Errou: perde moedas (acertar dá moedas; errar tira 5) ----------
+const WRONG_COST = 5;
+function loseCoins(){ if(window.Turma) Turma.addCoins(-WRONG_COST); }
+
 // ---------- Uma tentativa só (todos os jogos de escolher resposta) ----------
 // Errou: perde aquela pergunta (0 ponto). Os botões travam, a resposta
 // certa aparece piscando, um aviso mostra qual era, e o jogo segue sozinho.
@@ -376,7 +380,7 @@ function missAnswer(btn, isRight, msg){
     if(!right && isRight && b !== btn && isRight(b)) right = b;
   });
   if(right) right.classList.add('right', 'opt-reveal');
-  ping(false);
+  ping(false); loseCoins();
   if(msg) missToast(msg);
   return right;
 }

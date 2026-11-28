@@ -119,7 +119,7 @@ function checkSeparate(){
     return;
   }
   tries++;
-  ping(false);
+  ping(false); loseCoins();
   spWord.querySelectorAll('.sp-gap').forEach(g=>{
     const p = +g.dataset.pos;
     if(cuts.has(p) && !answerCuts.has(p)) g.classList.add('bad');

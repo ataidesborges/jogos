@@ -102,7 +102,7 @@ function pick(side, letter, el){
   } else {
     // uma tentativa só: errou o par, essa letra é ligada na certa (sem ponto)
     [other.el, el].forEach(x => { x.classList.remove('wrong'); void x.offsetWidth; x.classList.add('wrong'); });
-    ping(false);
+    ping(false); loseCoins();
     const L = other.letter;
     links.push({letter:L, color:'#CBD5E1'});
     [colUpper.querySelector(`[data-letter="${L}"]`), colLower.querySelector(`[data-letter="${L}"]`)].forEach(x=>{

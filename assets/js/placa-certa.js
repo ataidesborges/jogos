@@ -132,7 +132,7 @@ function arrive(){
   } else {
     shakeT = 0; glowT = 0;
     charState = 'hurt'; moodT = 0;
-    ping(false);
+    ping(false); loseCoins();
     fill = cur.ans; fillT = 0;
     $('pcTip').textContent = `Ops! O certo é ${cur.word}. ${MODE.tip}`;
     say(`Ops! O certo é ${cur.word.toLocaleLowerCase('pt-BR')}.`, 0.95);

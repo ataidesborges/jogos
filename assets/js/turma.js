@@ -1,7 +1,7 @@
 // ============================================================
 // Turma do Tio Tatá: o personagem da criança em TODOS os jogos.
 //  • Ela escolhe Capivara, Tatu-bola ou Robozinho (a escolha vale no site todo).
-//  • Cada acerto nos jogos dá moedas (metade dos pontos), que vão para a
+//  • Cada acerto nos jogos dá moedas (metade dos pontos) e cada erro tira 5. Elas vão para a
 //    mesma carteira da Tabuada Aventura. Na loja (loja.html) as moedas viram
 //    roupas e acessórios, que o personagem usa em todos os jogos.
 //  • Nos jogos, o personagem aparece na barra de cima, comemora os acertos e
@@ -34,9 +34,11 @@ const T = window.Turma = {
   wallet(){ return +(get(WALLET_KEY) || 0); },
   addCoins(n){
     if(!n) return;
-    set(WALLET_KEY, Math.max(0, T.wallet() + n));
+    const before = T.wallet(), after = Math.max(0, before + n);
+    if(after === before) return; // sem moedas não dá para perder mais
+    set(WALLET_KEY, after);
     renderCoins(true);
-    if(n > 0) floatCoins(n);
+    floatCoins(after - before);
   },
   // o personagem comemora (true) ou fica tristinho (false)
   react(ok){ mood = ok ? 'win' : 'hurt'; moodT = 0; startAnim(); },
@@ -117,7 +119,8 @@ function floatCoins(n){
   const r = from.getBoundingClientRect();
   const f = document.createElement('div');
   f.className = 'turma-float';
-  f.innerHTML = `+${n} <i class="turma-coin"></i>`;
+  f.innerHTML = `${n > 0 ? '+' : '−'}${Math.abs(n)} <i class="turma-coin"></i>`;
+  if(n < 0) f.classList.add('neg');
   f.style.left = (r.left + r.width / 2) + 'px';
   f.style.top = (r.top - 4) + 'px';
   document.body.appendChild(f);
