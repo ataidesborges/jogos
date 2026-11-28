@@ -55,7 +55,7 @@ function reset(){
   t = 0;
   lives = 3; score = 0; wordsDone = 0;
   anchors = []; letters = []; pads = []; effects = [];
-  camX = 0; lastAnchorX = 120; planIdx = 0; groundEnd = 620; segCount = 0;
+  camX = 0; lastAnchorX = 120; planIdx = 0; groundEnd = 620; segCount = 0; maxCam = 0;
   monkey = {x:150, y:250, px:150, py:250, face:1, spin:0, inv:0, squash:0};
   rope = null; holdDown = false;
   // começo: chão inteiro de cama elástica e a primeira argola
@@ -112,7 +112,7 @@ function letterFor(isRight){
 }
 
 let segCount = 0;
-let groundEnd = 620; // onde acaba o último pula-pula do chão
+let groundEnd = 620, maxCam = 0; // onde acaba o último pula-pula do chão
 function extend(){
   const cfg = LEVELS[level];
   while(lastAnchorX < camX + W * 2.2){
@@ -145,9 +145,12 @@ function extend(){
     pads.sort((a, b) => a.x0 - b.x0);
   }
   // tira o que ficou muito para trás
-  anchors = anchors.filter(a => a.x > camX - 400 || (rope && rope.a === a));
-  letters = letters.filter(l => l.x > camX - 200);
-  pads = pads.filter(p => p.x1 > camX - 400);
+  // guarda um bom pedaço do caminho de trás (ele pode voltar balançando errado)
+  maxCam = Math.max(maxCam, camX);
+  const keep = maxCam - 1600;
+  anchors = anchors.filter(a => a.x > keep || (rope && rope.a === a));
+  letters = letters.filter(l => l.x > keep);
+  pads = pads.filter(p => p.x1 > keep);
 }
 
 // as letras certas que ainda não apareceram são refeitas para a próxima letra
@@ -171,13 +174,12 @@ function ensureNextVisible(){
 
 // ---------- controles: segurar = pendurar; soltar = voar ----------
 function nearestAnchor(){
-  const cfg = LEVELS[level];
+  // gruda na argola mais perto, seja da frente ou de trás (balançar certo é o que leva para a frente)
   let best = null, bd = 1e9;
+  const m = monkey;
   anchors.forEach(a => {
-    if(a.y > monkey.y - 20) return;              // só argolas acima dele
-    if(a.x < monkey.x - 60) return;              // não volta para trás
-    const d = Math.hypot(a.x - monkey.x, a.y - monkey.y);
-    if(d < cfg.reach && d < bd){ bd = d; best = a; }
+    const d = Math.hypot(a.x - m.x, a.y - m.y);
+    if(d < bd){ bd = d; best = a; }
   });
   return best;
 }
@@ -185,7 +187,12 @@ function press(){
   if(phase === 'over') return;
   if(phase === 'idle'){ start(); return; }
   holdDown = true;
-  if(phase !== 'play' || rope) return;
+  grab();
+}
+// gruda na argola mais perto (chamado ao apertar e, enquanto estiver apertado, a cada quadro)
+let noGrab = 0;
+function grab(){
+  if(phase !== 'play' || rope || noGrab > 0) return;
   const a = nearestAnchor();
   if(a){
     // o tamanho do fio é a distância na hora de apertar: apertou perto = fio curto; demorou = fio comprido
@@ -242,7 +249,7 @@ function step(dt){
     m.px = m.x - (m.x - m.px) * k; m.py = m.y - (m.y - m.py) * k;
   }
   // fio comprido demais: encostou lá embaixo, solta o cipó (cai no pula-pula ou na água)
-  if(rope && m.y + 22 > GROUND - 2){ rope = null; holdDown = false; m.py = Math.min(m.py, m.y - 2); }
+  if(rope && m.y + 22 > GROUND - 2){ rope = null; noGrab = .4; m.py = Math.min(m.py, m.y - 2); }
   // velocidade máxima (para não sair voando demais)
   const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = 1250 * dt;
   if(sp > max){ m.px = m.x - nvx / sp * max; m.py = m.y - nvy / sp * max; }
@@ -305,6 +312,9 @@ function update(dt){
     const missed = letters.find(l => !l.pop && l.ch === need && l.x < m.x - 220 && !l.counted);
     if(missed){ missed.counted = true; ensureNextVisible(); }
   }
+  // segurando o clique/dedo: gruda assim que uma argola ficar ao alcance
+  if(noGrab > 0) noGrab -= dt;
+  if(holdDown && !rope) grab();
   anchors.forEach(a => a.glow = 0);
   if(phase === 'play' && !rope){ const a = nearestAnchor(); if(a) a.glow = 1; }
   effects.forEach(e => e.life -= dt * 1.2);
