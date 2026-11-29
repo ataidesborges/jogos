@@ -113,6 +113,12 @@ function buildFromDef(def, d){
     // portão: só abre com todos os filhotes
     gate(dx, need){ L.solids.push({x0:x + dx, x1:x + dx + 50, top:-9999, bottom:9999, type:'wall', kind:'gate', need:need || 3}); },
     flag(dx){ L.flagX = x + dx; },
+    // ---- vulcão ----
+    blink(dx, top, w, off){ L.plats.push({x0:x + dx, x1:x + dx + (w || 104), y:top, blink:true, per:2.8, on:1.9, off:off || 0}); },
+    geyser(dx, off){ L.jets.push({x:x + dx, per:2.8, act:1.0, off:off || 0}); },
+    bridge(dx, top, w){ L.plats.push({x0:x + dx, x1:x + dx + (w || 96), y:top, baseY:top, falls:true, st:'idle', tm:0, vy:0}); },
+    // parede da arena do chefe (coordenadas fixas, não quebra)
+    wallAt(x0, x1){ L.solids.push({x0, x1, top:-9999, bottom:9999, type:'wall', kind:'arena'}); },
   };
   def.build(B, d);
   L.endX = L.flagX + 170;

@@ -1704,3 +1704,14 @@ function poseHeadDy(id, pose, accDy){
   }catch(e){ headTopCache[key] = null; }
   return headTopCache[key] ?? accDy;
 }
+
+// kit de Mestre (figuras geradas): encaixa como a coroa e as asas
+Object.assign(ITEM_ART, {
+  coroaMestre:{w:23, dy:5, per:{capivara:{dy:7.5}}},
+  asasMestre:{back:1, w:84, y:-37},
+  estrelaMestre:{w:14},
+});
+// sem desenho antigo: enquanto a figura carrega, não aparece nada
+ACC_HEAD.coroaMestre = ()=>{};
+ACC_BACK.asasMestre = {layer:'behind', draw(){}};
+ACC_EFFECT.estrelaMestre = c => { starPathP(c, 0, 0, 11, 5); c.fillStyle = '#FACC15'; c.fill(); };

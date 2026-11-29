@@ -363,10 +363,12 @@ function openRun(levelId){
     spin:0, jet:0, happy:0, squash:[1, 1], dustT:0, shake:0, size:'normal', scale:1,
     safe:[], parts:[], fly:[], weather:[], banner:null,
   };
+  if(def && def.boss) startBoss(run);
+  updateAttackButton();
   for(let k = 0; k < 40; k++) run.weather.push({x:Math.random() * W, y:Math.random() * H, s:Math.random(), ph:Math.random() * 6});
   showOverlay(`<div class="ta-ov-card">
       <div class="ta-ov-emoji">🏃</div>
-      <b>${def ? `Fase ${levelId}: ${def.name}` : `Corrida livre: ${theme.name}`}</b>
+      <b>${def ? `${def.boss ? '👑 Chefão' : `Fase ${levelId}`}: ${def.name}` : `Corrida livre: ${theme.name}`}</b>
       <small class="ta-ov-tip">${def ? def.goal : PHASE_TIPS[ph]}</small>
       <small>❤️ 3 corações · 🚩 bandeirinhas guardam o caminho · ⭐ 3 estrelas${def ? ' · 📜 1 página do livro' : ''}</small>
       <div class="ta-ov-help"><span>◀ ▶ Setas: andar</span><span>⤒ Pular (de novo no ar: pulo duplo)</span><span>🐞 Pule em cima dos bichinhos</span><span>🍇 encolhe · 🍎 normal · 🍉 gigante</span></div>
@@ -413,6 +415,7 @@ function startRunning(){
 function stopRun(){
   stopMusic();
   cancelAnimationFrame(rafId); run = null; input.left = input.right = false; jumpHeld = false;
+  updateAttackButton();
   const gw = gameWin(); if(gw) gw.classList.remove('ta-racing');
 }
 function showOverlay(html){ taOverlay.innerHTML = html; taOverlay.classList.add('show'); }
@@ -535,7 +538,7 @@ function update(dt){
   const PW = PW0 * r.scale, PH = PH0 * r.scale;
 
   // ---- andar com as setas (com aceleração suave) ----
-  const dirIn = r.state === 'done' ? 1 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const dirIn = r.state === 'done' ? (r.boss ? 0 : 1) : (input.right ? 1 : 0) - (input.left ? 1 : 0);
   // fundo do mar: está nadando?
   const wz = waterAt(r.x);
   const wasSwim = r.swim;
@@ -573,7 +576,8 @@ function update(dt){
   // empacou no túnel ou no paredão: dica da comida certa
   if(blockedBy && !r.banner && dirIn){
     const b = blockedBy;
-    if(b.kind === 'gate') r.banner = {text:`Faltam ${b.need - r.cubs} ${b.need - r.cubs === 1 ? 'filhote' : 'filhotes'} 🐣 para abrir o portão!`, t:2.4};
+    if(b.kind === 'arena'){ /* parede da arena: sem aviso */ }
+    else if(b.kind === 'gate') r.banner = {text:`Faltam ${b.need - r.cubs} ${b.need - r.cubs === 1 ? 'filhote' : 'filhotes'} 🐣 para abrir o portão!`, t:2.4};
     else if(b.kind === 'door') r.banner = {text:`Porta da tabuada: ${b.door.q.text} = ? Pule no bloco certo!`, t:2.6};
     else if(b.kind === 'arco') r.banner = {text:'Grande demais! Coma a maçã 🍎 para voltar ao normal', t:2.2};
     else if(b.type === 'ceil') r.banner = {text:'Muito grande! Coma a uva 🍇 para ficar pequeno', t:2.2};
@@ -906,6 +910,9 @@ function update(dt){
     if(r.x + PW - 4 > s.x0 + 4 && r.x - PW + 4 < s.x1 - 4 && r.y > s.y - 20) hurt();
   }
 
+  if(r.boss) updateBoss(dt);
+  if(!run) return;
+
   // ---- caiu no buraco ----
   if(r.plane && r.y > GY + 30){ loseHeart(); if(r.plane && r.state === 'run'){ r.y = 150; r.vy = -120; r.inv = 1.5; } }
   const deepZ = waterAt(r.x);
@@ -926,7 +933,8 @@ function update(dt){
   // ---- metade do caminho ----
   if(L.halfX && !r.halfShown && r.x > L.halfX){ r.halfShown = true; r.banner = {text:'Metade do caminho! 🚩', t:1.8}; }
 
-  // ---- câmera firme ----
+  // ---- câmera firme (na arena do chefe ela fica parada) ----
+  if(!r.boss){
   // Fica parada enquanto o personagem anda dentro de uma "janela" no meio
   // da tela; só acompanha quando ele chega na borda (sem balançar ao virar).
   const sx = r.x - r.camX, winL = W * .3, winR = W * .52;
@@ -936,6 +944,7 @@ function update(dt){
   // para cima só quando sobe bem alto (mola, pulo duplo); pulos normais não mexem
   const ty = r.swim && wz ? Math.max(0, Math.min(r.y - 210, wz.floor + 70 - H)) : Math.min(0, r.y - 120);
   r.camY += (ty - r.camY) * Math.min(1, dt * 4);
+  }
   r.shake = Math.max(0, r.shake - dt);
 
   r.anim += dt * Math.max(.25, Math.min(1.2, Math.abs(r.vx) / L.speed));
@@ -1012,6 +1021,7 @@ function backToCheck(){
   {
     r.x = r.check.x; r.y = r.check.y; r.vx = 0; r.vy = 0; r.jumps = 0; r.spin = 0; r.size = 'normal'; r.scale = 1;
     r.level.chasers.forEach(ch => { if(ch.active && !ch.done) ch.bx = r.x - 560; });
+    if(r.boss){ r.boss.fires = []; r.boss.dive = null; r.boss.orbs = null; r.boss.orbT = 1.5; r.boss.frozen = 0; r.boss.diveT = 6; updateAttackButton(); }
     // voltou para antes do trenó/avião: precisa pegar de novo
     r.level.planes.forEach(pl => { if(pl.x > r.x){ pl.taken = false; r.plane = false; } });
     r.level.sleds.forEach(sd => { if(sd.x > r.x){ sd.taken = false; r.sled = false; } });
@@ -1144,15 +1154,15 @@ function finishRun(){
     const stars = [0, 1, 2].map(i => `<span class="${i < r.starsGot ? 'on' : ''}">★</span>`).join('');
     showOverlay(`<div class="ta-ov-card">
         <div class="ta-ov-stars">${stars}</div>
-        <b>${r.levelId ? `Fase ${r.levelId} completa!` : 'Corrida completa!'}</b>
-        ${r.def ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
+        <b>${r.boss ? 'Você derrotou o Besouro de Fogo! 👑' : r.levelId ? `Fase ${r.levelId} completa!` : 'Corrida completa!'}</b>
+        ${r.def && (r.boss || r.level.pages.length) ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
         <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas · +${pts} pontos</small>
         <div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>
         <div class="ta-ov-btns"><button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button><button type="button" class="m-new-btn ta-go" id="taBack">Voltar às contas ▶</button></div>
       </div>`);
     confetti(taOverlay.firstElementChild);
     $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); showMap(); });
-    say(`Fase completa! Você pegou ${r.coins} moedas e ${r.starsGot} ${r.starsGot === 1 ? 'estrela' : 'estrelas'}!`, 0.95);
+    say(r.boss ? 'Você recuperou a última página do livro!' : `Fase completa! Você pegou ${r.coins} moedas e ${r.starsGot} ${r.starsGot === 1 ? 'estrela' : 'estrelas'}!`, 0.95);
     $('taBack').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); showQuiz(); });
     // história depois da fase (só na primeira vez)
     if(r.levelId && firstTime && STORY['depois-' + r.levelId]) setTimeout(()=> run === r && showStory('depois-' + r.levelId), 2600);
@@ -1312,13 +1322,14 @@ function draw(){
   L.stars.forEach(s=>{ if(!s.taken && s.x > vx0 && s.x < vx1) drawStar(c, s.x, s.y, r.t); });
   L.enemies.forEach(e=>{ if(e.x > vx0 && e.x < vx1) drawEnemy(c, e, th, r.t); });
 
+  if(r.boss) drawBossArena(c);
   // personagem
   const onFloor = r.ground || r.plat;
   if(onFloor){
     c.fillStyle = 'rgba(0,0,0,.18)';
     c.beginPath(); c.ellipse(r.x, r.y + 2, 21 * r.scale, 5 * r.scale, 0, 0, Math.PI * 2); c.fill();
   }
-  const state = r.state === 'ready' ? 'idle' : r.hurtT > 0 ? 'hurt' : r.state === 'done' && onFloor && r.x >= L.endX - 2 ? 'win' : !onFloor ? (r.vy < 0 ? 'jump' : 'fall') : Math.abs(r.vx) > 30 ? 'run' : 'idle';
+  const state = r.state === 'ready' ? 'idle' : r.hurtT > 0 ? 'hurt' : r.state === 'done' && onFloor && (r.boss || r.x >= L.endX - 2) ? 'win' : !onFloor ? (r.vy < 0 ? 'jump' : 'fall') : Math.abs(r.vx) > 30 ? 'run' : 'idle';
   if(r.sled){ if(r.sledKind === 'cart') drawCart(c, r.x, r.y, 1.1); else drawSled(c, r.x, r.y, 1.1); }
   if(r.plane) drawPlane(c, r.x, r.y - 4, r.t, 1.15);
   if(!(r.inv > 0 && Math.floor(r.inv * 14) % 2)){
@@ -1354,6 +1365,7 @@ function draw(){
   drawWeather(c, r, th);
   if(th.dark) drawDarkness(c, r, L);
   drawHud(c, r, L);
+  if(r.boss) drawBossHud(c);
 }
 
 function drawSkyThings(c, r, th){
@@ -2194,7 +2206,8 @@ function drawPlat(c, p, th){
     rr(c, p.x0, p.y, w, 20, 8);
     c.fillStyle = vgrad(c, p.y, p.y + 20, '#78716C', '#44403C'); c.fill();
     c.strokeStyle = '#1C1917'; c.lineWidth = 2; c.stroke();
-    c.fillStyle = '#65A30D'; rr(c, p.x0 - 2, p.y - 3, w + 4, 7, 4); c.fill();
+    // em cima: musgo; no vulcão, uma beirada em brasa
+    c.fillStyle = th.lava ? '#EA580C' : '#65A30D'; rr(c, p.x0 - 2, p.y - 3, w + 4, 7, 4); c.fill();
   }
   if(p.moving){ // setinhas mostrando que se mexe
     c.fillStyle = 'rgba(255,255,255,.75)';
@@ -2526,6 +2539,7 @@ function drawHud(c, r, L){
     rr(c, px, 58, 40, 26, 13); c.fillStyle = r.page ? '#FEF3C7' : 'rgba(255,255,255,.6)'; c.fill();
     c.globalAlpha = r.page ? 1 : .35; c.font = '16px sans-serif'; c.textAlign = 'center'; c.fillText('📜', px + 20, 72); c.globalAlpha = 1;
   }
+  if(!r.boss){
   // caminho até a bandeira
   const prog = Math.max(0, Math.min(1, r.x / L.flagX));
   c.fillStyle = 'rgba(255,255,255,.94)';
@@ -2539,6 +2553,7 @@ function drawHud(c, r, L){
   dot(c, W - 214 + 166 * prog, 32, 4, '#fff');
   c.font = '18px sans-serif'; c.textAlign = 'center';
   c.fillText('🏁', W - 30, 33);
+  }
   // moedinhas voando até o placar
   r.fly.forEach(f=>{
     const e = 1 - Math.pow(1 - f.t, 3);
@@ -2552,9 +2567,10 @@ function drawHud(c, r, L){
     c.font = '600 22px Fredoka, sans-serif';
     const w = c.measureText(msg.text).width + 44;
     c.fillStyle = 'rgba(26,18,56,.75)';
-    rr(c, W / 2 - w / 2, 70, w, 44, 22); c.fill();
+    const my = r.boss ? (r.boss.orbs ? 276 : 136) : 70; // na arena, abaixo da conta (ou dos cristais)
+    rr(c, W / 2 - w / 2, my, w, 44, 22); c.fill();
     c.fillStyle = '#fff'; c.textAlign = 'center';
-    c.fillText(msg.text, W / 2, 93);
+    c.fillText(msg.text, W / 2, my + 23);
     c.globalAlpha = 1;
   }
   c.restore();
@@ -2572,12 +2588,12 @@ function setupRunControls(){
       e.preventDefault(); e.stopPropagation();
       try{ b.setPointerCapture(e.pointerId); }catch(_){}
       b.classList.add('on');
-      if(k === 'jump') pressJump(); else input[k] = true;
+      if(k === 'jump') pressJump(); else if(k === 'atk') pressAttack(); else input[k] = true;
     };
     const up = ()=>{
       if(!b.classList.contains('on')) return;
       b.classList.remove('on');
-      if(k === 'jump') releaseJump(); else input[k] = false;
+      if(k === 'jump') releaseJump(); else if(k !== 'atk') input[k] = false;
     };
     b.addEventListener('pointerdown', down);
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, up));
@@ -2596,6 +2612,8 @@ function setupRunControls(){
   const dirOf = e => (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') ? 'left' : (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') ? 'right' : null;
   document.addEventListener('keydown', e=>{
     if(!run || taRun.hidden) return;
+    if(run.boss && run.boss.orbs && /^[123]$/.test(e.key)){ e.preventDefault(); answerBoss(run.boss.orbs.q.opts[e.key - 1]); return; }
+    if(run.boss && (e.key === 'x' || e.key === 'X' || e.key === 'ArrowDown' || e.key === 'Enter')){ e.preventDefault(); if(!e.repeat) pressAttack(); return; }
     const dir = dirOf(e);
     if(!dir && !isJump(e)) return;
     e.preventDefault();

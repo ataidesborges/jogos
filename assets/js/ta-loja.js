@@ -121,7 +121,14 @@ SHOP_ITEMS.push(
   {id:'corArcoiris', slot:'color', name:'Arco-íris', price:4500, rar:2},
   {id:'corOuroBrilho', slot:'color', name:'Ouro brilhante', price:5000, rar:2},
 );
-const RAR_NAMES = ['Comum', 'Rara', 'Lendária'];
+// kit de MESTRE: não se compra; só ganha quem completa todas as fases do mapa
+const MASTER_ITEMS = [
+  {id:'coroaMestre', slot:'head', name:'Coroa de Mestre', price:0, rar:3},
+  {id:'asasMestre', slot:'back', name:'Asas de Mestre', price:0, rar:3},
+  {id:'estrelaMestre', slot:'effect', name:'Rastro de Mestre', price:0, rar:3},
+];
+SHOP_ITEMS.push(...MASTER_ITEMS);
+const RAR_NAMES = ['Comum', 'Rara', 'Lendária', 'Mestre'];
 // itens que saíram da loja (não encaixavam bem no corpo): quem já tinha recebe as moedas de volta
 const RETIRED_ITEMS = ['mochila', 'mochilaUrso', 'cachecol'];
 const RETIRED_PRICES = {};
@@ -230,15 +237,17 @@ function renderShop(){
   grid.innerHTML = '';
   const eq = shopEquipOf(shopChar);
   renderBuyBar();
-  SHOP_ITEMS.filter(it => it.slot === shopSlot).sort((a, b) => a.price - b.price).forEach(it=>{
+  // o de Mestre vem primeiro, para a criança ver o prêmio
+  SHOP_ITEMS.filter(it => it.slot === shopSlot).sort((a, b) => (b.rar === 3) - (a.rar === 3) || a.price - b.price).forEach(it=>{
     const has = owned.has(it.id), using = eq[it.slot] === it.id;
     const isTrying = trying && trying.id === it.id;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'ta-item rar-' + it.rar + (has ? ' owned' : '') + (using ? ' using' : '') + (isTrying ? ' trying' : '') + (!has && wallet < it.price ? ' poor' : '');
-    b.innerHTML = (SHOP_NEW.has(it.id) && !has ? '<span class="ta-item-new">Novo!</span>' : '') + `<span class="ta-item-rar">${it.rar === 2 ? '🌟 ' : it.rar ? '✨ ' : ''}${RAR_NAMES[it.rar]}</span><canvas width="72" height="62" aria-hidden="true"></canvas>
+    const locked = it.rar === 3 && !has;
+    b.className = 'ta-item rar-' + it.rar + (has ? ' owned' : '') + (using ? ' using' : '') + (isTrying ? ' trying' : '') + (locked ? ' locked' : !has && wallet < it.price ? ' poor' : '');
+    b.innerHTML = (SHOP_NEW.has(it.id) && !has ? '<span class="ta-item-new">Novo!</span>' : '') + `<span class="ta-item-rar">${it.rar === 3 ? '👑 ' : it.rar === 2 ? '🌟 ' : it.rar ? '✨ ' : ''}${RAR_NAMES[it.rar]}</span><canvas width="72" height="62" aria-hidden="true"></canvas>
       <span class="ta-item-name">${it.name}</span>
-      <span class="ta-item-act">${using ? '✓ Usando' : has ? 'Usar' : isTrying ? '👀 Provando' : `<i class="coin"></i>${it.price}`}</span>`;
+      <span class="ta-item-act">${using ? '✓ Usando' : has ? 'Usar' : isTrying ? '👀 Provando' : locked ? '🔒 Zere o mapa' : `<i class="coin"></i>${it.price}`}</span>`;
     b.addEventListener('click', ()=> clickItem(it, b));
     grid.appendChild(b);
     drawItemIcon(b.querySelector('canvas'), it);
@@ -259,7 +268,7 @@ function clickItem(it, btn){
   // ainda não tem: só prova. Nada é guardado; ao sair da loja a peça sai.
   if(trying && trying.id === it.id) return;
   trying = it;
-  say(`${it.name}! Ficou bom?`, 1);
+  say(it.rar === 3 ? 'Esse é só para quem completar todas as fases!' : `${it.name}! Ficou bom?`, 1);
   renderShop();
 }
 
@@ -269,6 +278,11 @@ function renderBuyBar(){
   if(!trying){ bar.hidden = true; bar.innerHTML = ''; return; }
   const it = trying, falta = it.price - wallet;
   bar.hidden = false;
+  if(it.rar === 3){
+    bar.innerHTML = `<span class="ta-buy-name">👀 Provando: <b>${it.name}</b></span>
+      <span class="ta-buy-lock">👑 Não se compra! Complete todas as fases do mapa da Tabuada Aventura para ganhar.</span>`;
+    return;
+  }
   bar.innerHTML = `<span class="ta-buy-name">👀 Provando: <b>${it.name}</b></span>
     <div class="ta-buy-btns">
       <button type="button" class="ta-buy-ok${falta > 0 ? ' poor' : ''}" id="taBuyOk"><span>Comprar</span><span class="ta-buy-price"><i class="coin"></i>${it.price}</span></button>

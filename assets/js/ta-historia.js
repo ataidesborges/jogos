@@ -35,6 +35,50 @@ function levelUnlocked(id){
 const pagesFound = () => Object.values(mapProg.done).filter(d => d.page).length;
 const nextLevel = () => ALL_LEVEL_IDS.find(id => levelUnlocked(id) && !mapProg.done[id]);
 
+// ---------- prêmio de Mestre: completou TODAS as fases ----------
+const mapComplete = () => ALL_LEVEL_IDS.every(id => !!mapProg.done[id]);
+// entrega o kit uma vez (vale também para quem já tinha completado antes)
+function grantMaster(){
+  if(!mapComplete() || MASTER_ITEMS.every(it => owned.has(it.id))) return false;
+  MASTER_ITEMS.forEach(it => owned.add(it.id));
+  saveJSON(OWNED_KEY, [...owned]);
+  // quem venceu já sai vestido de Mestre
+  const who = charId || 'capivara';
+  const eq = equipped[who] = equipped[who] || {};
+  MASTER_ITEMS.forEach(it => eq[it.slot] = it.id);
+  saveJSON(EQUIP_KEY, equipped);
+  mapProg.masterNew = true; saveMap();
+  return true;
+}
+function showMasterPrize(){
+  // espera a história acabar; só aparece no mapa e uma vez só na tela
+  if(!mapProg.masterNew || storyEl || $('taMap').hidden || document.querySelector('.ta-master-veil')) return;
+  const veil = document.createElement('div');
+  veil.className = 'ta-master-veil';
+  veil.setAttribute('role', 'dialog');
+  veil.setAttribute('aria-modal', 'true');
+  veil.innerHTML = `<div class="ta-master">
+      <img src="assets/images/itens/medalhaMestre.webp" alt="">
+      <h3>Você é MESTRE DA TABUADA! 👑</h3>
+      <p>Completou todas as fases e ganhou o kit que ninguém consegue comprar:</p>
+      <div class="ta-master-items">${MASTER_ITEMS.map(it => `<figure><img src="assets/images/itens/${it.id}.webp" alt=""><figcaption>${it.name}</figcaption></figure>`).join('')}</div>
+      <p>Ele já está no seu personagem e vale em todos os jogos.</p>
+      <button type="button" class="m-new-btn">Oba! ▶</button>
+    </div>`;
+  overlayRoot().appendChild(veil);
+  const btn = veil.querySelector('button');
+  btn.addEventListener('click', ()=>{
+    veil.remove(); stopSpeech();
+    mapProg.masterNew = false; saveMap();
+    portrait($('taCharIcon'), charId || 'capivara', 0);
+    portrait(taTrackChar, charId || 'capivara', 0);
+  });
+  btn.focus();
+  confetti(veil.firstElementChild);
+  tone([523, 659, 784, 1047, 784, 1047, 1319], 1.2, 'triangle', .07);
+  say('Você é Mestre da Tabuada! Ganhou um prêmio que ninguém consegue comprar!', 0.95);
+}
+
 // ganhou uma ficha (10 contas certas)
 function earnToken(){
   tokens++;
@@ -67,6 +111,18 @@ const STORY = {
   'depois-4-1':[{who:'tata', text:'Achamos pegadas de fogo... elas vão para a mina de cristais!'}],
   'antes-4-2':[{who:'tata', text:'Suba no carrinho da mina e use a melancia para empurrar a pedra pesada!'}],
   'depois-4-2':[{who:'vilao', text:'Chega! Venham me enfrentar no meu Vulcão... se tiverem coragem!'}],
+  'antes-5-1':[{who:'tata', text:'Chegamos ao Vulcão! Cuidado com a lava e com os jatos de fogo.'}],
+  'depois-5-1':[{who:'vilao', text:'Vocês não vão subir até o meu trono!'}],
+  'antes-5-2':[{who:'tata', text:'Falta pouco! Suba até o topo do vulcão.'}],
+  'depois-5-2':[{who:'tata', text:'O trono do Besouro está logo ali. Prepare-se para a grande batalha!'}],
+  'antes-chefe':[
+    {who:'vilao', text:'Ha ha! A última página é minha. Tentem me pegar, se puderem!'},
+    {who:'tata', text:'Toque na resposta certa para ganhar poderes e depois use o botão do raio. Você consegue!'},
+  ],
+  'depois-chefe':[
+    {who:'vilao', text:'Nããão! Os poderes da tabuada são fortes demais... Eu devolvo o livro!'},
+    {who:'tata', text:'Parabéns! Todas as páginas voltaram para o Livro das Tabuadas. Você é um herói da matemática!'},
+  ],
 };
 
 let storyEl = null;
@@ -84,7 +140,7 @@ function showStory(key, onDone){
     const l = lines[i];
     const isVilao = l.who === 'vilao';
     storyEl.innerHTML = `<div class="ta-story-box ${isVilao ? 'vilao' : 'tata'}">
-        <div class="ta-story-face">${isVilao ? '<span class="ta-vilao-face" aria-hidden="true">🐞</span>' : `<img src="${TATA_IMG}" alt="">`}</div>
+        <div class="ta-story-face">${isVilao ? '<span class="ta-vilao-face" aria-hidden="true"><img src="assets/images/chefe/ri.webp" alt=""></span>' : `<img src="${TATA_IMG}" alt="">`}</div>
         <div class="ta-story-talk">
           <b>${isVilao ? 'Besouro de Fogo' : 'Tio Tatá'}</b>
           <p>${l.text}</p>
@@ -99,7 +155,7 @@ function showStory(key, onDone){
     storyEl.querySelector('.ta-story-skip').addEventListener('click', finish);
     say(l.text, isVilao ? 0.9 : 0.95);
   };
-  const finish = ()=>{ closeStory(); stopSpeech(); onDone && onDone(); };
+  const finish = ()=>{ closeStory(); stopSpeech(); onDone && onDone(); setTimeout(showMasterPrize, 300); };
   paint();
 }
 function closeStory(){ if(storyEl){ storyEl.remove(); storyEl = null; } }
@@ -110,7 +166,9 @@ function showMap(reason){
   clearTimeout(nextTimer);
   taQuiz.hidden = true; taPick.hidden = true; taRun.hidden = true; $('taShop').hidden = true;
   $('taMap').hidden = false;
+  grantMaster();
   renderMap(reason);
+  if(mapProg.masterNew) setTimeout(showMasterPrize, 400); // depois da história, se houver
   if(!mapProg.intro){
     mapProg.intro = true; saveMap();
     showStory('intro');
@@ -122,6 +180,10 @@ function hideMap(){ $('taMap').hidden = true; }
 
 function renderMap(reason){
   renderTokens();
+  $('taMapMaster').hidden = false;
+  $('taMapMaster').innerHTML = `<img src="assets/images/itens/medalhaMestre.webp" alt="">` + (mapComplete()
+    ? '<span>Mestre da Tabuada! Seu kit está na loja.</span>'
+    : `<span>Complete todas as fases e ganhe o kit de Mestre (${ALL_LEVEL_IDS.filter(id => mapProg.done[id]).length} de ${ALL_LEVEL_IDS.length})</span>`);
   $('taMapPages').textContent = `${pagesFound()} de 10`;
   $('taMapMsg').innerHTML = tokens
     ? `🎟️ Você tem <b>${tokens}</b> ${tokens === 1 ? 'ficha' : 'fichas'}. Escolha uma fase para jogar!`

@@ -454,3 +454,65 @@ i.coin{
 @keyframes shopLegend{0%, 100%{box-shadow:0 0 0 1px #FDE68A, 0 0 8px -2px #F59E0B;} 50%{box-shadow:0 0 0 2px #FCD34D, 0 0 20px 1px #F59E0B;}}
 .ta-item.using.rar-2{border-color:#22C55E;}
 .ta-item canvas{margin-top:8px;}
+
+/* botão de atacar o chefe: aparece só na arena */
+.ta-pad-atk{
+  position:absolute; right:calc(clamp(62px, 14cqw, 112px) + 4.8cqw); bottom:2.4cqw;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  font-size:clamp(22px, 4.6cqw, 38px); line-height:1; color:#fff; background:rgba(71,85,105,.4); border-color:rgba(255,255,255,.6);
+}
+.ta-pad-atk small{font-family:var(--font-display); font-weight:600; font-size:clamp(9px, 1.7cqw, 13px); text-shadow:0 1px 2px rgba(0,0,0,.6);}
+.ta-pad-atk.ready{background:rgba(250,204,21,.75); border-color:#fff; animation:atkPulse .7s ease-in-out infinite;}
+.ta-pad-atk[hidden]{display:none;}
+@keyframes atkPulse{50%{transform:scale(1.1); box-shadow:0 0 22px 6px rgba(250,204,21,.8);}}
+
+/* cristais de resposta na luta contra o chefe */
+.ta-orbs{position:absolute; left:0; right:0; top:52%; transform:translateY(-50%); display:flex; justify-content:center; gap:11cqw; pointer-events:none;}
+.ta-orbs[hidden]{display:none;}
+.ta-orb{
+  pointer-events:auto; width:clamp(62px, 14cqw, 118px); aspect-ratio:1; padding:0; border:0; cursor:pointer; touch-action:none;
+  background:#1E1B4B; clip-path:polygon(50% 0, 100% 34%, 84% 100%, 16% 100%, 0 34%);
+  display:grid; place-items:center; position:relative; -webkit-tap-highlight-color:transparent;
+  animation:orbIn .35s cubic-bezier(.2,1.6,.4,1) backwards, orbFloat 1.8s ease-in-out .5s infinite;
+}
+.ta-orb:nth-child(2){animation-delay:.08s, .9s;}
+.ta-orb:nth-child(3){animation-delay:.16s, .7s;}
+.ta-orb::before{content:''; position:absolute; inset:4px; clip-path:polygon(50% 0, 100% 34%, 84% 100%, 16% 100%, 0 34%); background:linear-gradient(160deg, #fff 0 8%, var(--orb, #FACC15) 45%);}
+.ta-orb span{position:relative; margin-top:8%; font-family:var(--font-display); font-weight:700; font-size:clamp(24px, 5.6cqw, 48px); color:#fff; text-shadow:0 0 4px #1E1B4B, 0 2px 3px #1E1B4B, 2px 0 2px #1E1B4B, -2px 0 2px #1E1B4B;}
+.ta-orb:hover, .ta-orb:focus-visible, .ta-orb:active{filter:brightness(1.18); outline:none;}
+.ta-orb:focus-visible::before{inset:7px;}
+@keyframes orbIn{from{transform:scale(.2); opacity:0;}}
+@keyframes orbFloat{50%{transform:translateY(-6px);}}
+
+/* Besouro na história e prêmio de Mestre */
+.ta-vilao-face img{width:clamp(58px, 11vw, 90px); height:auto; display:block;}
+.ta-item.rar-3{border-color:#F59E0B !important; background:linear-gradient(160deg, #FFF7D6, #FDE68A) !important;}
+.ta-item.rar-3 .ta-item-rar{color:#92400E;}
+.ta-item.rar-3.locked canvas{filter:grayscale(.5); opacity:.8;}
+.ta-buy-lock{font-weight:800; font-size:13px; color:#92400E; line-height:1.35;}
+.ta-master{display:flex; flex-direction:column; align-items:center; gap:8px; width:min(380px, 92vw); padding:18px 18px 16px; text-align:center;
+  background:linear-gradient(170deg, #FFFBEB, #FDE68A); border:4px solid #F59E0B; border-radius:24px; box-shadow:0 0 50px rgba(250,204,21,.7);
+  animation:masterIn .5s cubic-bezier(.2,1.5,.4,1); color:#451A03;}
+.ta-master-veil{position:fixed; inset:0; z-index:4000; display:flex; padding:12px; background:rgba(26,18,56,.78); overflow:auto;}
+.ta-master-veil .ta-master{margin:auto; flex:none;}
+.ta-master > img{width:110px; height:auto; animation:orbFloat 2s ease-in-out infinite;}
+.ta-master h3{margin:0; font-family:var(--font-display); font-size:24px; line-height:1.15;}
+.ta-master p{margin:0; font-weight:700; font-size:14px; line-height:1.4;}
+.ta-master-items{display:flex; gap:8px; justify-content:center;}
+.ta-master-items figure{margin:0; width:96px; padding:8px 4px 6px; border-radius:14px; background:rgba(255,255,255,.75); border:2px solid #FBBF24;}
+.ta-master-items img{width:70px; height:56px; object-fit:contain;}
+.ta-master-items figcaption{font-size:11px; font-weight:800; line-height:1.2;}
+.ta-master-badge{display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 12px; border-radius:14px; border:2px solid #F59E0B; background:linear-gradient(135deg, #FFFBEB, #FDE68A); color:#78350F; font-weight:800; font-size:14px;}
+.ta-master-badge img{width:34px; height:auto;}
+.ta-master-badge[hidden]{display:none;}
+@keyframes masterIn{from{transform:scale(.4); opacity:0;}}
+/* celular deitado: o prêmio inteiro cabe na tela */
+@media (max-height:520px){
+  .ta-master{gap:4px; padding:8px 14px;}
+  .ta-master > img{width:48px;}
+  .ta-master h3{font-size:18px;}
+  .ta-master p{font-size:12px; line-height:1.25;}
+  .ta-master-items figure{padding:3px 4px;}
+  .ta-master-items img{width:50px; height:36px;}
+  .ta-master .m-new-btn{padding-top:6px; padding-bottom:6px; min-height:0; margin:0;}
+}

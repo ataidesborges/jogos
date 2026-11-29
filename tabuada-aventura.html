@@ -74,6 +74,7 @@
       <div><h2 class="ta-shop-title">🗺️ Mapa da Aventura</h2><p class="ta-map-sub">Recupere as páginas do Livro das Tabuadas!</p></div>
       <span class="ta-coin-pill big">📜 <b id="taMapPages">0 de 10</b> páginas</span>
     </div>
+    <div class="ta-master-badge" id="taMapMaster" hidden></div>
     <p class="ta-map-msg" id="taMapMsg"></p>
     <div class="ta-map-worlds" id="taMapWorlds"></div>
     <button type="button" class="m-new-btn ta-shop-close" id="taMapBack">Voltar às contas ▶</button>
@@ -124,8 +125,11 @@
           <button type="button" class="ta-pad-btn" data-k="left" aria-label="Andar para trás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
           <button type="button" class="ta-pad-btn" data-k="right" aria-label="Andar para frente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
+        <button type="button" class="ta-pad-btn ta-pad-atk" data-k="atk" id="taAtk" aria-label="Atacar com o poder" hidden>⚡</button>
         <button type="button" class="ta-pad-btn ta-pad-jump" data-k="jump" aria-label="Pular"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6"/><path d="m6 11 6-6 6 6"/></svg><span>PULAR</span></button>
       </div>
+      <!-- respostas da luta contra o chefe: é só tocar -->
+      <div class="ta-orbs" id="taOrbs" hidden></div>
       <button type="button" class="ta-music-btn" id="taMusicBtn" aria-label="Música">🎵</button>
       <button type="button" class="ta-exit-fs" id="taExitFs" aria-label="Sair da tela cheia" title="Sair da tela cheia">✕</button>
       <div class="ta-overlay" id="taOverlay"></div>
@@ -162,6 +166,7 @@
 <script src="assets/js/ta-musica.js"></script>
 <script src="assets/js/ta-fases.js"></script>
 <script src="assets/js/ta-historia.js"></script>
+<script src="assets/js/ta-chefe.js"></script>
 <script src="assets/js/tabuada-aventura.js"></script>
 </body>
 </html>
