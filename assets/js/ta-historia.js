@@ -15,7 +15,8 @@ let mapProg = (()=>{ try{ return JSON.parse(localStorage.getItem(MAP_KEY)) || {d
 let tokens = +(localStorage.getItem(TOKEN_KEY) || 0);
 const saveMap = () => { try{ localStorage.setItem(MAP_KEY, JSON.stringify(mapProg)); }catch(e){} };
 const saveTokens = () => { try{ localStorage.setItem(TOKEN_KEY, tokens); }catch(e){} renderTokens(); };
-function renderTokens(){ document.querySelectorAll('[data-tokens]').forEach(el => el.textContent = tokens); }
+const profOn = () => typeof isProf === 'function' && isProf(); // Modo Professor (professor.js)
+function renderTokens(){ document.querySelectorAll('[data-tokens]').forEach(el => el.textContent = profOn() ? '∞' : tokens); }
 
 // mundos e fases (os mundos 2 a 5 chegam nas próximas etapas)
 const WORLDS = [
@@ -29,6 +30,7 @@ const ALL_LEVEL_IDS = WORLDS.flatMap(w => w.levels);
 const levelReady = id => !!(window.LEVEL_DEFS && LEVEL_DEFS[id]);
 function levelUnlocked(id){
   const i = ALL_LEVEL_IDS.indexOf(id);
+  if(profOn()) return levelReady(id);
   if(i <= 0) return levelReady(id);
   return levelReady(id) && !!mapProg.done[ALL_LEVEL_IDS[i - 1]];
 }
@@ -185,10 +187,12 @@ function renderMap(reason){
     ? '<span>Mestre da Tabuada! Seu kit está na loja.</span>'
     : `<span>Complete todas as fases e ganhe o kit de Mestre (${ALL_LEVEL_IDS.filter(id => mapProg.done[id]).length} de ${ALL_LEVEL_IDS.length})</span>`);
   $('taMapPages').textContent = `${pagesFound()} de 10`;
-  $('taMapMsg').innerHTML = tokens
+  $('taMapMsg').innerHTML = profOn()
+    ? '🔑 <b>Modo Professor:</b> todas as fases liberadas. Nada do que jogar fica salvo.'
+    : tokens
     ? `🎟️ Você tem <b>${tokens}</b> ${tokens === 1 ? 'ficha' : 'fichas'}. Escolha uma fase para jogar!`
     : `Acerte <b>10 contas</b> para ganhar uma ficha e jogar uma fase.`;
-  $('taMapMsg').classList.toggle('has', tokens > 0);
+  $('taMapMsg').classList.toggle('has', profOn() || tokens > 0);
   const box = $('taMapWorlds');
   box.innerHTML = '';
   const nxt = nextLevel();
@@ -227,12 +231,12 @@ function renderMap(reason){
 }
 
 function playLevel(id){
-  if(tokens <= 0){
+  if(!profOn() && tokens <= 0){
     missToast('Acerte 10 contas para ganhar uma ficha 🎟️');
     say('Acerte 10 contas para ganhar uma ficha!', 0.95);
     return;
   }
-  tokens--; saveTokens();
+  if(!profOn()){ tokens--; saveTokens(); }
   hideMap();
   const go = ()=> openRun(id);
   if(id && !mapProg.done[id] && STORY['antes-' + id]) showStory('antes-' + id, go);
@@ -244,6 +248,7 @@ function levelFinished(id, starsGot, page){
   if(!id) return;
   const was = mapProg.done[id] || {stars:0, page:false};
   const first = !mapProg.done[id];
+  if(profOn()) return first; // mostrando o jogo: não marca a fase como feita
   mapProg.done[id] = {stars:Math.max(was.stars, starsGot), page:was.page || page};
   saveMap();
   return first;

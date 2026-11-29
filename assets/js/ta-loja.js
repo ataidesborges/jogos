@@ -158,6 +158,7 @@ let equipped = readJSON(EQUIP_KEY, {});      // {capivara:{head:'bone', ...}, ..
 })();
 
 function walletAdd(n){
+  if(typeof isProf === 'function' && isProf()) return; // Modo Professor não mexe nas moedas
   wallet = Math.max(0, wallet + n);
   try{ localStorage.setItem(WALLET_KEY, wallet); }catch(e){}
   renderWallet();
@@ -292,6 +293,7 @@ function renderBuyBar(){
 }
 
 async function buyItem(it, btn){
+  if(typeof isProf === 'function' && isProf()){ showShopTip('No Modo Professor não dá para comprar. Saia do modo para usar a loja.'); return; }
   if(wallet < it.price){
     btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
     ping(false);

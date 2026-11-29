@@ -1030,19 +1030,19 @@ function backToCheck(){
   }
 }
 function showGameOver(){
-  const r = run, can = wallet >= REVIVE_PRICE;
+  const r = run, prof = (typeof isProf === 'function' && isProf()), can = prof || wallet >= REVIVE_PRICE; // professor continua de graça
   showOverlay(`<div class="ta-ov-card ta-ov-over">
       <div class="ta-ov-hearts">💔💔💔</div>
       <b>Acabaram os corações!</b>
       <small>Quer ganhar <strong>3 corações</strong> e continuar da bandeirinha 🚩?</small>
-      <div class="ta-ov-wallet"><i class="coin"></i> Custa <strong>${REVIVE_PRICE} moedas</strong> · você tem <strong>${wallet}</strong></div>
+      <div class="ta-ov-wallet">${prof ? '🔑 Modo Professor: continuar é de graça' : `<i class="coin"></i> Custa <strong>${REVIVE_PRICE} moedas</strong> · você tem <strong>${wallet}</strong>`}</div>
       ${can ? '' : `<small class="ta-ov-poor">Faltam ${REVIVE_PRICE - wallet} moedas. Acerte as contas para ganhar outra corrida!</small>`}
       <div class="ta-ov-btns">
-        ${can ? `<button type="button" class="ta-go ta-go-map" id="taRevive">❤️ Continuar (${REVIVE_PRICE} moedas)</button>` : ''}
+        ${can ? `<button type="button" class="ta-go ta-go-map" id="taRevive">❤️ Continuar${prof ? '' : ` (${REVIVE_PRICE} moedas)`}</button>` : ''}
         <button type="button" class="m-new-btn ta-go" id="taBack">Voltar às contas ▶</button>
       </div>
     </div>`);
-  say(can ? `Acabaram os corações! Quer continuar por ${REVIVE_PRICE} moedas?`
+  say(prof ? 'Acabaram os corações!' : can ? `Acabaram os corações! Quer continuar por ${REVIVE_PRICE} moedas?`
           : 'Acabaram os corações! Vamos voltar para as contas.', 0.95);
   if(can) $('taRevive').addEventListener('click', e=>{ e.stopPropagation(); revive(); });
   $('taBack').addEventListener('click', e=>{
@@ -1054,7 +1054,7 @@ function showGameOver(){
 }
 function revive(){
   const r = run;
-  if(!r || r.state !== 'over' || wallet < REVIVE_PRICE) return;
+  if(!r || r.state !== 'over' || (wallet < REVIVE_PRICE && !(typeof isProf === 'function' && isProf()))) return;
   walletAdd(-REVIVE_PRICE);
   hideOverlay();
   r.hearts = 3; r.inv = 1.8;
@@ -1145,7 +1145,7 @@ function finishRun(){
   const firstTime = levelFinished(r.levelId, r.starsGot, r.page);
   walletAdd(toWallet);
   score += pts;
-  if(pts) addPoints(pts);
+  if(pts && !(typeof isProf === 'function' && isProf())) addPoints(pts);
   updateTrack();
   ping(true);
   tone([523, 659, 784, 1047], .7, 'triangle', .07);
@@ -1157,7 +1157,7 @@ function finishRun(){
         <b>${r.boss ? 'Você derrotou o Besouro de Fogo! 👑' : r.levelId ? `Fase ${r.levelId} completa!` : 'Corrida completa!'}</b>
         ${r.def && (r.boss || r.level.pages.length) ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
         <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas · +${pts} pontos</small>
-        <div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>
+        ${(typeof isProf === 'function' && isProf()) ? '' : `<div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>`}
         <div class="ta-ov-btns"><button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button><button type="button" class="m-new-btn ta-go" id="taBack">Voltar às contas ▶</button></div>
       </div>`);
     confetti(taOverlay.firstElementChild);
