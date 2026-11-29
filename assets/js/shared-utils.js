@@ -333,6 +333,50 @@ function paintLevelStars(){
     if(!has && st) st.remove();
   });
 }
+// botão embaixo dos níveis: apaga as estrelas e os pontos só DESTE jogo
+const starsExtra = []; // jogos com estrelas em outro lugar: {count(), clear()}
+function setupStarsReset(){
+  const levels = document.querySelector('.levels');
+  if(!levels || !levels.querySelector('.level-btn[data-level]') || document.getElementById('starsReset')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.id = 'starsReset';
+  b.className = 'stars-reset';
+  b.textContent = '☆ Zerar estrelas e pontos deste jogo';
+  b.addEventListener('click', resetGame);
+  levels.after(b);
+}
+async function resetGame(){
+  const got = (starsAll()[PAGE_ID] || {}).got || {};
+  const stars = Object.keys(got).length + starsExtra.reduce((n, x) => n + x.count(), 0);
+  const pts = gamePoints();
+  // o Relâmpago também guarda recordes
+  const records = PAGE_ID === 'relampago' ? Object.keys(localStorage).filter(k => k.startsWith('fp-relampago-')) : [];
+  if(!stars && !pts && !records.length){
+    await askBox({icon:'⭐', title:'Nada para zerar', text:'Este jogo ainda não tem estrelas nem pontos.', ok:'Entendi'});
+    return;
+  }
+  const yes = await askBox({icon:'⭐', title:'Zerar este jogo?',
+    text:`Serão apagados <b>${stars} ${stars === 1 ? 'estrela' : 'estrelas'}</b> e <b>${fmt(pts)} ${pts === 1 ? 'ponto' : 'pontos'}</b> deste jogo. Os outros jogos e as moedas continuam como estão.`,
+    ok:'Sim, zerar', cancel:'Cancelar', danger:true});
+  if(!yes) return;
+  const all = starsAll();
+  const s = all[PAGE_ID] = all[PAGE_ID] || {got:{}};
+  // lembra o que foi zerado (o Formar Palavras não devolve a estrela sozinho)
+  s.zeroed = {...(s.zeroed || {}), ...s.got};
+  s.got = {};
+  starsSave(all);
+  starsExtra.forEach(x => x.clear());
+  // os pontos deste jogo saem do total
+  totalPoints = Math.max(0, totalPoints - pts);
+  try{
+    localStorage.setItem(POINTS_KEY, totalPoints);
+    localStorage.removeItem(gamePointsKey());
+    records.forEach(k => localStorage.removeItem(k));
+  }catch(e){}
+  location.reload(); // recomeça o jogo com tudo zerado
+}
+
 // ok de total certas. failMsg: aviso quando não ganha (opcional)
 function levelDone(level, ok, total, failMsg){
   const pass = !total || ok / total >= .7;
@@ -342,6 +386,7 @@ function levelDone(level, ok, total, failMsg){
     const s = all[PAGE_ID] = all[PAGE_ID] || {got:{}};
     const isNew = !s.got[level];
     s.got[level] = true;
+    if(s.zeroed) delete s.zeroed[level];
     starsSave(all);
     paintLevelStars();
     setTimeout(()=> starWin(isNew ? `Você ganhou a estrela do nível ${name}!` : `Muito bem! A estrela do nível ${name} já é sua.`, isNew), 700);
@@ -685,6 +730,7 @@ function initCommon(gameId){
   setupSoundButton();
   setupVoiceButton();
   paintLevelStars();
+  setupStarsReset();
   setupAlbum(gameId);
   setupFullscreen();
   preloadArt();

@@ -218,7 +218,8 @@ function renderBoard(fams){
 }
 
 const starredLevels = new Set();
-const hasStarNow = l => !!((starsAll()[PAGE_ID] || {got:{}}).got[l]);
+// tem a estrela, ou ela foi zerada de propósito (aí não volta sozinha)
+const hasStarNow = l => { const s = starsAll()[PAGE_ID] || {got:{}}; return !!(s.got[l] || (s.zeroed && s.zeroed[l])); };
 function updateProgress(){
   const pool = levelPool();
   const total = pool.filter(w => discovered.has(w.word)).length;
@@ -380,5 +381,11 @@ initCommon('silabas');
 ALL_WORDS.forEach(w => { if(collectedScores.has(w.word)) discovered.add(w.word); });
 saveDiscovered();
 // zerar figurinhas também apaga as palavras descobertas
-onAlbumReset(()=>{ discovered.clear(); saveDiscovered(); renderTargets(); updateProgress(); });
+onAlbumReset(()=>{
+  discovered.clear(); saveDiscovered();
+  // descobrindo as palavras de novo, dá para reconquistar a estrela
+  starredLevels.clear();
+  const all = starsAll(); if(all[PAGE_ID]){ delete all[PAGE_ID].zeroed; starsSave(all); }
+  renderTargets(); updateProgress();
+});
 startRound();

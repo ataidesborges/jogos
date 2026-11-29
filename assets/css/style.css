@@ -878,3 +878,11 @@ html:has(body.fs-lock), body.fs-lock{overflow:hidden; overscroll-behavior:none;}
 /* jogos sem figurinhas: o cartão fica só com os pontos */
 .gallery-wrap.no-stickers .album-head, .gallery-wrap.no-stickers .album-bar,
 .gallery-wrap.no-stickers .gallery, .gallery-wrap.no-stickers #resetStickersBtn{display:none !important;}
+
+/* zerar as estrelas só deste jogo */
+.stars-reset{
+  display:block; margin:-8px auto 12px; padding:5px 12px; border:0; background:none; cursor:pointer;
+  font-family:var(--font-body); font-weight:800; font-size:12.5px; color:var(--ink-soft); text-decoration:underline;
+}
+.stars-reset:hover{color:var(--ink);}
+.game-window.is-fs.ta-racing > .stars-reset{display:none !important;}

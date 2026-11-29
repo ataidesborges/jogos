@@ -254,6 +254,13 @@ function levelFinished(id, starsGot, page){
   return first;
 }
 
+// as estrelas das fases do mapa entram no "zerar este jogo" (shared-utils.js);
+// o que já foi liberado e as páginas do livro continuam
+starsExtra.push({
+  count:() => Object.values(mapProg.done).reduce((n, d) => n + (d.stars || 0), 0),
+  clear:() => { Object.values(mapProg.done).forEach(d => d.stars = 0); saveMap(); },
+});
+
 function setupMap(){
   $('taMapBtn').addEventListener('click', ()=>{ if(taRun.hidden) showMap(); });
   $('taMapBack').addEventListener('click', ()=>{ hideMap(); if(charId) showQuiz(); else showPicker(); });
