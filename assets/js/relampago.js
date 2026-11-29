@@ -2,7 +2,7 @@
 // Desafio Relâmpago — 1 minuto para acertar o máximo de contas.
 // Modos (botões do topo): Adição (até 20), Subtração (até 20) e
 // Tabuada (1 a 10). O recorde de cada modo fica salvo no aparelho.
-// A cada 5 acertos, ganha uma figurinha para o álbum.
+// A cada 5 acertos, solta confete.
 // (depende de word-bank.js, shared-utils.js e math-utils.js)
 // ============================================================
 
@@ -100,12 +100,8 @@ function choose(btn, v){
     hits++; streak++;
     addPoints(10);
     ping(true);
-    // a cada 5 acertos, uma figurinha
-    if(hits % 5 === 0){
-      const w = ALL_WORDS[Math.floor(Math.random() * ALL_WORDS.length)];
-      collectSticker(w.word, 10);
-      confetti(rlExpr);
-    }
+    // a cada 5 acertos, uma comemoração
+    if(hits % 5 === 0) confetti(rlExpr);
     updateInfo();
     setTimeout(nextProblem, 350);
   } else {

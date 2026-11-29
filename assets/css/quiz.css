@@ -405,3 +405,7 @@
 .q-final-over .q-final-score b{font-size:clamp(84px, 22vw, 132px); line-height:.95;
   background:var(--grad, linear-gradient(135deg, #7C3AED, #DB2777)); -webkit-background-clip:text; background-clip:text; color:transparent;}
 .q-final-over button{margin-top:6px;}
+
+/* botão que leva à aventura quando há ficha (Contas com Figuras) */
+.cs-aventura{text-decoration:none; display:inline-flex; align-items:center; background:linear-gradient(135deg, #0EA5E9, #22C55E) !important; color:#fff !important;}
+.cs-aventura[hidden]{display:none;}

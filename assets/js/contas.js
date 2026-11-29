@@ -21,6 +21,41 @@ const ROUNDS = 10;
 const SIGN = {somar:'+', subtrair:'−', multiplicar:'×'};
 const SPOKEN = {somar:'mais', subtrair:'menos', multiplicar:'vezes'};
 
+// ---------- fichas da Tabuada Aventura ----------
+// A cada 10 contas certas (somando todas as partidas) a criança ganha 1 ficha,
+// a mesma ficha do mapa da Tabuada Aventura, e pode ir jogar uma fase.
+const FICHA_GOAL = 10;
+const HITS_KEY = 'fp-contas-acertos';
+const FICHAS_KEY = 'fp-tabuada-fichas';
+const readNum = k => { try{ return +(localStorage.getItem(k) || 0) || 0; }catch(e){ return 0; } };
+const writeNum = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+
+function renderFicha(){
+  const n = readNum(FICHAS_KEY);
+  document.getElementById('csFicha').textContent = `🎟️ ${readNum(HITS_KEY)}/${FICHA_GOAL}`;
+  const go = document.getElementById('csAventura');
+  go.hidden = n < 1;
+  go.textContent = `🏃 Jogar aventura (${n})`;
+}
+// conta um acerto; devolve true quando completou 10 e ganhou a ficha
+function countHit(){
+  let hits = readNum(HITS_KEY) + 1;
+  const won = hits >= FICHA_GOAL;
+  if(won){ hits = 0; writeNum(FICHAS_KEY, readNum(FICHAS_KEY) + 1); }
+  writeNum(HITS_KEY, hits);
+  renderFicha();
+  return won;
+}
+async function offerAventura(){
+  confetti(csExpr);
+  say('Você ganhou uma ficha!', 0.95);
+  const go = await askBox({icon:'🎟️', title:'Você ganhou uma ficha!',
+    text:'Você acertou 10 contas! Quer jogar uma fase da Tabuada Aventura agora? Se preferir, a ficha fica guardada.',
+    ok:'Jogar a aventura ▶', cancel:'Continuar contando'});
+  if(go){ location.href = 'tabuada-aventura.html?mapa=1'; return; }
+  next();
+}
+
 let mode = 'somar';
 let round = 0, score = 0, tries = 0, locked = false;
 let current = null; // {a, b, answer, item}
@@ -90,7 +125,7 @@ function choose(btn, v){
     confetti(csExpr);
     collectSticker(current.item.word, earned);
     say(`${current.a} ${SPOKEN[mode]} ${current.b}, igual a ${v}!`, 0.85);
-    nextTimer = setTimeout(next, 2300);
+    nextTimer = setTimeout(countHit() ? offerAventura : next, 2300);
   } else {
     // uma tentativa só: errou, mostra a certa e segue
     locked = true;
@@ -139,4 +174,6 @@ document.getElementById('qAgainBtn').addEventListener('click', start);
 
 // ---------- Init ----------
 initCommon('contas');
+renderFicha();
+window.addEventListener('pageshow', renderFicha); // voltando da aventura, atualiza as fichas
 start();

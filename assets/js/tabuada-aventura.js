@@ -5,7 +5,7 @@
 //  • A cada 10 acertos abre a CORRIDA: o personagem escolhido corre sozinho
 //    por um caminho com buracos e plataformas; a criança toca para pular
 //    e pega moedinhas até a bandeira. Não dá para perder: quem cai num
-//    buraco volta um pouquinho. As moedas viram pontos e uma figurinha.
+//    buraco volta um pouquinho. As moedas viram pontos.
 //  • Personagens: Capivara, Tatu-bola e Robozinho (a criança escolhe).
 // (depende de word-bank.js, shared-utils.js, math-utils.js,
 //  ta-personagens.js e ta-corrida.js)
@@ -388,4 +388,9 @@ if(charId){
 } else {
   portrait($('taCharIcon'), 'capivara', 0);
   showPicker();
+}
+// veio de outro jogo com uma ficha (ex.: Contas com Figuras): abre o mapa
+if(charId && /[?&]mapa=1/.test(location.search)){
+  showMap();
+  history.replaceState(null, '', location.pathname);
 }

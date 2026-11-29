@@ -1136,8 +1136,6 @@ function finishRun(){
   walletAdd(toWallet);
   score += pts;
   if(pts) addPoints(pts);
-  const pick = ALL_WORDS.find(x => !collectedScores.has(x.word)) || ALL_WORDS[Math.floor(Math.random() * ALL_WORDS.length)];
-  collectSticker(pick.word, Math.max(10, pts));
   updateTrack();
   ping(true);
   tone([523, 659, 784, 1047], .7, 'triangle', .07);
@@ -1150,12 +1148,11 @@ function finishRun(){
         ${r.def ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
         <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas · +${pts} pontos</small>
         <div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>
-        <div class="ta-ov-sticker"><img src="${pick.art}" alt=""><span>Nova figurinha: <strong>${pick.word}</strong></span></div>
         <div class="ta-ov-btns"><button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button><button type="button" class="m-new-btn ta-go" id="taBack">Voltar às contas ▶</button></div>
       </div>`);
     confetti(taOverlay.firstElementChild);
     $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); showMap(); });
-    say(`Fase completa! Você pegou ${r.coins} moedas e ${r.starsGot} ${r.starsGot === 1 ? 'estrela' : 'estrelas'}! Ganhou a figurinha ${pick.word.toLowerCase()}!`, 0.95);
+    say(`Fase completa! Você pegou ${r.coins} moedas e ${r.starsGot} ${r.starsGot === 1 ? 'estrela' : 'estrelas'}!`, 0.95);
     $('taBack').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); showQuiz(); });
     // história depois da fase (só na primeira vez)
     if(r.levelId && firstTime && STORY['depois-' + r.levelId]) setTimeout(()=> run === r && showStory('depois-' + r.levelId), 2600);

@@ -874,3 +874,7 @@ html:has(body.fs-lock), body.fs-lock{overflow:hidden; overscroll-behavior:none;}
 .rarity-toast.out{opacity:0; transform:translate(-50%, -20px); transition:all .5s ease;}
 @keyframes rarIn{from{opacity:0; transform:translate(-50%, 20px) scale(.6);} to{opacity:1; transform:translate(-50%, 0) scale(1);}}
 .rarity-toast b{white-space:nowrap;} .rarity-toast{max-width:92vw;}
+
+/* jogos sem figurinhas: o cartão fica só com os pontos */
+.gallery-wrap.no-stickers .album-head, .gallery-wrap.no-stickers .album-bar,
+.gallery-wrap.no-stickers .gallery, .gallery-wrap.no-stickers #resetStickersBtn{display:none !important;}

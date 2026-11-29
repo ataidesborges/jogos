@@ -501,9 +501,14 @@ const RARITY_NAMES = ['Comum', 'Rara', 'Lendária'];
 function rollRarity(){ const r = Math.random(); return r < .02 ? 2 : r < .22 ? 1 : 0; } // 78% · 20% · 2%
 const rarityKey = () => albumKey ? albumKey.replace('fp-album-', 'fp-raridade-') : null;
 
+// por enquanto só o Formar Palavras dá figurinhas; os outros jogos não têm álbum
+const STICKER_GAMES = ['silabas'];
+const hasStickers = () => STICKER_GAMES.includes(PAGE_ID);
+
 function setupAlbum(gameId){
   albumKey = 'fp-album-' + gameId;
   currentGameId = gameId;
+  if(!hasStickers()) document.querySelectorAll('.gallery-wrap').forEach(el => el.classList.add('no-stickers'));
   try{
     const saved = JSON.parse(localStorage.getItem(albumKey) || '{}');
     Object.entries(saved).forEach(([word, pts])=> collectedScores.set(word, pts));
@@ -522,6 +527,7 @@ function setupAlbum(gameId){
 }
 
 function collectSticker(word, earned){
+  if(!hasStickers()) return;
   const isNew = !collectedScores.has(word);
   const best = collectedScores.get(word) || 0;
   collectedScores.set(word, Math.max(best, earned));
