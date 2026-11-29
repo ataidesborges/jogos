@@ -1021,7 +1021,7 @@ function backToCheck(){
   {
     r.x = r.check.x; r.y = r.check.y; r.vx = 0; r.vy = 0; r.jumps = 0; r.spin = 0; r.size = 'normal'; r.scale = 1;
     r.level.chasers.forEach(ch => { if(ch.active && !ch.done) ch.bx = r.x - 560; });
-    if(r.boss){ r.boss.fires = []; r.boss.dive = null; r.boss.orbs = null; r.boss.orbT = 1.5; r.boss.frozen = 0; r.boss.diveT = 6; updateAttackButton(); }
+    if(r.boss){ r.boss.fires = []; r.boss.dive = null; r.boss.orbs = null; r.boss.wave = null; r.boss.rolls = []; r.boss.frozen = 0; updateAttackButton(); }
     // voltou para antes do trenó/avião: precisa pegar de novo
     r.level.planes.forEach(pl => { if(pl.x > r.x){ pl.taken = false; r.plane = false; } });
     r.level.sleds.forEach(sd => { if(sd.x > r.x){ sd.taken = false; r.sled = false; } });

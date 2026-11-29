@@ -124,11 +124,20 @@ const BOSS_POWERS = {
 const BOSS_ART = {};
 ['voa', 'bravo', 'tonto', 'ri'].forEach(k=>{ BOSS_ART[k] = new Image(); BOSS_ART[k].src = `assets/images/chefe/${k}.webp`; });
 const POWER_ORDER = ['raio', 'gelo', 'estrelas'];
+// antes de cada conta vem uma ONDA de desafios: pular e desviar enquanto o
+// poder carrega. [segundo em que começa, o quê]
+const WAVE_SECS = 10.5;
+const WAVES = [
+  [[1, 'roll'], [3.4, 'roll'], [5.6, 'rain'], [8.4, 'roll']],
+  [[.8, 'rain'], [3.2, 'dive'], [7.6, 'roll']],
+  [[.8, 'dive'], [5, 'roll'], [6.6, 'rain'], [9, 'roll']],
+];
 
 function startBoss(r){
   r.boss = {
-    hp:BOSS_HP, x:ARENA.cx, y:-130, t:0, face:-1, hit:0, frozen:0, dive:null, diveT:7, fireT:2.5,
-    fires:[], shots:[], orbs:null, orbT:1.2, orbN:0, power:null, dead:0, taunt:0, combo:0, intro:2.4,
+    hp:BOSS_HP, x:ARENA.cx, y:-130, t:0, face:-1, hit:0, frozen:0, dive:null,
+    fires:[], rolls:[], shots:[], orbs:null, orbN:0, power:null, dead:0, taunt:0, combo:0, intro:2.4,
+    wave:null, waveN:0,
   };
   r.camX = ARENA.cx - W / 2;
   r.x = r.check.x = ARENA.x0 + 90; r.safe = [{x:r.x, y:GY}];
@@ -173,29 +182,37 @@ function updateBoss(dt){
     if(d.warn > 0){ d.warn -= dt; b.x += (d.from - b.x) * Math.min(1, dt * 4); b.y += (GY - 30 - b.y) * Math.min(1, dt * 4); }
     else {
       b.x += d.dir * (angry ? 430 : 360) * dt; b.y = GY - 30; b.face = d.dir;
-      if((d.dir > 0 && b.x > ARENA.x1 - 40) || (d.dir < 0 && b.x < ARENA.x0 + 40)){ b.dive = null; b.diveT = angry ? 5 : 8; }
+      if((d.dir > 0 && b.x > ARENA.x1 - 40) || (d.dir < 0 && b.x < ARENA.x0 + 40)) b.dive = null;
     }
   } else {
     const tx = ARENA.cx + Math.sin(b.t * (angry ? 1.1 : .7)) * 300;
     b.face = tx > b.x ? 1 : -1;
     b.x += (tx - b.x) * Math.min(1, dt * 1.5);
     b.y += (100 + Math.sin(b.t * 2.3) * 22 - b.y) * Math.min(1, dt * 3);
-    b.diveT -= dt;
-    if(b.diveT <= 0){
-      const fromLeft = r.x > ARENA.cx;
-      b.dive = {warn:1.2, from:fromLeft ? ARENA.x0 + 50 : ARENA.x1 - 50, dir:fromLeft ? 1 : -1};
-      r.banner = {text:'⚠️ Rasante! PULE por cima dele!', t:1.4};
-      say('Pule!', 1.1);
-      tone([220, 180, 220], .4, 'sawtooth', .05);
-    }
-    // bolas de fogo
-    b.fireT -= dt;
-    if(b.fireT <= 0){
-      b.fireT = angry ? 1.35 : 2.2;
-      const x = Math.max(ARENA.x0 + 20, Math.min(ARENA.x1 - 20, r.x + (Math.random() - .5) * 160));
-      b.fires.push({x, y:b.y + 30, warn:.75, vy:0});
-    }
   }
+
+  // ---- a onda de desafios ----
+  if(!b.wave && !b.power && !b.orbs && !b.shots.length && !b.frozen && !b.dive){
+    b.wave = {t:0, i:0, plan:WAVES[b.waveN++ % WAVES.length]};
+    r.banner = {text:'Pule e desvie! O poder está carregando ⚡', t:2.4};
+  }
+  const w = b.wave;
+  if(w){
+    w.t += dt * (angry ? 1.12 : 1);
+    while(w.i < w.plan.length && w.t >= w.plan[w.i][0]) bossTrick(w.plan[w.i++][1]);
+    // a conta só aparece quando a arena está limpa de novo
+    if(w.t >= WAVE_SECS && !b.fires.length && !b.rolls.length && !b.dive){ b.wave = null; askBoss(); }
+  }
+
+  // bolas de fogo rolando pelo chão: pular por cima
+  b.rolls.forEach(o=>{
+    if(o.warn > 0){ o.warn -= dt; return; }
+    o.x += o.dir * (angry ? 290 : 235) * dt; o.rot += o.dir * dt * 11;
+    if(Math.random() < .6) part(o.x - o.dir * 14, GY - 8 - Math.random() * 14, -o.dir * 60, -50, .35, '#FB923C', 4, 'spark');
+    if(Math.abs(o.x - r.x) < 22 && r.y > GY - 24) hurt();
+    if(o.x < ARENA.x0 - 10 || o.x > ARENA.x1 + 10) o.gone = true;
+  });
+  b.rolls = b.rolls.filter(o => !o.gone);
   // fogo caindo
   if(!thinking) b.fires.forEach(f=>{
     if(f.warn > 0){ f.warn -= dt; f.y = -20; return; }
@@ -219,11 +236,6 @@ function updateBoss(dt){
     if(Math.abs(dx) < 50 && Math.abs(dy) < 34) hurt();
   }
 
-  // ---- cristais com a conta (a criança toca na resposta) ----
-  if(!b.power && !b.orbs){
-    b.orbT -= dt;
-    if(b.orbT <= 0 && !b.dive && !b.frozen && !b.shots.length) askBoss();
-  }
   if(b.orbs) b.orbs.age += dt;
   updateAttackButton();
 
@@ -249,6 +261,29 @@ function updateBoss(dt){
   b.shots = b.shots.filter(s => !s.gone && s.t < 3);
 }
 
+// um desafio da onda
+function bossTrick(kind){
+  const r = run, b = r.boss;
+  if(kind === 'dive'){
+    const fromLeft = r.x > ARENA.cx;
+    b.dive = {warn:1.2, from:fromLeft ? ARENA.x0 + 50 : ARENA.x1 - 50, dir:fromLeft ? 1 : -1};
+    r.banner = {text:'⚠️ Rasante! PULE por cima dele!', t:1.4};
+    say('Pule!', 1.1);
+    tone([220, 180, 220], .4, 'sawtooth', .05);
+  } else if(kind === 'roll'){
+    // vem do lado mais longe da criança
+    const dir = r.x > ARENA.cx ? 1 : -1;
+    b.rolls.push({x:dir > 0 ? ARENA.x0 + 18 : ARENA.x1 - 18, dir, warn:.8, rot:0});
+    tone([200, 260], .18, 'square', .04);
+  } else {
+    // chuva de 3 bolas de fogo perto da criança
+    [0, 1, 2].forEach(i=>{
+      const x = Math.max(ARENA.x0 + 20, Math.min(ARENA.x1 - 20, r.x + (i - 1) * 130 + (Math.random() - .5) * 60));
+      b.fires.push({x, y:b.y + 30, warn:.8 + i * .45, vy:0});
+    });
+  }
+}
+
 // abre a pergunta: 3 cristais para tocar no meio da tela
 function askBoss(){
   const r = run, b = r.boss;
@@ -256,7 +291,7 @@ function askBoss(){
   const kind = b.combo >= 2 ? 'super' : POWER_ORDER[b.orbN % 3];
   if(kind !== 'super') b.orbN++;
   b.orbs = {q, kind, age:0};
-  b.fires = [];
+  b.fires = []; b.rolls = [];
   const pw = BOSS_POWERS[kind];
   r.banner = {text:kind === 'super' ? '💥 Vale o SUPER GOLPE!' : `Toque na resposta! ${pw.icon}`, t:2.8};
   say(`${q.spoken}?`, 0.95);
@@ -271,6 +306,7 @@ function answerBoss(v){
   if(v === q.ans){
     b.combo = kind === 'super' ? 0 : b.combo + 1;
     b.power = {kind, shots:pw.shots};
+    if(r.hearts < 3) r.hearts++; // acertar a conta devolve um coração
     for(let k = 0; k < 24; k++){ const a = k / 24 * 6.28; part(ox, oy, Math.cos(a) * 260, Math.sin(a) * 260, .7, pw.color, 4, 'star'); }
     r.banner = {text:`✔ ${q.text} = ${q.ans}! ${pw.icon} ${pw.name}: aperte o botão ${pw.icon}`, t:2.8};
     say(`${q.spoken} é igual a ${q.ans}! ${pw.name}!`, 0.95);
@@ -282,10 +318,9 @@ function answerBoss(v){
     say(`Ops! ${q.spoken} é ${q.ans}.`, 0.95);
     tone([330, 262, 196], .4, 'triangle', .06);
     if(typeof walletAdd === 'function') walletAdd(-5);
-    b.taunt = 1.8; b.orbT = 3.5;
+    b.taunt = 1.8;
   }
   b.orbs = null;
-  b.fireT = Math.max(b.fireT, 1.6); b.diveT = Math.max(b.diveT, 4);
   updateAttackButton();
 }
 
@@ -316,7 +351,7 @@ function damageBoss(n){
   tone([392, 262], .2, 'square', .06);
   if(b.hp > 0 && b.hp <= BOSS_HP / 2 && !b.angrySaid){ b.angrySaid = true; r.banner = {text:'🔥 O Besouro ficou bravo!', t:2}; say('O Besouro ficou bravo!', 1); }
   if(b.hp <= 0){
-    b.dead = .01; b.orbs = null; b.power = null; b.fires = []; b.shots = []; r.inv = 9;
+    b.dead = .01; b.orbs = null; b.power = null; b.wave = null; b.fires = []; b.rolls = []; b.shots = []; r.inv = 9;
     r.banner = {text:'🎉 Você derrotou o Besouro de Fogo!', t:3};
     say('Você derrotou o Besouro de Fogo!', 0.95);
     stopMusic(); tone([523, 659, 784, 1047, 1319], 1, 'triangle', .08);
@@ -332,7 +367,7 @@ function pressAttack(){
     for(let i = 0; i < 3; i++) b.shots.push({kind, x:b.x - 120 + i * 120, y:-20 - i * 40, t:0});
   } else b.shots.push({kind, x:r.x + r.face * 20, y:r.y - 34, t:0});
   tone([880, 1320], .18, 'square', .05);
-  if(--b.power.shots <= 0){ b.power = null; b.orbT = 2.5; }
+  if(--b.power.shots <= 0) b.power = null;
   updateAttackButton();
 }
 
@@ -364,6 +399,21 @@ function drawBossArena(c){
       [['#B91C1C', 13], ['#F97316', 9], ['#FDE047', 5]].forEach(([col, rad]) => dot(c, f.x, f.y, rad, col));
       c.fillStyle = 'rgba(251,146,60,.6)'; c.beginPath(); c.moveTo(f.x - 9, f.y); c.lineTo(f.x, f.y - 30); c.lineTo(f.x + 9, f.y); c.fill();
     }
+  });
+  // bolas rolando (antes, um aviso na beirada)
+  b.rolls.forEach(o=>{
+    if(o.warn > 0){
+      c.save(); c.globalAlpha = .5 + .5 * Math.abs(Math.sin(o.warn * 16));
+      c.fillStyle = '#EF4444'; c.beginPath(); c.arc(o.x, GY - 20, 15, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.font = '900 20px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', o.x, GY - 19);
+      c.restore();
+      return;
+    }
+    c.save(); c.translate(o.x, GY - 15); c.shadowColor = '#F97316'; c.shadowBlur = 16;
+    c.rotate(o.rot);
+    [['#B91C1C', 16], ['#F97316', 11], ['#FDE047', 6]].forEach(([col, rad]) => dot(c, 0, 0, rad, col));
+    c.fillStyle = '#7C2D12'; [[8, 4], [-7, -7], [-4, 9]].forEach(([x, y]) => dot(c, x, y, 2.6, '#7C2D12'));
+    c.restore();
   });
   // ataques
   b.shots.forEach(s=>{
@@ -473,6 +523,13 @@ function drawBossHud(c){
   const f = b.hp / BOSS_HP;
   c.fillStyle = f > .5 ? '#22C55E' : f > .25 ? '#F59E0B' : '#EF4444';
   if(f > 0){ rr(c, x, y + 3, w * f, 12, 6); c.fill(); }
+  // o poder carregando enquanto a criança desvia
+  if(b.wave && !b.dead && b.intro <= 0){
+    const k = Math.min(1, b.wave.t / WAVE_SECS);
+    c.fillStyle = 'rgba(28,25,23,.75)'; rr(c, W / 2 - 92, y + 30, 184, 22, 11); c.fill();
+    c.fillStyle = '#FACC15'; if(k > .05){ rr(c, W / 2 - 89, y + 33, 178 * k, 16, 8); c.fill(); }
+    c.font = '800 12px Nunito, sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(28,25,23,.9)'; c.strokeText('⚡ carregando poder', W / 2, y + 42); c.fillStyle = '#fff'; c.fillText('⚡ carregando poder', W / 2, y + 42);
+  }
   if(b.orbs && !b.dead){
     c.fillStyle = '#fff'; c.strokeStyle = BOSS_POWERS[b.orbs.kind].color; c.lineWidth = 4;
     rr(c, W / 2 - 115, y + 32, 230, 52, 26); c.fill(); c.stroke();
