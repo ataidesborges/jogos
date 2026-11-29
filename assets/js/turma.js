@@ -84,7 +84,7 @@ function draw(t){
   let state = 'idle', squash = null;
   if(mood === 'win'){ state = moodT < .9 ? 'win' : 'idle'; }
   if(mood === 'hurt'){ state = moodT < .9 ? 'hurt' : 'idle'; }
-  const hop = mood === 'win' && moodT < .9 ? Math.abs(Math.sin(moodT * 7)) * 6 : 0;
+  const hop = mood === 'win' && moodT < .9 ? Math.abs(Math.sin(moodT * 7)) * 2.5 : 0;
   const shake = mood === 'hurt' && moodT < .6 ? Math.sin(moodT * 40) * 2 : 0;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   if(!cv._w){ cv._w = 40; cv.width = 40 * dpr; cv.height = 40 * dpr; }

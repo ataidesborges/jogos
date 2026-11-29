@@ -1195,17 +1195,18 @@ function hslToRgb(h, s, l){
   return [f(hh + 1 / 3) * 255, f(hh) * 255, f(hh - 1 / 3) * 255];
 }
 // outra cor: muda só os tons do pelo/casco/lataria (olhos, boca, visor ficam)
-function spriteTinted(id, tint, t){
+function spriteTinted(id, tint, t, srcImg, srcKey){
   const sp = SPRITES[id];
-  if(!tint) return sp.img;
+  const base = srcImg || sp.img;
+  if(!tint) return base;
   if(tint.fx === 'rainbow'){ // arco-íris: 24 tons guardados, vai passando um por um
     const step = Math.floor(((t || 0) * 6) % 24);
-    return spriteTinted(id, {...tint, fx:'', h:step * 15, id:'rainbow' + step});
+    return spriteTinted(id, {...tint, fx:'', h:step * 15, id:'rainbow' + step}, t, srcImg, srcKey);
   }
-  const key = id + tint.id;
+  const key = id + (srcKey || '') + tint.id;
   if(spriteTintCache[key]) return spriteTintCache[key];
-  const k = document.createElement('canvas'); k.width = sp.img.width; k.height = sp.img.height;
-  const c = k.getContext('2d'); c.drawImage(sp.img, 0, 0);
+  const k = document.createElement('canvas'); k.width = base.naturalWidth || base.width; k.height = base.naturalHeight || base.height;
+  const c = k.getContext('2d'); c.drawImage(base, 0, 0);
   try{
     const d = c.getImageData(0, 0, k.width, k.height), p = d.data;
     for(let i = 0; i < p.length; i += 4){
@@ -1220,7 +1221,7 @@ function spriteTinted(id, tint, t){
       p[i] = r; p[i + 1] = g; p[i + 2] = b;
     }
     c.putImageData(d, 0, 0);
-  }catch(e){ return sp.img; }
+  }catch(e){ return base; }
   return (spriteTintCache[key] = k);
 }
 
@@ -1327,8 +1328,18 @@ function drawSprite(id, old){
     else if(P.eq && P.eq.back && !scarf && backArt(c, P.eq.back, sp, P, id)) {}
     else if(back && !scarf) spriteBack(c, P, back, sp);
     if(P.jet && id === 'robo') robotJet(c, P);
-    c.drawImage(spriteTinted(id, TINT, t), sp.cx - W / 2, -sp.H, W, sp.H);
-    if(TINT && TINT.fx){
+    // pose do momento (comemorando, triste, correndo, acenando); cores com efeito usam a figura parada
+    const pose = (!TINT || !TINT.fx) ? pickPose(id, P) : null;
+    let accDy = 0;
+    if(pose){
+      const pf = POSES[id][pose], im = poseImg(id, pose);
+      const [ex, ey] = sp.eyes;
+      const left = ex - pf.ex * pf.wU, top = -pf.hU;
+      c.drawImage(spriteTinted(id, TINT, t, im, pose), left, top, pf.wU, pf.hU);
+      accDy = (top + pf.ey * pf.hU) - ey;
+    }
+    else c.drawImage(spriteTinted(id, TINT, t), sp.cx - W / 2, -sp.H, W, sp.H);
+    if(!pose && TINT && TINT.fx){
       const fx = spriteFx(id, TINT, t);
       if(fx) c.drawImage(fx, sp.cx - W / 2, -sp.H, W, sp.H);
       if(TINT.fx === 'gold') sparkAround(c, sp, t, '#FDE047');
@@ -1336,7 +1347,12 @@ function drawSprite(id, old){
     }
     if(P.eq && (WEAR[P.eq.back] || scarf)) wearFront(c, P.eq.back, id);
     else if(false){ c.save(); c.translate(sp.scarf[0], sp.scarf[1]); c.scale(sp.scarf[2], sp.scarf[2]); c.lineJoin = 'round'; c.lineCap = 'round'; back.draw(c, P, 'front'); c.restore(); }
+    // óculos acompanham o olho; chapéus acompanham o topo da cabeça daquela pose
+    c.save(); if(accDy) c.translate(0, accDy);
     accEyes(c, P, ...sp.eyes);
+    c.restore();
+    const headDy = pose ? poseHeadDy(id, pose, accDy) : 0;
+    if(headDy) c.translate(0, headDy);
     accHead(c, P, ...sp.head);
     c.restore();
   };
@@ -1483,6 +1499,9 @@ function drawItemArt(c, id, slot, x, y, s, P, front){
   if(!im) return false;
   const ar = im.naturalHeight / im.naturalWidth;
   c.save(); c.translate(x, y); c.scale(s, s);
+  // chapéus de aba/copa encaixam mais fundo (cobrem o alto da cabeça)
+  const SINK = {capivara:3, tatu:2.6, robo:2.6};
+  if(slot === 'head' && DEEP_HATS.has(id) && SINK[P.cid]) a = {...a, dy:(a.dy || 0) + SINK[P.cid]};
   if(slot === 'head' && a.band){
     c.scale(1 / s, 1 / s); c.translate(-x, -y);
     const sh = im.naturalHeight * .52, dw = a.band.w, dh = dw * sh / im.naturalWidth;
@@ -1617,4 +1636,71 @@ function wearFront(c, id, cid){
     c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = .8;
     for(let x = L + 2.5; x < R - 1; x += 2.6){ const t = (x - L) / (R - L), yy = y - 3 + 4.5 * 4 * t * (1 - t) * .5; c.beginPath(); c.moveTo(x, yy + 1); c.lineTo(x + .8, yy + 4); c.stroke(); }
   }
+}
+
+
+// ============================================================
+// Poses (geradas a partir das figuras): acena, comemora, corre, triste.
+// wU/hU = tamanho em unidades; ex/ey = onde fica o olho (0 a 1) — o olho de
+// cada pose fica no mesmo lugar do olho da figura parada, assim os chapéus e
+// óculos continuam no lugar.
+// ============================================================
+const POSE_PX = {
+  capivara:{upp:58 / 805, f:{acena:[633, 813, 322, 191], comemora:[714, 836, 302, 183], corre:[621, 810, 331, 183], triste:[589, 762, 320, 257]}},
+  tatu:{upp:46 / 757, f:{acena:[629, 765, 328, 246], comemora:[658, 766, 303, 216], corre:[616, 748, 381, 219], triste:[596, 715, 359, 256]}},
+  robo:{upp:62 / 890, f:{acena:[627, 898, 279, 307], comemora:[657, 891, 325, 284], corre:[587, 899, 257, 301], triste:[532, 848, 211, 322]}},
+};
+const POSES = {};
+Object.entries(POSE_PX).forEach(([id, d]) => {
+  POSES[id] = {};
+  Object.entries(d.f).forEach(([p, [w, h, x, y]]) => { POSES[id][p] = {wU:w * d.upp, hU:(h - 4) * d.upp, ex:x / w, ey:y / (h - 4)}; });
+});
+const poseImgs = {};
+function poseImg(id, pose){
+  const k = id + '-' + pose;
+  if(!poseImgs[k]){ const im = new Image(); im.src = 'assets/images/poses/' + k + '.webp'; poseImgs[k] = im; }
+  const im = poseImgs[k];
+  return im.complete && im.naturalWidth ? im : null;
+}
+function pickPose(id, P){
+  if(!POSES[id]) return null;
+  const st = P.state, t = P.t || 0;
+  let pose = null;
+  if(st === 'win' || st === 'jump') pose = 'comemora';
+  else if(st === 'hurt') pose = 'triste';
+  else if(st === 'fall') pose = 'corre';
+  else if(st === 'run') pose = Math.floor(t * 7) % 2 ? 'corre' : null;
+  else if(st === 'idle' && t > 1 && (t % 8) > 6.6) pose = 'acena'; // de vez em quando dá tchauzinho
+  if(pose && !poseImg(id, pose)) return null; // ainda carregando
+  return pose;
+}
+// já começa a carregar as poses do personagem escolhido (os outros, quando aparecerem)
+try{ const mine = localStorage.getItem('fp-tabuada-personagem'); if(POSES[mine]) ['acena', 'comemora', 'corre', 'triste'].forEach(p => poseImg(mine, p)); }catch(e){}
+
+
+const DEEP_HATS = new Set(['bone', 'cauboi', 'mago', 'cartola', 'gorro', 'chef', 'pirata', 'viking', 'bruxa', 'boina', 'palha', 'sapinho', 'bombeiro']);
+// topo da cabeça (na coluna do meio da cabeça) de cada pose, comparado com a figura parada
+const headTopCache = {};
+function imgTopAt(img, fx){
+  const k = document.createElement('canvas'); k.width = img.naturalWidth; k.height = img.naturalHeight;
+  const c = k.getContext('2d'); c.drawImage(img, 0, 0);
+  const x = Math.max(0, Math.min(k.width - 1, Math.round(fx * k.width)));
+  const d = c.getImageData(x, 0, 1, k.height).data;
+  for(let y = 0; y < k.height; y++) if(d[y * 4 + 3] > 128) return y / k.height;
+  return null;
+}
+function poseHeadDy(id, pose, accDy){
+  const key = id + pose;
+  if(key in headTopCache) return headTopCache[key] ?? accDy;
+  const sp = SPRITES[id], pf = POSES[id][pose], im = poseImg(id, pose);
+  if(!im || !sp.img.naturalWidth) return accDy;
+  try{
+    // no robô mede ao lado da antena (senão a antena conta como topo da cabeça)
+    const W = sp.H * sp.ar, hx = sp.head[0] + (id === 'robo' ? 8 : 0);
+    const tb = imgTopAt(sp.img, (hx - (sp.cx - W / 2)) / W);
+    const left = sp.eyes[0] - pf.ex * pf.wU;
+    const tp = imgTopAt(im, (hx - left) / pf.wU);
+    headTopCache[key] = (tb == null || tp == null) ? null : (-pf.hU + tp * pf.hU) - (-sp.H + tb * sp.H);
+  }catch(e){ headTopCache[key] = null; }
+  return headTopCache[key] ?? accDy;
 }
