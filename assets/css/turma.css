@@ -112,3 +112,12 @@ i.turma-coin{
 .zerar-ok{background:linear-gradient(135deg, #F97316, #DC2626); color:#fff;}
 
 .turma-float.neg{color:#DC2626;}
+
+/* Tabuada Aventura aberta por cima de outro jogo (Contas com Figuras) */
+.aventura-box{position:fixed; inset:0; z-index:10040; background:#0B1020; display:grid; place-items:center;}
+.aventura-box iframe{position:absolute; inset:0; width:100%; height:100%; border:0; opacity:0; transition:opacity .3s ease; background:#fff;}
+.aventura-box.ready iframe{opacity:1;}
+.aventura-wait{display:flex; flex-direction:column; align-items:center; gap:10px; color:#fff; font-weight:800; font-size:17px;}
+.aventura-wait span{font-size:46px; animation:aventuraPulo .8s ease-in-out infinite;}
+@keyframes aventuraPulo{50%{transform:translateY(-10px);}}
+body.aventura-on{overflow:hidden;}

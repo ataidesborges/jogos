@@ -81,6 +81,40 @@ function showMasterPrize(){
   say('Você é Mestre da Tabuada! Ganhou um prêmio que ninguém consegue comprar!', 0.95);
 }
 
+// ---------- veio de outro jogo (ex.: Contas com Figuras) ----------
+// No fim da fase, "Voltar" leva de volta ao jogo de onde a criança veio.
+const RETURN_GAMES = {contas:{url:'contas.html', name:'Contas com Figuras'}};
+const RETURN_KEY = 'tt-volta';
+(function(){
+  const m = location.search.match(/[?&]volta=([a-z-]+)/);
+  try{
+    if(m && RETURN_GAMES[m[1]]) sessionStorage.setItem(RETURN_KEY, m[1]);
+    else if(!m) sessionStorage.removeItem(RETURN_KEY); // entrou direto na Tabuada Aventura
+  }catch(e){}
+})();
+function returnGame(){
+  try{ return RETURN_GAMES[sessionStorage.getItem(RETURN_KEY)] || null; }catch(e){ return null; }
+}
+const backLabel = () => { const g = returnGame(); return g ? `Voltar ao ${g.name} ▶` : 'Voltar às contas ▶'; };
+// botão "Voltar" do fim da fase, do fim dos corações e do mapa
+// aberta por cima de outro jogo (?embed=1): "Voltar" só fecha a janela
+const EMBED = /[?&]embed=1/.test(location.search);
+if(EMBED) document.documentElement.classList.add('ta-embed');
+function goBackFromRun(){
+  if(EMBED && window.parent !== window){
+    stopSpeech && stopSpeech();
+    window.parent.postMessage({tt:'aventura-fechar'}, location.origin);
+    return;
+  }
+  const g = returnGame();
+  if(g){
+    try{ sessionStorage.removeItem(RETURN_KEY); }catch(e){}
+    location.href = g.url;
+    return;
+  }
+  showQuiz();
+}
+
 // ganhou uma ficha (10 contas certas)
 function earnToken(){
   tokens++;
@@ -187,6 +221,7 @@ function renderMap(reason){
     ? '<span>Mestre da Tabuada! Seu kit está na loja.</span>'
     : `<span>Complete todas as fases e ganhe o kit de Mestre (${ALL_LEVEL_IDS.filter(id => mapProg.done[id]).length} de ${ALL_LEVEL_IDS.length})</span>`);
   $('taMapPages').textContent = `${pagesFound()} de 10`;
+  $('taMapBack').textContent = backLabel();
   $('taMapMsg').innerHTML = profOn()
     ? '🔑 <b>Modo Professor:</b> todas as fases liberadas. Nada do que jogar fica salvo.'
     : tokens
@@ -263,6 +298,6 @@ starsExtra.push({
 
 function setupMap(){
   $('taMapBtn').addEventListener('click', ()=>{ if(taRun.hidden) showMap(); });
-  $('taMapBack').addEventListener('click', ()=>{ hideMap(); if(charId) showQuiz(); else showPicker(); });
+  $('taMapBack').addEventListener('click', ()=>{ if(returnGame()){ goBackFromRun(); return; } hideMap(); if(charId) showQuiz(); else showPicker(); });
   renderTokens();
 }

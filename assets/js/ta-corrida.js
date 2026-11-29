@@ -1039,7 +1039,7 @@ function showGameOver(){
       ${can ? '' : `<small class="ta-ov-poor">Faltam ${REVIVE_PRICE - wallet} moedas. Acerte as contas para ganhar outra corrida!</small>`}
       <div class="ta-ov-btns">
         ${can ? `<button type="button" class="ta-go ta-go-map" id="taRevive">❤️ Continuar${prof ? '' : ` (${REVIVE_PRICE} moedas)`}</button>` : ''}
-        <button type="button" class="m-new-btn ta-go" id="taBack">Voltar às contas ▶</button>
+        <button type="button" class="m-new-btn ta-go" id="taBack">${backLabel()}</button>
       </div>
     </div>`);
   say(prof ? 'Acabaram os corações!' : can ? `Acabaram os corações! Quer continuar por ${REVIVE_PRICE} moedas?`
@@ -1049,7 +1049,7 @@ function showGameOver(){
     e.stopPropagation();
     // as moedas pegas nesta corrida não se perdem: vão para a carteira
     if(r.coins) walletAdd(r.coins);
-    hideOverlay(); leaveRaceFs(); showQuiz();
+    hideOverlay(); leaveRaceFs(); goBackFromRun();
   });
 }
 function revive(){
@@ -1158,12 +1158,12 @@ function finishRun(){
         ${r.def && (r.boss || r.level.pages.length) ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
         <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas · +${pts} pontos</small>
         ${(typeof isProf === 'function' && isProf()) ? '' : `<div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>`}
-        <div class="ta-ov-btns"><button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button><button type="button" class="m-new-btn ta-go" id="taBack">Voltar às contas ▶</button></div>
+        <div class="ta-ov-btns"><button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button><button type="button" class="m-new-btn ta-go" id="taBack">${backLabel()}</button></div>
       </div>`);
     confetti(taOverlay.firstElementChild);
     $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); showMap(); });
     say(r.boss ? 'Você recuperou a última página do livro!' : `Fase completa! Você pegou ${r.coins} moedas e ${r.starsGot} ${r.starsGot === 1 ? 'estrela' : 'estrelas'}!`, 0.95);
-    $('taBack').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); showQuiz(); });
+    $('taBack').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); goBackFromRun(); });
     // história depois da fase (só na primeira vez)
     if(r.levelId && firstTime && STORY['depois-' + r.levelId]) setTimeout(()=> run === r && showStory('depois-' + r.levelId), 2600);
   }, 1600);

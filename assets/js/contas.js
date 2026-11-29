@@ -52,9 +52,41 @@ async function offerAventura(){
   const go = await askBox({icon:'🎟️', title:'Você ganhou uma ficha!',
     text:'Você acertou 10 contas! Quer jogar uma fase da Tabuada Aventura agora? Se preferir, a ficha fica guardada.',
     ok:'Jogar a aventura ▶', cancel:'Continuar contando'});
-  if(go){ location.href = 'tabuada-aventura.html?mapa=1'; return; }
+  if(go){ openAventura(next); return; }
   next();
 }
+
+// A Tabuada Aventura abre POR CIMA deste jogo (o mesmo jogo, numa janela que
+// cobre a tela). Quando a fase acaba e a criança toca em "Voltar", a janela
+// fecha e ela continua aqui de onde parou. Só carrega na hora de usar a ficha.
+let aventuraBox = null, aventuraDone = null;
+function openAventura(onClose){
+  if(aventuraBox) return;
+  clearTimeout(nextTimer);
+  aventuraDone = onClose || null;
+  aventuraBox = document.createElement('div');
+  aventuraBox.className = 'aventura-box';
+  aventuraBox.innerHTML = `<div class="aventura-wait"><span>🗺️</span>Abrindo a aventura...</div>
+    <iframe title="Tabuada Aventura" src="tabuada-aventura.html?mapa=1&volta=contas&embed=1" allow="autoplay"></iframe>`;
+  const frame = aventuraBox.querySelector('iframe');
+  frame.addEventListener('load', ()=>{ aventuraBox && aventuraBox.classList.add('ready'); try{ frame.contentWindow.focus(); }catch(e){} });
+  overlayRoot().appendChild(aventuraBox);
+  document.body.classList.add('aventura-on');
+  if('speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
+}
+function closeAventura(){
+  if(!aventuraBox) return;
+  aventuraBox.remove(); aventuraBox = null;
+  document.body.classList.remove('aventura-on');
+  renderFicha();
+  if(window.Turma && Turma.refresh) Turma.refresh();
+  const done = aventuraDone; aventuraDone = null;
+  if(done) done();
+}
+window.addEventListener('message', e=>{
+  if(e.origin === location.origin && e.data && e.data.tt === 'aventura-fechar') closeAventura();
+});
+document.getElementById('csAventura').addEventListener('click', e=>{ e.preventDefault(); openAventura(null); });
 
 let mode = 'somar';
 let round = 0, score = 0, tries = 0, locked = false;

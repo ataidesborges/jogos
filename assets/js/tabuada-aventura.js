@@ -374,6 +374,9 @@ document.querySelectorAll('.level-btn').forEach(btn=>{
 $('taCharBtn').addEventListener('click', ()=>{ if(taRun.hidden) showPicker(); });
 $('qListen').addEventListener('click', ()=> readAloud(true)); // pediu para ouvir: fala mesmo sem voz
 
+// aberta por cima de outro jogo: não tem a parte das contas, só o mapa e as fases
+if(EMBED) showQuiz = function(){ showMap(); };
+
 // ---------- Init ----------
 initCommon('tabuada-aventura');
 setupRunControls();
@@ -390,7 +393,10 @@ if(charId){
   showPicker();
 }
 // veio de outro jogo com uma ficha (ex.: Contas com Figuras): abre o mapa
+// (de onde veio fica guardado em ta-historia.js, para o "Voltar" do fim da fase)
 if(charId && /[?&]mapa=1/.test(location.search)){
   showMap();
-  history.replaceState(null, '', location.pathname);
+  // tira o mapa=1 do endereço, mas guarda o volta= (se a página recarregar, ainda sabe para onde voltar)
+  const volta = location.search.match(/[?&]volta=[a-z-]+/);
+  history.replaceState(null, '', location.pathname + (volta ? '?' + volta[0].slice(1) : ''));
 }
