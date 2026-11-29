@@ -64,15 +64,24 @@
         <button type="button" class="f-exit" id="fExitFs" aria-label="Sair da tela cheia">✕</button>
       </div>
       <canvas id="fCanvas" width="640" height="400"></canvas>
-      <div class="flappy-overlay show" id="fStartOverlay">
-        <div class="flappy-overlay-msg">Toque ou aperte espaço para o passarinho voar!</div>
+      <div class="flappy-overlay f-start show" id="fStartOverlay">
+        <div class="f-card">
+          <img class="f-card-bird" src="assets/images/passaro/meio.webp" alt="">
+          <div class="f-card-title">Letra Voadora</div>
+          <div class="f-card-sub">Fácil</div>
+          <ul class="f-how">
+            <li><span>👆</span>Toque para voar</li>
+            <li><span>🎈</span>Pegue as letras da palavra</li>
+            <li><span>⭐</span>5 palavras valem a estrela</li>
+          </ul>
+          <div class="f-play">▶ Toque para começar</div>
+        </div>
       </div>
-      <div class="flappy-overlay" id="fWordCompleteOverlay">
-        <div class="flappy-overlay-msg">🎉 Palavra completa!</div>
+      <div class="flappy-overlay f-word" id="fWordCompleteOverlay">
+        <div class="f-card"></div>
       </div>
       <div class="flappy-overlay" id="fGameOverOverlay">
-        <div class="flappy-overlay-content">
-          <div class="flappy-overlay-msg">Fim de jogo!</div>
+        <div class="f-card">
           <button id="fGameOverRestartBtn" class="flappy-restart-btn">Jogar novamente</button>
         </div>
       </div>

@@ -343,15 +343,16 @@ function setupStarsReset(){
   b.id = 'starsReset';
   b.className = 'stars-reset';
   b.textContent = '☆ Zerar estrelas e pontos deste jogo';
-  b.addEventListener('click', resetGame);
+  b.addEventListener('click', resetThisGame);
   levels.after(b);
 }
-async function resetGame(){
+async function resetThisGame(){
   const got = (starsAll()[PAGE_ID] || {}).got || {};
   const stars = Object.keys(got).length + starsExtra.reduce((n, x) => n + x.count(), 0);
   const pts = gamePoints();
-  // o Relâmpago também guarda recordes
-  const records = PAGE_ID === 'relampago' ? Object.keys(localStorage).filter(k => k.startsWith('fp-relampago-')) : [];
+  // o Relâmpago e o Letra Voadora também guardam recordes
+  const recordPrefix = {'relampago':'fp-relampago-', 'flappy-letras':'fp-flappy-recorde-'}[PAGE_ID];
+  const records = recordPrefix ? Object.keys(localStorage).filter(k => k.startsWith(recordPrefix)) : [];
   if(!stars && !pts && !records.length){
     await askBox({icon:'⭐', title:'Nada para zerar', text:'Este jogo ainda não tem estrelas nem pontos.', ok:'Entendi'});
     return;
@@ -973,7 +974,7 @@ async function resetPoints(){
     ok:'Sim, zerar', cancel:'Cancelar', danger:true});
   if(!yes) return;
   try{
-    Object.keys(localStorage).filter(k => k === POINTS_KEY || k.startsWith('fp-pontos-') || k.startsWith('fp-relampago-'))
+    Object.keys(localStorage).filter(k => k === POINTS_KEY || k.startsWith('fp-pontos-') || k.startsWith('fp-relampago-') || k.startsWith('fp-flappy-recorde-'))
       .forEach(k => localStorage.removeItem(k));
   }catch(e){}
   totalPoints = 0;
