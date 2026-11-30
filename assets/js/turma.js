@@ -62,6 +62,21 @@ if(typeof ping === 'function'){
   };
 }
 
+// ---------- tocar nas moedas: vai para a loja (em tela cheia) ----------
+// Guarda de qual jogo saiu: o "Voltar ao jogo" da loja volta para ele.
+function goShop(e){
+  if(e) e.preventDefault();
+  const h1 = document.querySelector('.page-head h1');
+  try{ sessionStorage.setItem('tt-loja-de', JSON.stringify({url:location.pathname.split('/').pop() + location.search, name:h1 ? h1.textContent.trim() : ''})); }catch(err){}
+  location.href = 'loja.html?fs=1';
+}
+T.goShop = goShop;
+// as moedinhas soltas na barra de alguns jogos também levam à loja
+document.addEventListener('click', e=>{
+  const c = e.target.closest('.progress-row .turma-coins, a.turma-go-shop');
+  if(c && !c.closest('.turma-pill')) goShop(e);
+});
+
 // ---------- o personagem na barra do jogo ----------
 let pill = null, cv = null, mood = 'idle', moodT = 0, anim = 0, t0 = 0;
 function buildPill(){
@@ -71,9 +86,9 @@ function buildPill(){
   pill = document.createElement('button');
   pill.type = 'button';
   pill.className = 'turma-pill';
-  pill.title = 'Seu personagem (toque para trocar)';
+  pill.title = 'Suas moedas: toque para ir à loja';
   pill.innerHTML = '<canvas width="40" height="40" aria-hidden="true"></canvas><span class="turma-coins"><i class="turma-coin" aria-hidden="true"></i><b data-turma-coins>0</b></span>';
-  pill.addEventListener('click', openPicker);
+  pill.addEventListener('click', goShop); // a loja também troca o personagem
   row.insertBefore(pill, row.firstChild);
   cv = pill.querySelector('canvas');
   draw(0);

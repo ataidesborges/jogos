@@ -72,3 +72,18 @@ function showPicker(){ goBack(); }
 
 setupShop();
 showShop();
+
+// veio de um jogo tocando nas moedas (?fs=1): a loja ocupa a tela toda.
+// A tela cheia do aparelho só pode começar depois de um toque: no primeiro toque ela entra.
+(function lojaFs(){
+  if(!/[?&]fs=1(&|$)/.test(location.search)) return;
+  history.replaceState(null, '', location.pathname);
+  document.body.classList.add('loja-fs');
+  const up = ()=>{
+    document.removeEventListener('pointerdown', up, true);
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if(document.fullscreenElement || document.webkitFullscreenElement || !req) return;
+    try{ const r = req.call(el); if(r && r.catch) r.catch(()=>{}); }catch(err){}
+  };
+  document.addEventListener('pointerdown', up, true);
+})();

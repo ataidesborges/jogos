@@ -125,3 +125,10 @@ body.aventura-on{overflow:hidden;}
 .shop-back-big.shop-back-big{align-self:center; min-height:clamp(64px, 9vw, 84px); padding:10px 34px !important; font-size:clamp(20px, 3vw, 28px) !important; max-width:100%; white-space:normal; text-align:center; line-height:1.15;}
 #taShopTopBack{margin:0 auto 14px; display:flex;}
 #taShopClose[hidden]{display:none !important;}
+
+/* moedinhas da barra: tocar leva à loja */
+.progress-row .turma-coins{cursor:pointer;}
+/* loja aberta pelas moedas: ocupa a tela toda (a casinha continua no canto) */
+body.loja-fs{overflow:hidden;}
+body.loja-fs #gameWindow{position:fixed; inset:0; z-index:3000; margin:0; border-radius:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:62px 12px 20px; box-shadow:none;}
+body.loja-fs .home-fab{z-index:3100;}
