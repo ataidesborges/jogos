@@ -1158,10 +1158,10 @@ function finishRun(){
         ${r.def && (r.boss || r.level.pages.length) ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
         <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas · +${pts} pontos</small>
         ${(typeof isProf === 'function' && isProf()) ? '' : `<div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>`}
-        <div class="ta-ov-btns"><button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button><button type="button" class="m-new-btn ta-go" id="taBack">${backLabel()}</button></div>
+        <div class="ta-ov-btns">${typeof EMBED !== 'undefined' && EMBED ? '' : '<button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button>'}<button type="button" class="m-new-btn ta-go" id="taBack">${backLabel()}</button></div>
       </div>`);
     confetti(taOverlay.firstElementChild);
-    $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); clearInterval(autoBackTimer); hideOverlay(); leaveRaceFs(); showMap(); });
+    if($('taToMap')) $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); clearInterval(autoBackTimer); hideOverlay(); leaveRaceFs(); showMap(); });
     say(r.boss ? 'Você recuperou a última página do livro!' : `Fase completa! Você pegou ${r.coins} moedas e ${r.starsGot} ${r.starsGot === 1 ? 'estrela' : 'estrelas'}!`, 0.95);
     $('taBack').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); goBackFromRun(); });
     // história depois da fase (só na primeira vez)

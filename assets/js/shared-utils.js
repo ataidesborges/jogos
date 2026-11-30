@@ -714,6 +714,9 @@ function setupFullscreen(){
       return;
     }
     if(pseudo){ setPseudo(false); return; }
+    // jogo aberto por cima de outro (aventura dentro do Contas): a janela de
+    // fora já está em tela cheia; aqui dentro só ocupa a janela, sem pedir de novo
+    if(window.parent !== window){ setPseudo(true); return; }
     const req = gameWindow.requestFullscreen || gameWindow.webkitRequestFullscreen;
     if(!req){ setPseudo(true); return; }
     try{

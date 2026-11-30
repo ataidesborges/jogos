@@ -68,7 +68,12 @@ function openAventura(onClose){
     <iframe title="Tabuada Aventura" src="tabuada-aventura.html?mapa=1&volta=contas&embed=1" allow="autoplay"></iframe>`;
   const frame = aventuraBox.querySelector('iframe');
   frame.addEventListener('load', ()=>{ aventuraBox && aventuraBox.classList.add('ready'); try{ frame.contentWindow.focus(); }catch(e){} });
-  overlayRoot().appendChild(aventuraBox);
+  // o jogo vai para a tela cheia e a aventura abre DENTRO dela (assim ela não
+  // some atrás da página nem fica com os detalhes aparecendo em volta)
+  const gw = document.getElementById('gameWindow');
+  if(gw && !gw.classList.contains('is-fs')){ const fb = document.getElementById('fsBtn'); if(fb) fb.click(); }
+  const layer = gw && gw.querySelector('.fs-layer');
+  (layer || overlayRoot()).appendChild(aventuraBox);
   document.body.classList.add('aventura-on');
   if('speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
 }
@@ -141,6 +146,9 @@ function tableProblem(){
 function renderTables(){
   const box = document.getElementById('csTables');
   box.innerHTML = '<span class="cs-tables-label">Tabuada do:</span>';
+  // no alto (também na tela cheia): qual tabuada está jogando
+  const pill = document.getElementById('csTabPill');
+  if(pill) pill.textContent = table ? `Tabuada do ${table}` : 'Livre';
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(n=>{
     const b = document.createElement('button');
     b.type = 'button';

@@ -151,7 +151,18 @@
   .cs-tables-label{width:100%; text-align:center; margin:0 0 2px;}
   .cs-table{min-width:34px; height:34px; font-size:15px; padding:0 7px;}
 }
-.game-window.is-fs .cs-tables{display:none;}
+/* na tela cheia a escolha da tabuada continua, logo abaixo da barra do jogo */
+.game-window.is-fs > .progress-row{order:-2;}
+.game-window.is-fs.fs-game > .cs-tables{
+  order:-1; display:flex !important; width:auto !important; margin:0 auto 10px !important; padding:0 !important;
+  background:none !important; box-shadow:none !important; border-radius:0 !important;
+}
+.game-window.is-fs .cs-tables-label{color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.35); width:auto; margin:0 4px 0 0;}
+.game-window.is-fs .cs-table{box-shadow:0 4px 10px -4px rgba(20,16,60,.35);}
+@media (max-height:560px){
+  .game-window.is-fs .cs-table{min-width:30px; height:30px; font-size:14px; padding:0 6px;}
+  .game-window.is-fs.fs-game > .cs-tables{gap:3px; margin-bottom:6px;}
+}
 
 /* na tabuada as figuras ficam em fileiras de 5 e encolhem para caber */
 .cs-visual.tab .cs-fig{width:var(--fig, 40px) !important;}
@@ -165,3 +176,6 @@
 .cs-table.done{background:linear-gradient(135deg, #FEF9C3, #FDE68A); border-color:#FACC15; color:#92400E;}
 .cs-table.done.active{background:var(--grad); color:#fff;}
 .cs-table-star{position:absolute; top:-9px; right:-6px; font-size:16px; line-height:1; color:#FACC15; -webkit-text-stroke:1.2px #B45309; pointer-events:none;}
+
+/* qual tabuada está jogando */
+.cs-tab-pill{background:var(--grad) !important; color:#fff !important; font-weight:800;}
