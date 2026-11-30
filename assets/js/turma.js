@@ -141,7 +141,18 @@ function floatCoins(n){
   document.body.appendChild(f);
   setTimeout(() => f.remove(), 1300);
 }
-function refresh(){ draw(0); renderCoins(); }
+function paintIcons(){
+  const id = T.charId() || 'capivara';
+  document.querySelectorAll('canvas[data-turma-icon]').forEach(cvs => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = 30;
+    cvs.width = w * dpr; cvs.height = w * dpr;
+    const c = cvs.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, w);
+    const s = {capivara:.47, tatu:.54, robo:.45}[id], dx = {capivara:-8, tatu:-1, robo:0}[id];
+    drawChar(c, id, 15 + dx * s, 28, {t:0, state:'idle', eq:equipOf(id)}, s);
+  });
+}
+function refresh(){ draw(0); renderCoins(); paintIcons(); }
 
 // ---------- link da loja no topo ----------
 function buildShopLink(){
@@ -190,7 +201,7 @@ function openPicker(opts){
     list.appendChild(b);
     canv.push([b.querySelector('canvas'), ch.id]);
   });
-  document.body.appendChild(m);
+  (document.querySelector('#gameWindow.is-fs .fs-layer') || document.body).appendChild(m);
   renderCoins();
   const closeBtn = m.querySelector('.turma-close');
   if(closeBtn) closeBtn.addEventListener('click', close);
@@ -220,6 +231,7 @@ function init(){
   buildShopLink();
   buildPill();
   renderCoins();
+  paintIcons();
   // primeira vez no site: escolhe o personagem (os jogos com tela própria chamam Turma.pick)
   if(!T.charId() && document.body.dataset.turmaPick !== 'own' && !NO_COINS) setTimeout(() => { if(!T.charId()) openPicker(); }, 600);
 }

@@ -32,6 +32,8 @@ const writeNum = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 
 function renderFicha(){
   const n = readNum(FICHAS_KEY);
+  const tk = document.getElementById('csTokens');
+  if(tk) tk.textContent = n;
   // na tabuada a ficha vem junto com a estrela, ao completar os 10 acertos
   document.getElementById('csFicha').textContent = `🎟️ ${table ? hitsRound : readNum(HITS_KEY)}/${FICHA_GOAL}`;
 }
@@ -89,12 +91,22 @@ function closeAventura(){
 window.addEventListener('message', e=>{
   if(e.origin === location.origin && e.data && e.data.tt === 'aventura-fechar') closeAventura();
 });
-// (sem botão de "Jogar aventura": a aventura só abre quando a criança ganha a ficha)
+// botões iguais aos da Tabuada Aventura: o Mapa abre a aventura por cima
+// (na volta continua a conta de onde parou) e a Loja leva à loja das moedas
+document.getElementById('csMapBtn').addEventListener('click', ()=>{
+  openAventura(()=>{ if(locked && !qStage.hidden) next(); });
+});
+document.getElementById('csCharBtn').addEventListener('click', ()=>{
+  if(window.Turma && Turma.pick) Turma.pick({title:'Quem vai jogar?'});
+});
+document.getElementById('csShopBtn').addEventListener('click', e=>{
+  if(window.Turma && Turma.goShop) Turma.goShop(e); else location.href = 'loja.html?fs=1';
+});
 
 let mode = 'somar';
 // tabuada escolhida: 0 = "Livre" (contas pequenas, para os menores); 1 a 10 = tabuada do N
 const TABLE_KEY = 'fp-contas-tabuada';
-let table = Math.max(0, Math.min(10, readNum(TABLE_KEY)));
+let table = Math.max(1, Math.min(10, readNum(TABLE_KEY))); // sem o Livre: sempre uma tabuada de 1 a 10
 // estrelas de cada tabuada, por operação: {somar:{3:true}, multiplicar:{2:true}, ...}
 const TSTARS_KEY = 'fp-contas-tabuadas';
 const tableStars = (()=>{ try{ return JSON.parse(localStorage.getItem(TSTARS_KEY)) || {}; }catch(e){ return {}; } })();
@@ -149,14 +161,14 @@ function tableProblem(){
   return {a, b, answer, n, item: randomCountable(current && current.item)};
 }
 
-// escolher a tabuada: Livre, 1, 2, ... 10
+// escolher a tabuada: 1, 2, ... 10
 function renderTables(){
   const box = document.getElementById('csTables');
   box.innerHTML = '<span class="cs-tables-label">Tabuada do:</span>';
   // no alto (também na tela cheia): qual tabuada está jogando
   const pill = document.getElementById('csTabPill');
   if(pill) pill.textContent = table ? `Tabuada do ${table}` : 'Livre';
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(n=>{
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(n=>{
     const b = document.createElement('button');
     b.type = 'button';
     // no Livre a estrela é a da operação (Somar, Subtrair, Multiplicar): 7 ou mais de 10

@@ -15,12 +15,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=202611301632">
-<link rel="stylesheet" href="assets/css/quiz.css?v=202611301632">
-<link rel="stylesheet" href="assets/css/math.css?v=202611301632">
-<link rel="stylesheet" href="assets/css/turma.css?v=202611301632">
+<link rel="stylesheet" href="assets/css/style.css?v=202611301726">
+<link rel="stylesheet" href="assets/css/quiz.css?v=202611301726">
+<link rel="stylesheet" href="assets/css/math.css?v=202611301726">
+<link rel="stylesheet" href="assets/css/turma.css?v=202611301726">
 </head>
-<body style="--accent:#EA580C; --accent-50:#FFEDD5; --grad:linear-gradient(135deg, #EA580C 0%, #FACC15 100%); --glow:rgba(234,88,12,.42);">
+<body data-turma="off" style="--accent:#EA580C; --accent-50:#FFEDD5; --grad:linear-gradient(135deg, #EA580C 0%, #FACC15 100%); --glow:rgba(234,88,12,.42);">
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="index.html" aria-label="Tio Tatá - Jogos"><img src="assets/images/tio-tata-rosto.webp" alt="" width="40" height="40">Tio Tatá<span class="brand-sub">Jogos</span></a>
@@ -55,7 +55,11 @@
     <span class="progress-pill" id="qProgress">Rodada 1</span>
     <span class="progress-pill score-pill" id="qScore">0 pontos</span>
     <span class="progress-pill" id="csFicha" title="Acertos para ganhar uma ficha da Tabuada Aventura">🎟️ 0/10</span>
+    <button id="csMapBtn" class="m-new-btn cs-map-btn" type="button" title="Mapa da aventura"><span aria-hidden="true">🗺️</span><span class="cs-btn-txt">Mapa</span><span class="cs-coin-pill"><span aria-hidden="true">🎟️</span><b id="csTokens">0</b></span></button>
+    <button id="csShopBtn" class="m-new-btn cs-shop-btn" type="button" title="Loja: compre coisinhas com as moedas"><span aria-hidden="true">🛒</span><span class="cs-btn-txt">Loja</span><span class="cs-coin-pill"><i class="turma-coin" aria-hidden="true"></i><b data-turma-coins>0</b></span></button>
+    <button id="csCharBtn" class="m-new-btn cs-char-btn" type="button" title="Trocar personagem"><canvas width="30" height="30" data-turma-icon aria-hidden="true"></canvas><span class="cs-btn-txt">Personagem</span></button>
     <button id="qNewBtn" class="m-new-btn">Novo jogo</button>
+    <button id="voiceBtn" class="voice-btn" type="button"></button>
     <button id="soundBtn" title="Ligar/desligar o som"></button>
   </div>
 
@@ -93,11 +97,11 @@
     <a href="index.html">Ver todos os jogos</a>
   </div>
 </footer>
-<script src="assets/js/word-bank.js?v=202611301632"></script>
-<script src="assets/js/shared-utils.js?v=202611301632"></script>
-<script src="assets/js/ta-personagens.js?v=202611301632"></script>
-<script src="assets/js/turma.js?v=202611301632"></script>
-<script src="assets/js/math-utils.js?v=202611301632"></script>
-<script src="assets/js/contas.js?v=202611301632"></script>
+<script src="assets/js/word-bank.js?v=202611301726"></script>
+<script src="assets/js/shared-utils.js?v=202611301726"></script>
+<script src="assets/js/ta-personagens.js?v=202611301726"></script>
+<script src="assets/js/turma.js?v=202611301726"></script>
+<script src="assets/js/math-utils.js?v=202611301726"></script>
+<script src="assets/js/contas.js?v=202611301726"></script>
 </body>
 </html>

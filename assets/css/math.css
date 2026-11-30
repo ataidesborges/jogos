@@ -218,3 +218,39 @@
   .cs-win.is-fs .cs-table{min-width:34px; height:32px; font-size:15px;}
   .cs-win.is-fs .cs-table-star{font-size:25px !important; top:-15px !important;}
 }
+
+/* ---------- botões iguais aos da Tabuada Aventura ---------- */
+.cs-map-btn, .cs-shop-btn{display:inline-flex; align-items:center; gap:7px !important;}
+.cs-map-btn{background:linear-gradient(135deg, #16A34A, #0EA5E9) !important;}
+.cs-shop-btn{background:linear-gradient(135deg, #F59E0B, #EA580C) !important;}
+.cs-coin-pill{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:3px 9px; border-radius:999px; background:rgba(255,255,255,.92); color:#92400E;
+  font-family:var(--font-display); font-weight:600; font-size:15px; line-height:1;
+}
+.cs-coin-pill .turma-coin{width:1em; height:1em;}
+@media (max-width:640px){ .cs-btn-txt{display:none;} }
+.cs-win.is-fs .cs-btn-txt, .cs-win.is-fs #voiceBtn span{display:none !important;}
+.cs-win.is-fs .cs-map-btn, .cs-win.is-fs .cs-shop-btn, .cs-win.is-fs #voiceBtn{height:34px; min-height:0; padding:0 10px !important; font-size:13px;}
+
+/* botão de trocar o personagem (igual ao da Tabuada Aventura) */
+.cs-char-btn{display:inline-flex; align-items:center; gap:6px; padding-left:8px !important;}
+.cs-char-btn canvas{width:30px; height:30px; background:#fff; border-radius:50%;}
+/* tela cheia do tablet: botões pequenos, só com o desenho */
+.cs-win.is-fs .cs-char-btn{height:34px; min-height:0; padding:0 4px !important;}
+.cs-win.is-fs .cs-char-btn canvas{width:26px; height:26px;}
+.cs-win.is-fs .cs-coin-pill{font-size:13px; padding:2px 7px;}
+.cs-win.is-fs .cs-map-btn, .cs-win.is-fs .cs-shop-btn{gap:4px !important; padding:0 6px !important;}
+/* tela cheia: os acertos já aparecem na ficha (🎟️ 3/10), então a placa "Acertos" sai;
+   e, se ainda não couber, a barra não corta o começo */
+.cs-win.is-fs #qProgress{display:none !important;}
+.cs-win.is-fs.fs-game > .progress-row{justify-content:safe center;}
+/* tablet em pé (estreito): tudo um pouco menor para caber numa linha */
+@media (max-width:700px){
+  .cs-win.is-fs .fs-title{display:none !important;}
+  .cs-win.is-fs.fs-game > .progress-row{gap:4px; padding:6px 6px !important;}
+  .cs-win.is-fs .progress-pill{padding:5px 8px !important; font-size:12px !important;}
+  .cs-win.is-fs #qNewBtn{padding:0 9px; font-size:12px;}
+  .cs-win.is-fs #voiceBtn, .cs-win.is-fs #soundBtn, .cs-win.is-fs #fsBtn{padding:0 6px !important; min-width:30px;}
+  .cs-win.is-fs .cs-coin-pill{font-size:12px; padding:2px 6px;}
+}
