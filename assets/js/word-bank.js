@@ -130,7 +130,7 @@ const LOCKED_ART = IMG_DIR + 'cat-nature.webp'; // figurinha ainda não coletada
 const INDIVIDUAL_ART = {
   // figuras novas desenhadas em SVG (e o Tio Tatá para TIO)
   "TIO": 'tio-tata-rosto.webp',
-  "TATU": 'tatu.svg',
+  "TATU": 'tatu-turma.webp', // o tatu da turma (o desenho antigo era tatu.svg)
   "LOBO": 'lobo.svg',
   "BOLO": 'bolo.svg',
   "SUCO": 'suco.svg',
