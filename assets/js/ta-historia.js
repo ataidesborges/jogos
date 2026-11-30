@@ -122,7 +122,7 @@ function earnToken(){
   // acertou as 10: já abre a próxima fase (com o botão Jogar grande), sem passar pelo mapa.
   // Na primeira vez mostra o mapa com a história; sem fase nova, mostra o mapa.
   const nx = nextLevel();
-  if(nx && mapProg.intro){ say('Você ganhou uma ficha!', 0.95); playLevel(nx); }
+  if(nx && mapProg.intro) playLevel(nx, true); // direto na fase, sem a historinha antes
   else showMap('ganhou');
 }
 
@@ -280,7 +280,7 @@ function renderMap(reason){
   box.appendChild(free);
 }
 
-function playLevel(id){
+function playLevel(id, noStory){
   if(!profOn() && tokens <= 0){
     missToast('Acerte 10 contas para ganhar uma ficha 🎟️');
     say('Acerte 10 contas para ganhar uma ficha!', 0.95);
@@ -289,7 +289,7 @@ function playLevel(id){
   if(!profOn()){ tokens--; saveTokens(); }
   hideMap();
   const go = ()=> openRun(id);
-  if(id && !mapProg.done[id] && STORY['antes-' + id]) showStory('antes-' + id, go);
+  if(id && !noStory && !mapProg.done[id] && STORY['antes-' + id]) showStory('antes-' + id, go);
   else go();
 }
 

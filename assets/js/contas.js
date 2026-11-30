@@ -262,7 +262,9 @@ function choose(btn, v){
     confetti(csExpr);
     collectSticker(current.item.word, earned);
     say(`${current.a} ${SPOKEN[mode]} ${current.b}, igual a ${v}!`, 0.85);
-    if(table){ renderFicha(); nextTimer = setTimeout(next, 2300); }
+    // 10º acerto da tabuada: sem narração, já segue para o jogo
+    if(table && hitsRound >= ROUNDS){ stopSpeech(); renderFicha(); nextTimer = setTimeout(next, 600); }
+    else if(table){ renderFicha(); nextTimer = setTimeout(next, 2300); }
     else nextTimer = setTimeout(countHit() ? offerAventura : next, 2300);
   } else {
     // uma tentativa só: errou, mostra a certa e segue
@@ -309,7 +311,7 @@ function finish(){
     qProgress.textContent = `Tabuada do ${t} completa! ⭐`;
     confetti(csExpr);
     ping(true);
-    nextTimer = setTimeout(()=> openAventura(start), 1300); // na volta já começa a próxima tabuada
+    nextTimer = setTimeout(()=> openAventura(start), 400); // na volta já começa a próxima tabuada
     return;
   }
   qStage.hidden = true;

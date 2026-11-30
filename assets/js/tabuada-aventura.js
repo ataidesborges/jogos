@@ -305,7 +305,8 @@ function choose(btn, v){
       say(`${current.a} ${SPOKEN[mode]} ${current.b}, igual a ${v}!`, 0.9);
     }
     const wait = justDone ? 3400 : 0;
-    if(hits >= GOAL && !fichaUsed()) afterSpeech(()=>{ useFicha(); hits = 0; updateTrack(); renderTables(); earnToken(); }, 1900 + wait);
+    // acertou a 10ª: abre o jogo logo, sem esperar a narração (as crianças não esperam)
+    if(hits >= GOAL && !fichaUsed()){ stopSpeech(); setTimeout(()=>{ useFicha(); hits = 0; updateTrack(); renderTables(); earnToken(); }, 700); }
     else if(hits >= GOAL) afterSpeech(()=>{
       // essa tabuada já deu ficha: precisa trocar de número para ganhar outra
       hits = 0; updateTrack();
