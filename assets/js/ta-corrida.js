@@ -1170,12 +1170,13 @@ function finishRun(){
   }, 1600);
 }
 
-// aberta por cima de outro jogo: depois da fase volta sozinha para lá
-// (espera a história e o prêmio acabarem; tocar em "Mapa" cancela)
+// depois da fase volta sozinha para as contas (ou para o jogo de onde veio,
+// quando a aventura abriu por cima dele). Espera a história e o prêmio
+// acabarem; tocar em "Mapa" cancela. No Modo Professor não volta sozinha.
 let autoBackTimer = 0;
 function autoBack(r){
   clearInterval(autoBackTimer);
-  if(typeof EMBED === 'undefined' || !EMBED) return;
+  if(typeof isProf === 'function' && isProf()) return;
   let left = 7;
   const tick = ()=>{
     const btn = $('taBack');
