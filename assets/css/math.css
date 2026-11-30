@@ -133,3 +133,35 @@
 @media (max-height:500px){
   .game-window.is-fs .ct-item{width:min(64px, 16vh);}
 }
+
+/* ---------- Contas com Figuras: escolher a tabuada (Livre, 1 a 10) ---------- */
+.cs-tables{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; margin:-4px 0 14px;}
+.cs-tables-label{font-weight:800; font-size:13.5px; color:var(--ink-soft); margin-right:4px;}
+.cs-table{
+  min-width:40px; height:38px; padding:0 10px; border-radius:12px;
+  border:1px solid var(--border); background:var(--surface); color:var(--ink);
+  font-family:var(--font-display); font-weight:600; font-size:17px; cursor:pointer;
+  transition:transform .1s ease, background .15s ease; -webkit-tap-highlight-color:transparent;
+}
+.cs-table.free{font-size:14px;}
+.cs-table:hover{transform:translateY(-1px);}
+.cs-table.active{background:var(--grad); color:#fff; border-color:transparent; box-shadow:0 8px 16px -10px var(--glow);}
+@media (max-width:560px){
+  .cs-tables{gap:4px;}
+  .cs-tables-label{width:100%; text-align:center; margin:0 0 2px;}
+  .cs-table{min-width:34px; height:34px; font-size:15px; padding:0 7px;}
+}
+.game-window.is-fs .cs-tables{display:none;}
+
+/* na tabuada as figuras ficam em fileiras de 5 e encolhem para caber */
+.cs-visual.tab .cs-fig{width:var(--fig, 40px) !important;}
+.cs-visual.tab .cs-group{display:grid; grid-template-columns:repeat(5, auto); gap:3px;}
+.cs-visual.tab.mode-subtrair .cs-group{grid-template-columns:repeat(5, auto);}
+.cs-visual.tab .cs-box{display:grid; grid-template-columns:repeat(var(--cols, 5), auto); gap:2px; max-width:none; padding:5px 6px;}
+.cs-visual.tab .cs-boxes{gap:6px;}
+
+/* tabuada já feita: o número fica dourado com a estrela */
+.cs-table{position:relative;}
+.cs-table.done{background:linear-gradient(135deg, #FEF9C3, #FDE68A); border-color:#FACC15; color:#92400E;}
+.cs-table.done.active{background:var(--grad); color:#fff;}
+.cs-table-star{position:absolute; top:-9px; right:-6px; font-size:16px; line-height:1; color:#FACC15; -webkit-text-stroke:1.2px #B45309; pointer-events:none;}

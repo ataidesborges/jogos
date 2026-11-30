@@ -588,18 +588,20 @@ button:focus-visible, a:focus-visible{
 }
 
 .pts-levelup{
-  position:fixed; z-index:6000; left:50%; top:90px; transform:translateX(-50%);
-  display:flex; align-items:center; gap:14px;
-  padding:14px 24px 14px 16px; border-radius:22px;
+  position:fixed; z-index:6000; left:50%; top:8px; transform:translateX(-50%);
+  display:flex; align-items:center; gap:6px;
+  padding:5px 12px 5px 8px; border-radius:999px;
   background:var(--grad); color:#fff;
-  box-shadow:0 20px 40px -16px rgba(26,18,56,.6);
-  animation:ptsIn .5s cubic-bezier(.2,1.4,.4,1);
-  max-width:calc(100vw - 24px);
+  box-shadow:0 8px 18px -10px rgba(26,18,56,.6);
+  animation:ptsIn .4s cubic-bezier(.2,1.4,.4,1);
+  max-width:calc(100vw - 24px); white-space:nowrap;
+  pointer-events:none; /* não atrapalha os toques no jogo */
+  font-size:13px;
 }
-.pts-levelup > span{font-size:42px; line-height:1;}
-.pts-levelup b{display:block; font-family:var(--font-display); font-weight:600; font-size:22px;}
-.pts-levelup small{font-weight:700; font-size:15px; opacity:.92;}
-.pts-levelup.out{opacity:0; transform:translate(-50%, -20px); transition:opacity .5s ease, transform .5s ease;}
+.pts-levelup > span{font-size:18px; line-height:1;}
+.pts-levelup b{font-family:var(--font-display); font-weight:600; font-size:14px;}
+.pts-levelup small{font-weight:700; font-size:12px; opacity:.92; overflow:hidden; text-overflow:ellipsis;}
+.pts-levelup.out{opacity:0; transform:translate(-50%, -14px); transition:opacity .4s ease, transform .4s ease;}
 @keyframes ptsIn{from{opacity:0; transform:translate(-50%, -30px) scale(.8)} to{opacity:1; transform:translateX(-50%)}}
 
 /* ============================================================

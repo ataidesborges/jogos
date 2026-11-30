@@ -335,6 +335,7 @@ function paintLevelStars(){
 }
 // botão embaixo dos níveis: apaga as estrelas e os pontos só DESTE jogo
 const starsExtra = []; // jogos com estrelas em outro lugar: {count(), clear()}
+const resetExtra = []; // outras coisas que o jogo zera junto: {count(), clear(), text(n)}
 function setupStarsReset(){
   const levels = document.querySelector('.levels');
   if(!levels || !levels.querySelector('.level-btn[data-level]') || document.getElementById('starsReset')) return;
@@ -353,12 +354,16 @@ async function resetThisGame(){
   // o Relâmpago e o Letra Voadora também guardam recordes
   const recordPrefix = {'relampago':'fp-relampago-', 'flappy-letras':'fp-flappy-recorde-'}[PAGE_ID];
   const records = recordPrefix ? Object.keys(localStorage).filter(k => k.startsWith(recordPrefix)) : [];
-  if(!stars && !pts && !records.length){
+  const extras = resetExtra.map(x => [x, x.count()]).filter(([, n]) => n > 0);
+  if(!stars && !pts && !records.length && !extras.length){
     await askBox({icon:'⭐', title:'Nada para zerar', text:'Este jogo ainda não tem estrelas nem pontos.', ok:'Entendi'});
     return;
   }
+  const parts = [`<b>${stars} ${stars === 1 ? 'estrela' : 'estrelas'}</b>`, `<b>${fmt(pts)} ${pts === 1 ? 'ponto' : 'pontos'}</b>`]
+    .concat(extras.map(([x, n]) => `<b>${x.text(n)}</b>`));
+  const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : parts[0];
   const yes = await askBox({icon:'⭐', title:'Zerar este jogo?',
-    text:`Serão apagados <b>${stars} ${stars === 1 ? 'estrela' : 'estrelas'}</b> e <b>${fmt(pts)} ${pts === 1 ? 'ponto' : 'pontos'}</b> deste jogo. Os outros jogos e as moedas continuam como estão.`,
+    text:`Serão apagados ${list} deste jogo. Os outros jogos e as moedas continuam como estão.`,
     ok:'Sim, zerar', cancel:'Cancelar', danger:true});
   if(!yes) return;
   const all = starsAll();
@@ -368,6 +373,7 @@ async function resetThisGame(){
   s.got = {};
   starsSave(all);
   starsExtra.forEach(x => x.clear());
+  resetExtra.forEach(x => x.clear());
   // os pontos deste jogo saem do total
   totalPoints = Math.max(0, totalPoints - pts);
   try{
@@ -897,12 +903,14 @@ function floatPoints(n){
 function levelUp(lv){
   const t = document.createElement('div');
   t.className = 'pts-levelup';
-  t.innerHTML = `<span>${lv.icon}</span><div><b>Subiu de nível!</b><small>Agora você é ${lv.name}</small></div>`;
+  // aviso pequeno no alto, que não tampa a conta nem trava o jogo (e sem voz,
+  // para não cortar a leitura da pergunta)
+  t.setAttribute('role', 'status');
+  t.innerHTML = `<span>${lv.icon}</span><b>Subiu de nível!</b><small>Agora você é ${lv.name}</small>`;
   overlayRoot().appendChild(t);
-  confetti(t);
-  setTimeout(()=> say(`Parabéns! Agora você é ${lv.name}!`, 0.9), 600);
-  setTimeout(()=> t.classList.add('out'), 3200);
-  setTimeout(()=> t.remove(), 3800);
+  try{ tone([784, 988, 1319], .35, 'triangle', .04); }catch(e){}
+  setTimeout(()=> t.classList.add('out'), 3000);
+  setTimeout(()=> t.remove(), 3500);
 }
 
 // ---------- Botões do álbum: estatísticas, zerar pontos, zerar figurinhas ----------

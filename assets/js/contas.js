@@ -32,7 +32,8 @@ const writeNum = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 
 function renderFicha(){
   const n = readNum(FICHAS_KEY);
-  document.getElementById('csFicha').textContent = `🎟️ ${readNum(HITS_KEY)}/${FICHA_GOAL}`;
+  // na tabuada a ficha vem junto com a estrela, ao completar os 10 acertos
+  document.getElementById('csFicha').textContent = `🎟️ ${table ? hitsRound : readNum(HITS_KEY)}/${FICHA_GOAL}`;
   const go = document.getElementById('csAventura');
   go.hidden = n < 1;
   go.textContent = `🏃 Jogar aventura (${n})`;
@@ -89,12 +90,32 @@ window.addEventListener('message', e=>{
 document.getElementById('csAventura').addEventListener('click', e=>{ e.preventDefault(); openAventura(null); });
 
 let mode = 'somar';
+// tabuada escolhida: 0 = "Livre" (contas pequenas, para os menores); 1 a 10 = tabuada do N
+const TABLE_KEY = 'fp-contas-tabuada';
+let table = Math.max(0, Math.min(10, readNum(TABLE_KEY)));
+// estrelas de cada tabuada, por operação: {somar:{3:true}, multiplicar:{2:true}, ...}
+const TSTARS_KEY = 'fp-contas-tabuadas';
+const tableStars = (()=>{ try{ return JSON.parse(localStorage.getItem(TSTARS_KEY)) || {}; }catch(e){ return {}; } })();
+const hasTableStar = (m, t) => !!(tableStars[m] && tableStars[m][t]);
+const saveTableStars = () => { try{ localStorage.setItem(TSTARS_KEY, JSON.stringify(tableStars)); }catch(e){} };
+const countTableStars = () => Object.values(tableStars).reduce((n, o) => n + Object.keys(o || {}).length, 0);
+// o botão "Zerar estrelas e pontos deste jogo" apaga também estas estrelas e as fichas
+starsExtra.push({count:countTableStars, clear:()=>{ try{ localStorage.removeItem(TSTARS_KEY); }catch(e){} }});
+resetExtra.push({
+  count:()=> readNum(FICHAS_KEY) + (readNum(HITS_KEY) ? 1 : 0),
+  text:()=> { const n = readNum(FICHAS_KEY); return n ? `${n} ${n === 1 ? 'ficha' : 'fichas'} da aventura` : 'a contagem da próxima ficha'; },
+  clear:()=>{ writeNum(FICHAS_KEY, 0); writeNum(HITS_KEY, 0); },
+});
+// na tabuada a partida vai até 10 acertos: errar não conta e a conta volta depois
+let hitsRound = 0;
+let bag = []; // na tabuada, cada número de 1 a 10 aparece uma vez a cada 10 contas
 let round = 0, score = 0, tries = 0, locked = false;
 let current = null; // {a, b, answer, item}
 let lastKey = '';
 let nextTimer = null;
 
 function makeProblem(){
+  if(table) return tableProblem();
   let a, b;
   for(let k = 0; k < 30; k++){
     if(mode === 'somar'){ a = randInt(1, 6); b = randInt(1, 10 - a); }
@@ -107,24 +128,80 @@ function makeProblem(){
   return {a, b, answer, item: randomCountable(current && current.item)};
 }
 
+// tabuada do N (como na Tabuada Aventura): N+n, (N+n)−N, N×n
+function tableProblem(){
+  if(!bag.length){ bag = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); if(bag[bag.length - 1] === +lastKey) bag.reverse(); }
+  const t = table, n = bag.pop();
+  lastKey = String(n);
+  let a, b, answer;
+  if(mode === 'somar'){ a = t; b = n; answer = t + n; }
+  else if(mode === 'subtrair'){ a = t + n; b = t; answer = n; }
+  else { a = t; b = n; answer = t * n; } // t grupos de n
+  return {a, b, answer, n, item: randomCountable(current && current.item)};
+}
+
+// escolher a tabuada: Livre, 1, 2, ... 10
+function renderTables(){
+  const box = document.getElementById('csTables');
+  box.innerHTML = '<span class="cs-tables-label">Tabuada do:</span>';
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(n=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    const done = n && hasTableStar(mode, n);
+    b.className = 'cs-table' + (n === table ? ' active' : '') + (n ? '' : ' free') + (done ? ' done' : '');
+    b.innerHTML = (n ? n : 'Livre') + (done ? '<span class="cs-table-star" aria-hidden="true">★</span>' : '');
+    b.title = n ? `Tabuada do ${n}${done ? ' (já tem a estrela)' : ''}` : 'Contas pequenas, até 10';
+    b.setAttribute('aria-pressed', n === table);
+    b.addEventListener('click', ()=>{
+      table = n; bag = [];
+      writeNum(TABLE_KEY, n);
+      renderTables();
+      say(n ? `Tabuada do ${n}!` : 'Vamos contar!', 1);
+      start();
+    });
+    box.appendChild(b);
+  });
+}
+
 const fig = (item, extra) => `<span class="cs-fig${extra ? ' ' + extra : ''}"><img src="${item.art}" alt=""></span>`;
 
 function renderVisual(p){
   const {a, b, item} = p;
   let html = '';
   if(mode === 'somar'){
-    html = `<div class="cs-group">${fig(item).repeat(a)}</div><div class="cs-sign">+</div><div class="cs-group">${fig(item).repeat(b)}</div>`;
+    const cols = n => `style="grid-template-columns:repeat(${Math.min(5, n)}, auto)"`;
+    html = `<div class="cs-group" ${cols(a)}>${fig(item).repeat(a)}</div><div class="cs-sign">+</div><div class="cs-group" ${cols(b)}>${fig(item).repeat(b)}</div>`;
   } else if(mode === 'subtrair'){
     // as que "saem" ficam riscadas e apagadinhas
-    html = `<div class="cs-group">${fig(item).repeat(a - b)}${fig(item, 'gone').repeat(b)}</div>`;
+    html = `<div class="cs-group" style="grid-template-columns:repeat(${Math.min(5, a)}, auto)">${fig(item).repeat(a - b)}${fig(item, 'gone').repeat(b)}</div>`;
   } else {
     // a grupos de b figuras
-    const box = `<div class="cs-box">${fig(item).repeat(b)}</div>`;
+    const box = `<div class="cs-box" style="--cols:${Math.min(5, b)}">${fig(item).repeat(b)}</div>`;
     html = `<div class="cs-boxes">${box.repeat(a)}</div>`;
   }
   csVisual.innerHTML = html;
-  csVisual.className = 'cs-visual mode-' + mode + ((a + b > 9 || a * b > 12) ? ' many' : '');
+  csVisual.className = 'cs-visual mode-' + mode + ((a + b > 9 || a * b > 12) ? ' many' : '') + (table ? ' tab' : '');
+  sizeFigs(p);
 }
+
+// grupos lado a lado na multiplicação (celular em pé: 2)
+const perRow = w => w > 560 ? 4 : w > 380 ? 3 : 2;
+// na tabuada podem ser até 100 figuras: elas encolhem para caber,
+// em fileiras de 5 (fica fácil contar de 5 em 5)
+function sizeFigs(p){
+  if(!table){ csVisual.style.removeProperty('--fig'); return; }
+  const total = mode === 'somar' ? p.a + p.b : mode === 'subtrair' ? p.a : p.a * p.b;
+  let px = total <= 10 ? 60 : total <= 20 ? 50 : total <= 40 ? 42 : total <= 60 ? 36 : 32;
+  const w = (csVisual.clientWidth || 680) - 36;
+  // quantas figuras ficam lado a lado numa fileira
+  const c5 = n => Math.min(5, n);
+  const across = mode === 'somar' ? c5(p.a) + c5(p.b) + 2.2
+    : mode === 'subtrair' ? c5(p.a)
+    : c5(p.b) * Math.min(p.a, perRow(w)) + Math.min(p.a, perRow(w)) * .9;
+  px = Math.max(15, Math.min(px, Math.floor(w / (across * 1.12))));
+  csVisual.style.setProperty('--fig', px + 'px');
+}
+window.addEventListener('resize', ()=>{ if(current) sizeFigs(current); });
 
 function loadRound(){
   locked = false; tries = 0;
@@ -132,8 +209,9 @@ function loadRound(){
   renderVisual(p);
   csExpr.innerHTML = `<span>${p.a}</span><span class="op">${SIGN[mode]}</span><span>${p.b}</span><span class="op">=</span><span class="ans">?</span>`;
   qQuestion.textContent = mode === 'multiplicar' ? `${p.a} ${p.a === 1 ? 'grupo' : 'grupos'} de ${p.b}. Quanto dá?` : 'Qual é o resultado?';
-  renderNumberOptions(qOptions, numberOptions(p.answer, 4, mode === 'multiplicar' ? 25 : 10, 0), choose);
-  qProgress.textContent = `Conta ${round + 1} de ${ROUNDS}`;
+  const maxOpt = table ? Math.max(p.answer + 6, 12) : mode === 'multiplicar' ? 25 : 10;
+  renderNumberOptions(qOptions, numberOptions(p.answer, 4, maxOpt, 0), choose);
+  qProgress.textContent = table ? `Acertos: ${hitsRound} de ${ROUNDS}` : `Conta ${round + 1} de ${ROUNDS}`;
   qScore.textContent = roundPts(Math.round(score / 10));
   setTimeout(readAloud, 300);
 }
@@ -150,6 +228,8 @@ function choose(btn, v){
     csExpr.querySelector('.ans').textContent = v;
     csExpr.querySelector('.ans').classList.add('done');
     const earned = tries === 0 ? 10 : 5;
+    hitsRound++;
+    if(table) qProgress.textContent = `Acertos: ${hitsRound} de ${ROUNDS}`;
     score += earned;
     addPoints(earned);
     qScore.textContent = roundPts(Math.round(score / 10));
@@ -157,7 +237,8 @@ function choose(btn, v){
     confetti(csExpr);
     collectSticker(current.item.word, earned);
     say(`${current.a} ${SPOKEN[mode]} ${current.b}, igual a ${v}!`, 0.85);
-    nextTimer = setTimeout(countHit() ? offerAventura : next, 2300);
+    if(table){ renderFicha(); nextTimer = setTimeout(next, 2300); }
+    else nextTimer = setTimeout(countHit() ? offerAventura : next, 2300);
   } else {
     // uma tentativa só: errou, mostra a certa e segue
     locked = true;
@@ -165,13 +246,16 @@ function choose(btn, v){
     const ans = csExpr.querySelector('.ans');
     ans.textContent = current.answer; ans.classList.add('done', 'missed');
     say(`${current.a} ${SPOKEN[mode]} ${current.b} é igual a ${current.answer}.`, 0.85);
+    // na tabuada a conta errada volta mais tarde (não na próxima)
+    if(table) bag.splice(Math.floor(Math.random() * bag.length), 0, current.n);
     nextTimer = setTimeout(next, MISS_DELAY + 300);
   }
 }
 
 function start(){
   clearTimeout(nextTimer);
-  round = 0; score = 0; current = null;
+  round = 0; score = 0; current = null; bag = []; hitsRound = 0;
+  renderFicha();
   qFinal.hidden = true;
   qStage.hidden = false;
   loadRound();
@@ -179,14 +263,36 @@ function start(){
 
 function next(){
   round++;
-  if(round >= ROUNDS) finish();
+  if(table ? hitsRound >= ROUNDS : round >= ROUNDS) finish();
   else loadRound();
 }
 
 function finish(){
   qStage.hidden = true;
   qFinal.hidden = false;
-  endRound(mode, Math.round(score / 10), ROUNDS);
+  if(table){
+    // tabuada: acertou as 10, ganha a estrela daquela tabuada (sem nota)
+    const t = table, m = mode, isNew = !hasTableStar(m, t);
+    (tableStars[m] = tableStars[m] || {})[t] = true;
+    saveTableStars();
+    renderTables();
+    qFinal.classList.remove('q-final-over');
+    qFinal.querySelector('.q-final-emoji').textContent = '⭐';
+    qFinal.querySelector('.q-final-msg').textContent = `Tabuada do ${t} completa!`;
+    document.getElementById('qFinalText').textContent = `Você acertou as ${ROUNDS} contas da tabuada do ${t}.`;
+    starWin(isNew ? `Você ganhou a estrela da tabuada do ${t}!` : `Muito bem! A estrela da tabuada do ${t} já é sua.`, isNew);
+    // e ganha uma ficha da aventura junto
+    writeNum(FICHAS_KEY, readNum(FICHAS_KEY) + 1);
+    hitsRound = 0; renderFicha();
+    nextTimer = setTimeout(async ()=>{
+      const go = await askBox({icon:'🎟️', title:'Você ganhou uma ficha!',
+        text:`Completou a tabuada do ${t}! Quer jogar uma fase da Tabuada Aventura agora? Se preferir, a ficha fica guardada.`,
+        ok:'Jogar a aventura ▶', cancel:'Depois'});
+      if(go) openAventura(null);
+    }, 3800);
+  } else {
+    endRound(mode, Math.round(score / 10), ROUNDS);
+  }
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);
@@ -198,6 +304,7 @@ document.querySelectorAll('.level-btn').forEach(btn=>{
     document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     mode = btn.dataset.level;
+    renderTables(); // as estrelas das tabuadas são de cada operação
     start();
   });
 });
@@ -206,6 +313,7 @@ document.getElementById('qAgainBtn').addEventListener('click', start);
 
 // ---------- Init ----------
 initCommon('contas');
+renderTables();
 renderFicha();
 window.addEventListener('pageshow', renderFicha); // voltando da aventura, atualiza as fichas
 start();
