@@ -152,10 +152,11 @@ function renderTables(){
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(n=>{
     const b = document.createElement('button');
     b.type = 'button';
-    const done = n && hasTableStar(mode, n);
+    // no Livre a estrela é a da operação (Somar, Subtrair, Multiplicar): 7 ou mais de 10
+    const done = n ? hasTableStar(mode, n) : !!((starsAll()[PAGE_ID] || {got:{}}).got[mode]);
     b.className = 'cs-table' + (n === table ? ' active' : '') + (n ? '' : ' free') + (done ? ' done' : '');
     b.innerHTML = (n ? n : 'Livre') + (done ? '<span class="cs-table-star" aria-hidden="true">★</span>' : '');
-    b.title = n ? `Tabuada do ${n}${done ? ' (já tem a estrela)' : ''}` : 'Contas pequenas, até 10';
+    b.title = n ? `Tabuada do ${n}${done ? ' (já tem a estrela)' : ''}` : `Contas pequenas, até 10${done ? ' (já tem a estrela)' : ''}`;
     b.setAttribute('aria-pressed', n === table);
     b.addEventListener('click', ()=>{
       table = n; bag = [];
@@ -297,6 +298,8 @@ function finish(){
     }, 3800);
   } else {
     endRound(mode, Math.round(score / 10), ROUNDS);
+    // a estrela do Livre aparece depois da fala da nota: marca no botão "Livre"
+    setTimeout(renderTables, Math.max(0, speechLeftMs() - 400) + 1200);
   }
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);

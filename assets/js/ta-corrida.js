@@ -372,8 +372,12 @@ function openRun(levelId){
       <small class="ta-ov-tip">${def ? def.goal : PHASE_TIPS[ph]}</small>
       <small>❤️ 3 corações · 🚩 bandeirinhas guardam o caminho · ⭐ 3 estrelas${def ? ' · 📜 1 página do livro' : ''}</small>
       <div class="ta-ov-help"><span>◀ ▶ Setas: andar</span><span>⤒ Pular (de novo no ar: pulo duplo)</span><span>🐞 Pule em cima dos bichinhos</span><span>🍇 encolhe · 🍎 normal · 🍉 gigante</span></div>
-      <button type="button" class="m-new-btn ta-go" id="taGo">Jogar! ▶</button>
-    </div>`);
+    </div>
+    <button type="button" class="ta-go-big" id="taGo">▶ Jogar!</button>`);
+  // o botão Jogar fica grande e sempre à vista, embaixo; a explicação rola por cima se não couber
+  taOverlay.classList.add('ov-start');
+  // a fase já abre em tela cheia (no Contas, ocupa a janela da aventura)
+  enterRaceFs();
   $('taGo').addEventListener('click', e=>{ e.stopPropagation(); startRunning(); });
   say(def ? def.goal.replace(/[🐣📜✨🐝]/gu, '') : `Corrida livre! ${PHASE_TIPS[ph]}`, 0.95);
   cancelAnimationFrame(rafId);
@@ -418,7 +422,7 @@ function stopRun(){
   updateAttackButton();
   const gw = gameWin(); if(gw) gw.classList.remove('ta-racing');
 }
-function showOverlay(html){ taOverlay.innerHTML = html; taOverlay.classList.add('show'); }
+function showOverlay(html){ taOverlay.classList.remove('ov-start'); taOverlay.innerHTML = html; taOverlay.classList.add('show'); }
 function hideOverlay(){ taOverlay.classList.remove('show'); }
 
 function pressJump(){

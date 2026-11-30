@@ -401,6 +401,9 @@ function buildStart(){
 }
 $('pcGo').addEventListener('click', () => {
   if(!Turma.charId()) Turma.setChar('capivara');
+  // escolheu o personagem e tocou em Jogar: o jogo já abre em tela cheia
+  const gw = $('gameWindow'), fb = $('fsBtn');
+  if(gw && fb && !gw.classList.contains('is-fs')) fb.click();
   $('pcStart').hidden = true;
   say(MODE.intro, 0.95);
   setTimeout(newRound, 1800);
