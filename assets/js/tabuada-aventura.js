@@ -377,6 +377,22 @@ $('qListen').addEventListener('click', ()=> readAloud(true)); // pediu para ouvi
 // aberta por cima de outro jogo: não tem a parte das contas, só o mapa e as fases
 if(EMBED) showQuiz = function(){ showMap(); };
 
+// "Novo jogo": começa TUDO do zero neste aparelho (pontos, estrelas, fichas,
+// fases do mapa, moedas, roupas e personagem). Ficam só as escolhas de som e voz.
+$('taNewBtn').addEventListener('click', async ()=>{
+  if(!taRun.hidden) return;
+  const yes = await askBox({icon:'🔄', title:'Começar tudo do zero?',
+    text:'Vai apagar <b>pontos, estrelas, fichas, fases do mapa, moedas, roupas da loja e o personagem</b> deste aparelho (em todos os jogos).',
+    ok:'Sim, começar do zero', cancel:'Cancelar', danger:true});
+  if(!yes) return;
+  const KEEP = ['fp-som', 'fp-voz', 'fp-musica', 'fp-dica-ios'];
+  try{
+    Object.keys(localStorage).filter(k => k.indexOf('fp-') === 0 && KEEP.indexOf(k) < 0).forEach(k => localStorage.removeItem(k));
+    sessionStorage.removeItem('tt-loja-de');
+  }catch(e){}
+  location.replace(location.pathname);
+});
+
 // ---------- Init ----------
 initCommon('tabuada-aventura');
 setupRunControls();

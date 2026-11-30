@@ -973,7 +973,7 @@ body.game-page .stars-reset.under-game{display:block !important; margin:10px aut
 body.fs-lock .stars-reset.under-game{display:none !important;}
 
 /* "Novo jogo" (e reiniciar) também é botão de jogar: verde e maior */
-#qNewBtn, #newRoundBtn, #mNewBtn, #fRestartBtn, #cRestartBtn{
+#qNewBtn, #newRoundBtn, #mNewBtn, #fRestartBtn, #cRestartBtn, #taNewBtn{
   background:linear-gradient(180deg, #4ADE80, #16A34A) !important; color:#fff !important; border:0 !important;
   height:46px !important; padding:0 22px !important; border-radius:999px !important;
   font-family:var(--font-display) !important; font-weight:600 !important; font-size:17px !important;

@@ -228,6 +228,17 @@ function renderMap(reason){
     ? `🎟️ Você tem <b>${tokens}</b> ${tokens === 1 ? 'ficha' : 'fichas'}. Escolha uma fase para jogar!`
     : `Acerte <b>10 contas</b> para ganhar uma ficha e jogar uma fase.`;
   $('taMapMsg').classList.toggle('has', profOn() || tokens > 0);
+  // com ficha: um botão JOGAR bem grande para a próxima fase (as crianças não achavam a fase no mapa)
+  let go = $('taMapGo');
+  if(!go){
+    go = document.createElement('button');
+    go.type = 'button'; go.id = 'taMapGo'; go.className = 'btn-play ta-map-go';
+    go.addEventListener('click', ()=>{ const id = nextLevel(); if(id) playLevel(id); });
+    $('taMapMsg').after(go);
+  }
+  const nx = nextLevel();
+  go.hidden = !(nx && (profOn() || tokens > 0));
+  if(!go.hidden){ const d = window.LEVEL_DEFS && LEVEL_DEFS[nx]; go.innerHTML = `▶ Jogar${d ? `<small>${nx === 'chefe' ? '👑 Chefão' : 'Fase ' + nx}: ${d.name}</small>` : ''}`; }
   const box = $('taMapWorlds');
   box.innerHTML = '';
   const nxt = nextLevel();

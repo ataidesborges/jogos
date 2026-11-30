@@ -747,7 +747,7 @@ function setupFullscreen(){
   }
   // todos os jogos: o primeiro toque no jogo já coloca em tela cheia
   // (menos nos botões da barra, como som e o próprio botão de tela cheia)
-  if(window.parent === window){
+  if(window.parent === window && !gameWindow.hasAttribute('data-fs-own')){
     let swallow = false;
     gameWindow.addEventListener('pointerdown', e=>{
       if(isNative() || pseudo || gameWindow.classList.contains('is-fs')) return;
