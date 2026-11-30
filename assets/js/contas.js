@@ -294,44 +294,29 @@ function next(){
 }
 
 function finish(){
-  qStage.hidden = true;
-  qFinal.hidden = false;
   if(table){
-    // tabuada: acertou as 10, ganha a estrela daquela tabuada (sem nota)
-    const t = table, m = mode, isNew = !hasTableStar(m, t);
+    // tabuada completa: ganha a estrela (fica marcada no número lá em cima) e a
+    // ficha, já passa para a próxima tabuada e vai direto para a aventura
+    const t = table, m = mode;
     (tableStars[m] = tableStars[m] || {})[t] = true;
     saveTableStars();
-    renderTables();
-    qFinal.classList.remove('q-final-over');
-    qFinal.querySelector('.q-final-emoji').textContent = '⭐';
-    qFinal.querySelector('.q-final-msg').textContent = `Tabuada do ${t} completa!`;
-    document.getElementById('qFinalText').textContent = `Você acertou as ${ROUNDS} contas da tabuada do ${t}.`;
-    starWin(isNew ? `Você ganhou a estrela da tabuada do ${t}!` : `Muito bem! A estrela da tabuada do ${t} já é sua.`, isNew);
-    // e ganha uma ficha da aventura junto
     writeNum(FICHAS_KEY, readNum(FICHAS_KEY) + 1);
-    hitsRound = 0; renderFicha();
-    // já passa para a próxima tabuada (para não refazer a que ganhou a estrela;
-    // se quiser, é só tocar no número dela de novo)
+    hitsRound = 0;
     const nxt = Math.min(10, t + 1);
     table = nxt; bag = [];
     writeNum(TABLE_KEY, nxt);
-    renderTables();
-    if(nxt !== t){
-      document.getElementById('qFinalText').textContent = `Agora vamos para a tabuada do ${nxt}!`;
-      document.getElementById('qAgainBtn').textContent = `Jogar a tabuada do ${nxt} ▶`;
-    }
-    // depois da ficha (jogando a aventura ou não) começa sozinho, sem o botão ficar parado na tela
-    nextTimer = setTimeout(async ()=>{
-      const go = await askBox({icon:'🎟️', title:'Você ganhou uma ficha!',
-        text:`Completou a tabuada do ${t}! Quer jogar uma fase da Tabuada Aventura agora? Se preferir, a ficha fica guardada.`,
-        ok:'Jogar a aventura ▶', cancel:'Depois'});
-      if(go) openAventura(start); else start();
-    }, 3800);
-  } else {
-    endRound(mode, Math.round(score / 10), ROUNDS);
-    // a estrela do Livre aparece depois da fala da nota: marca no botão "Livre"
-    setTimeout(renderTables, Math.max(0, speechLeftMs() - 400) + 1200);
+    renderTables(); renderFicha();
+    qProgress.textContent = `Tabuada do ${t} completa! ⭐`;
+    confetti(csExpr);
+    ping(true);
+    nextTimer = setTimeout(()=> openAventura(start), 1300); // na volta já começa a próxima tabuada
+    return;
   }
+  qStage.hidden = true;
+  qFinal.hidden = false;
+  endRound(mode, Math.round(score / 10), ROUNDS);
+  // a estrela do Livre aparece depois da fala da nota: marca no botão "Livre"
+  setTimeout(renderTables, Math.max(0, speechLeftMs() - 400) + 1200);
   qProgress.textContent = 'Fim de jogo';
   confetti(qFinal);
   ping(true);
@@ -347,11 +332,17 @@ document.querySelectorAll('.level-btn').forEach(btn=>{
     start();
   });
 });
-document.getElementById('qNewBtn').addEventListener('click', start);
+// "Novo jogo": zera tudo deste jogo (estrelas, pontos, fichas e as fases do mapa)
+// e começa do zero. Se ainda não tem nada para zerar, só começa um jogo novo.
+resetThisGame.onEmpty = start;
+resetThisGame.title = 'Começar um jogo novo do zero?';
+document.getElementById('qNewBtn').addEventListener('click', resetThisGame);
 document.getElementById('qAgainBtn').addEventListener('click', start);
 
 // ---------- Init ----------
 initCommon('contas');
+// aqui quem zera é o "Novo jogo": o botãozinho de baixo sai
+document.getElementById('starsReset')?.remove();
 renderTables();
 renderFicha();
 window.addEventListener('pageshow', renderFicha); // voltando da aventura, atualiza as fichas

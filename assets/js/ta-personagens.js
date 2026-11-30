@@ -1350,6 +1350,7 @@ function drawSprite(id, old){
     // óculos acompanham o olho; chapéus acompanham o topo da cabeça daquela pose
     c.save(); if(accDy) c.translate(0, accDy);
     accEyes(c, P, ...sp.eyes);
+    if(P.mask) faceMask(c, sp.eyes); // máscara de mergulho (Tabuada Aventura, fases do mar)
     c.restore();
     const headDy = pose ? poseHeadDy(id, pose, accDy) : 0;
     if(headDy) c.translate(0, headDy);
@@ -1715,3 +1716,16 @@ Object.assign(ITEM_ART, {
 ACC_HEAD.coroaMestre = ()=>{};
 ACC_BACK.asasMestre = {layer:'behind', draw(){}};
 ACC_EFFECT.estrelaMestre = c => { starPathP(c, 0, 0, 11, 5); c.fillStyle = '#FACC15'; c.fill(); };
+
+// máscara de mergulho 🤿 no rosto: acompanha o olho do personagem (e o pulo, o balanço, a pose)
+function faceMask(c, eyes){
+  const [ex, ey, es] = eyes;
+  c.save();
+  c.translate(ex - 2, ey + 1);
+  c.scale(-1, 1); // o desenho 🤿 olha para a esquerda; o personagem olha para a direita
+  c.globalAlpha = 1; c.fillStyle = '#000';
+  c.font = `${Math.round(20 * es)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('🤿', 0, 0);
+  c.restore();
+}

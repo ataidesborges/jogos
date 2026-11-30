@@ -1365,7 +1365,8 @@ function draw(){
       c.fillStyle = g; c.beginPath(); c.arc(r.x, r.y - 26 * r.scale, 44 * r.scale, 0, Math.PI * 2); c.fill();
       c.restore();
     }
-    drawChar(c, charId || 'capivara', r.x, r.y, {t:r.anim, state, spin:r.spin, happy:r.happy > 0 || !!r.power, jet:r.jet > 0}, 1.12 * r.scale, [r.squash[0] * r.face, r.squash[1]]);
+    // pegou a máscara de mergulho: a mesma 🤿 que ela pegou aparece no rosto
+    drawChar(c, charId || 'capivara', r.x, r.y, {t:r.anim, state, spin:r.spin, happy:r.happy > 0 || !!r.power, jet:r.jet > 0, mask:!!r.mask}, 1.12 * r.scale, [r.squash[0] * r.face, r.squash[1]]);
   }
 
   L.waters.forEach(z=>{ if(z.x1 > vx0 && z.x0 < vx1) drawWaterFront(c, z, r, vx0, vx1); });
@@ -2655,3 +2656,4 @@ function setupRunControls(){
   // se a janela perder o foco, solta tudo (não fica andando sozinho)
   window.addEventListener('blur', ()=>{ input.left = input.right = false; jumpHeld = false; pad.querySelectorAll('.on').forEach(b => b.classList.remove('on')); });
 }
+

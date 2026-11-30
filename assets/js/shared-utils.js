@@ -356,13 +356,14 @@ async function resetThisGame(){
   const records = recordPrefix ? Object.keys(localStorage).filter(k => k.startsWith(recordPrefix)) : [];
   const extras = resetExtra.map(x => [x, x.count()]).filter(([, n]) => n > 0);
   if(!stars && !pts && !records.length && !extras.length){
+    if(resetThisGame.onEmpty){ resetThisGame.onEmpty(); return; }
     await askBox({icon:'⭐', title:'Nada para zerar', text:'Este jogo ainda não tem estrelas nem pontos.', ok:'Entendi'});
     return;
   }
   const parts = [`<b>${stars} ${stars === 1 ? 'estrela' : 'estrelas'}</b>`, `<b>${fmt(pts)} ${pts === 1 ? 'ponto' : 'pontos'}</b>`]
     .concat(extras.map(([x, n]) => `<b>${x.text(n)}</b>`));
   const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : parts[0];
-  const yes = await askBox({icon:'⭐', title:'Zerar este jogo?',
+  const yes = await askBox({icon:'⭐', title:resetThisGame.title || 'Zerar este jogo?',
     text:`Serão apagados ${list} deste jogo. Os outros jogos e as moedas continuam como estão.`,
     ok:'Sim, zerar', cancel:'Cancelar', danger:true});
   if(!yes) return;
@@ -381,7 +382,9 @@ async function resetThisGame(){
     localStorage.removeItem(gamePointsKey());
     records.forEach(k => localStorage.removeItem(k));
   }catch(e){}
-  location.reload(); // recomeça o jogo com tudo zerado
+  // recomeça o jogo com tudo zerado (se estava em tela cheia, volta em tela cheia)
+  const fsNow = gameWindow && gameWindow.classList.contains('is-fs');
+  if(fsNow) location.replace(location.pathname + '?fs=1'); else location.reload();
 }
 
 // ok de total certas. failMsg: aviso quando não ganha (opcional)
@@ -741,6 +744,22 @@ function setupFullscreen(){
       };
       document.addEventListener('pointerdown', upgrade, true);
     }
+  }
+  // todos os jogos: o primeiro toque no jogo já coloca em tela cheia
+  // (menos nos botões da barra, como som e o próprio botão de tela cheia)
+  if(window.parent === window){
+    let swallow = false;
+    gameWindow.addEventListener('pointerdown', e=>{
+      if(isNative() || pseudo || gameWindow.classList.contains('is-fs')) return;
+      if(e.target.closest('#fsBtn, #soundBtn, #voiceBtn, .stars-reset, a, input, textarea')) return;
+      btn.click();
+      swallow = true; // esse toque só abre a tela cheia: não responde a pergunta sem querer
+      setTimeout(()=> swallow = false, 700);
+    }, true);
+    gameWindow.addEventListener('click', e=>{
+      if(!swallow) return;
+      swallow = false; e.preventDefault(); e.stopPropagation();
+    }, true);
   }
   const onChange = ()=>{ if(isNative()) pseudo = false; paint(); };
   document.addEventListener('fullscreenchange', onChange);
@@ -1104,6 +1123,14 @@ function endRound(level, hits, total){
   // segurar o dedo no jogo não abre o menu do navegador (copiar, salvar imagem...)
   document.addEventListener('contextmenu', e=>{ if(!e.target.closest('.sobre-jogo, input, textarea')) e.preventDefault(); });
   document.addEventListener('dragstart', e=>{ if(e.target.tagName === 'IMG') e.preventDefault(); });
+  // segurar o dedo não começa a seleção (o "selecionar tudo" do tablet)
+  document.addEventListener('selectstart', e=>{ if(!e.target.closest || !e.target.closest('.sobre-jogo, input, textarea')) e.preventDefault(); });
+  document.addEventListener('selectionchange', ()=>{
+    const sel = document.getSelection && document.getSelection();
+    if(!sel || sel.isCollapsed) return;
+    const n = sel.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement);
+    if(!el || !el.closest('.sobre-jogo, input, textarea')) sel.removeAllRanges();
+  });
   const a = document.createElement('a');
   a.className = 'home-fab';
   a.href = 'index.html';
