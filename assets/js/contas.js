@@ -34,9 +34,6 @@ function renderFicha(){
   const n = readNum(FICHAS_KEY);
   // na tabuada a ficha vem junto com a estrela, ao completar os 10 acertos
   document.getElementById('csFicha').textContent = `🎟️ ${table ? hitsRound : readNum(HITS_KEY)}/${FICHA_GOAL}`;
-  const go = document.getElementById('csAventura');
-  go.hidden = n < 1;
-  go.textContent = `🏃 Jogar aventura (${n})`;
 }
 // conta um acerto; devolve true quando completou 10 e ganhou a ficha
 function countHit(){
@@ -87,7 +84,7 @@ function closeAventura(){
 window.addEventListener('message', e=>{
   if(e.origin === location.origin && e.data && e.data.tt === 'aventura-fechar') closeAventura();
 });
-document.getElementById('csAventura').addEventListener('click', e=>{ e.preventDefault(); openAventura(null); });
+// (sem botão de "Jogar aventura": a aventura só abre quando a criança ganha a ficha)
 
 let mode = 'somar';
 // tabuada escolhida: 0 = "Livre" (contas pequenas, para os menores); 1 a 10 = tabuada do N
