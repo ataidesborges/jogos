@@ -26,3 +26,9 @@
 }
 /* tela cheia: o palco ocupa o máximo */
 .fs-game .pc-stage{max-width:min(100%, calc((100vh - 170px) * 16 / 9)); margin:0 auto;}
+/* já tem personagem: mostra só ele, grande, e o botão de jogar */
+.pc-over.has-char > p{display:none;}
+.pc-over.has-char .pc-chars{grid-template-columns:minmax(0, 170px);}
+.pc-over.has-char .turma-char:not(.chosen){display:none;}
+.pc-over.has-char .turma-char{pointer-events:none;}
+.pc-swap{border:0; background:none; cursor:pointer; font:inherit; font-weight:800; font-size:13px; color:var(--ink-soft); text-decoration:underline;}

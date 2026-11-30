@@ -418,4 +418,23 @@ document.addEventListener('turma:char', () => { hopT = 0; });
 
 initCommon(MODE_ID);
 buildStart();
+// já escolheu o personagem antes (em qualquer jogo): começa direto com ele;
+// só aparece a lista se tocar em "Trocar personagem"
+(function quickStart(){
+  const id = Turma.charId();
+  if(!id) return;
+  const box = $('pcStart'), ch = Turma.list.find(c => c.id === id);
+  box.classList.add('has-char');
+  box.querySelector('h2').textContent = `Vamos jogar com ${ch ? ch.name : 'você'}!`;
+  const swap = document.createElement('button');
+  swap.type = 'button';
+  swap.className = 'pc-swap';
+  swap.textContent = '🔄 Trocar personagem';
+  swap.addEventListener('click', () => {
+    box.classList.remove('has-char');
+    box.querySelector('h2').textContent = 'Escolha quem vai jogar!';
+    swap.remove();
+  });
+  $('pcGo').after(swap);
+})();
 requestAnimationFrame(frame);

@@ -1161,12 +1161,31 @@ function finishRun(){
         <div class="ta-ov-btns"><button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button><button type="button" class="m-new-btn ta-go" id="taBack">${backLabel()}</button></div>
       </div>`);
     confetti(taOverlay.firstElementChild);
-    $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); showMap(); });
+    $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); clearInterval(autoBackTimer); hideOverlay(); leaveRaceFs(); showMap(); });
     say(r.boss ? 'Você recuperou a última página do livro!' : `Fase completa! Você pegou ${r.coins} moedas e ${r.starsGot} ${r.starsGot === 1 ? 'estrela' : 'estrelas'}!`, 0.95);
     $('taBack').addEventListener('click', e=>{ e.stopPropagation(); hideOverlay(); leaveRaceFs(); goBackFromRun(); });
     // história depois da fase (só na primeira vez)
     if(r.levelId && firstTime && STORY['depois-' + r.levelId]) setTimeout(()=> run === r && showStory('depois-' + r.levelId), 2600);
+    autoBack(r);
   }, 1600);
+}
+
+// aberta por cima de outro jogo: depois da fase volta sozinha para lá
+// (espera a história e o prêmio acabarem; tocar em "Mapa" cancela)
+let autoBackTimer = 0;
+function autoBack(r){
+  clearInterval(autoBackTimer);
+  if(typeof EMBED === 'undefined' || !EMBED) return;
+  let left = 7;
+  const tick = ()=>{
+    const btn = $('taBack');
+    if(run !== r || !btn){ clearInterval(autoBackTimer); return; }
+    if(storyEl || document.querySelector('.ta-master-veil')) return; // pausa
+    left--;
+    btn.textContent = `${backLabel().replace(' ▶', '')} (${left}) ▶`;
+    if(left <= 0){ clearInterval(autoBackTimer); btn.click(); }
+  };
+  autoBackTimer = setInterval(tick, 1000);
 }
 
 // ---------- partículas ----------
