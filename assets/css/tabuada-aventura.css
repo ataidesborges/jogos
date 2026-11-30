@@ -524,3 +524,4 @@ i.coin{
 .ta-embed .stars-reset, .ta-embed .prof-link, .ta-embed .ta-run-tip, .ta-embed .prof-tag{display:none !important;}
 .ta-embed .wrap{margin:0 auto; padding:10px 8px 16px;}
 .ta-embed #gameWindow{margin:0;}
+.ta-embed .home-fab{display:none !important;} /* aberta por cima do Contas: o "Voltar" é o do jogo */

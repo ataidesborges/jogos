@@ -1073,3 +1073,51 @@ function endRound(level, hits, total){
   // a estrela (e a fala dela) só depois que a voz terminar
   setTimeout(() => levelDone(level, hits, total), Math.max(0, speechLeftMs() - 400) + 600);
 }
+
+// ---------- Páginas de jogo: sem a barra fixa do topo ----------
+// A barra do topo deixava menos espaço para o jogo (no celular atrapalhava
+// a rolar). Nos jogos ela some: os pontos e a loja ficam por cima da faixa
+// colorida (e sobem junto com a página) e um botão redondo com o Tio Tatá e
+// uma casinha fica sempre no canto, para voltar ao início.
+(function gameTopbar(){
+  if(!document.querySelector('.page-hero') || !document.querySelector('.topbar')) return;
+  document.body.classList.add('game-page');
+  const a = document.createElement('a');
+  a.className = 'home-fab';
+  a.href = 'index.html';
+  a.title = 'Voltar ao início';
+  a.setAttribute('aria-label', 'Voltar ao início');
+  a.innerHTML = '<img src="assets/images/tio-tata-rosto.webp" alt=""><span aria-hidden="true">🏠</span>';
+  document.body.appendChild(a);
+  // "Sobre o jogo" (com a BNCC) no fim da página: carrega os textos e monta
+  const sc = document.createElement('script');
+  sc.src = 'assets/js/sobre-jogos.js';
+  sc.onload = buildSobre;
+  document.body.appendChild(sc);
+})();
+
+// seção no fim da página: como jogar, para que serve, níveis, ano e BNCC.
+// O botão de zerar estrelas e pontos também fica aqui embaixo.
+function buildSobre(){
+  const info = window.SOBRE_JOGOS && SOBRE_JOGOS[PAGE_ID];
+  const main = document.querySelector('main.wrap');
+  if(!info || !main || document.getElementById('sobreJogo')) return;
+  const sub = document.querySelector('.page-head .subtitle');
+  const sec = document.createElement('section');
+  sec.className = 'card sobre-jogo';
+  sec.id = 'sobreJogo';
+  sec.setAttribute('aria-labelledby', 'sobreTitle');
+  sec.innerHTML = `<h2 id="sobreTitle">Sobre o jogo</h2>
+    <dl class="sobre-lista">
+      ${sub ? `<div><dt>🎮 Como jogar</dt><dd>${sub.innerHTML}</dd></div>` : ''}
+      <div><dt>💡 Para que serve</dt><dd>${info.bom}</dd></div>
+      <div><dt>🪜 Níveis</dt><dd>${info.niveis}</dd></div>
+      <div><dt>🎒 Indicado para</dt><dd>${info.ano}</dd></div>
+    </dl>
+    <h3>📚 Habilidades da BNCC</h3>
+    <ul class="sobre-bncc">${info.bncc.map(([cod, txt]) => `<li><b>${cod}</b><span>${txt}</span></li>`).join('')}</ul>
+    <div class="sobre-prof"><span>👩‍🏫 Para o professor:</span></div>`;
+  main.appendChild(sec);
+  const z = document.getElementById('starsReset');
+  if(z) sec.querySelector('.sobre-prof').appendChild(z); else sec.querySelector('.sobre-prof').remove();
+}
