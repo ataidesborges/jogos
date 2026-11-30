@@ -1144,9 +1144,9 @@ function buildSobre(){
       <div><dt>🎒 Indicado para</dt><dd>${info.ano}</dd></div>
     </dl>
     <h3>📚 Habilidades da BNCC</h3>
-    <ul class="sobre-bncc">${info.bncc.map(([cod, txt]) => `<li><b>${cod}</b><span>${txt}</span></li>`).join('')}</ul>
-    <div class="sobre-prof"><span>👩‍🏫 Para o professor:</span></div>`;
+    <ul class="sobre-bncc">${info.bncc.map(([cod, txt]) => `<li><b>${cod}</b><span>${txt}</span></li>`).join('')}</ul>`;
   main.appendChild(sec);
-  const z = document.getElementById('starsReset');
-  if(z) sec.querySelector('.sobre-prof').appendChild(z); else sec.querySelector('.sobre-prof').remove();
+  // o botão de zerar fica logo embaixo do jogo, pequenininho (fácil para o professor achar)
+  const z = document.getElementById('starsReset'), gw = document.getElementById('gameWindow');
+  if(z && gw){ z.classList.add('under-game'); gw.after(z); }
 }

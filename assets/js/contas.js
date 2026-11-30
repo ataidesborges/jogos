@@ -274,6 +274,7 @@ function start(){
   clearTimeout(nextTimer);
   round = 0; score = 0; current = null; bag = []; hitsRound = 0;
   renderFicha();
+  document.getElementById('qAgainBtn').textContent = 'Jogar de novo';
   qFinal.hidden = true;
   qStage.hidden = false;
   loadRound();
@@ -302,11 +303,22 @@ function finish(){
     // e ganha uma ficha da aventura junto
     writeNum(FICHAS_KEY, readNum(FICHAS_KEY) + 1);
     hitsRound = 0; renderFicha();
+    // já passa para a próxima tabuada (para não refazer a que ganhou a estrela;
+    // se quiser, é só tocar no número dela de novo)
+    const nxt = Math.min(10, t + 1);
+    table = nxt; bag = [];
+    writeNum(TABLE_KEY, nxt);
+    renderTables();
+    if(nxt !== t){
+      document.getElementById('qFinalText').textContent = `Agora vamos para a tabuada do ${nxt}!`;
+      document.getElementById('qAgainBtn').textContent = `Jogar a tabuada do ${nxt} ▶`;
+    }
+    // depois da ficha (jogando a aventura ou não) começa sozinho, sem o botão ficar parado na tela
     nextTimer = setTimeout(async ()=>{
       const go = await askBox({icon:'🎟️', title:'Você ganhou uma ficha!',
         text:`Completou a tabuada do ${t}! Quer jogar uma fase da Tabuada Aventura agora? Se preferir, a ficha fica guardada.`,
         ok:'Jogar a aventura ▶', cancel:'Depois'});
-      if(go) openAventura(null);
+      if(go) openAventura(start); else start();
     }, 3800);
   } else {
     endRound(mode, Math.round(score / 10), ROUNDS);

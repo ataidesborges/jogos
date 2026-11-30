@@ -968,3 +968,6 @@ body.game-page img{-webkit-user-drag:none; user-drag:none;}
 /* a seção "Sobre o jogo" (BNCC) continua podendo ser copiada pelo professor */
 body.game-page .sobre-jogo, body.game-page .sobre-jogo *{-webkit-user-select:text; user-select:text;}
 body.game-page input, body.game-page textarea{-webkit-user-select:text; user-select:text;}
+/* botão de zerar estrelas e pontos: pequenininho, logo embaixo do jogo */
+body.game-page .stars-reset.under-game{display:block !important; margin:10px auto 0; padding:4px 10px; font-size:12px; opacity:.8;}
+body.fs-lock .stars-reset.under-game{display:none !important;}
