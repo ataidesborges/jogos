@@ -590,3 +590,19 @@ i.coin{
 .ta-map-go.ta-map-go{display:flex; flex-direction:column; align-items:center; align-self:center; width:min(100%, 460px); min-height:clamp(84px, 12vw, 110px); font-size:clamp(30px, 5vw, 44px) !important; line-height:1.05; animation:goPulse 1.1s ease-in-out infinite;}
 .ta-map-go small{font-family:var(--font-body); font-weight:800; font-size:clamp(13px, 1.8vw, 16px); opacity:.95;}
 .ta-map-go[hidden]{display:none !important;}
+
+/* ---------- Tabuada Aventura em tela cheia: botões de cima compactos, tudo cabe sem rolar ---------- */
+.ta-win.is-fs > .progress-row{flex-wrap:nowrap; gap:6px; padding:6px 8px; margin:0 0 6px !important; overflow-x:auto; scrollbar-width:none; justify-content:center;}
+.ta-win.is-fs #qProgress, .ta-win.is-fs #qScore{display:none !important;}               /* corridas e pontos: só fora da tela cheia */
+.ta-win.is-fs .ta-shop-btn-txt, .ta-win.is-fs .ta-char-btn span, .ta-win.is-fs #fsBtn .fs-label, .ta-win.is-fs #voiceBtn span{display:none !important;}
+.ta-win.is-fs .progress-row .m-new-btn, .ta-win.is-fs #voiceBtn, .ta-win.is-fs #soundBtn, .ta-win.is-fs #fsBtn{height:38px !important; min-height:0; padding:0 10px !important; font-size:14px !important;}
+.ta-win.is-fs #taNewBtn{font-size:15px !important; padding:0 14px !important;}
+.ta-win.is-fs #taCharIcon{width:28px; height:28px;}
+.ta-win.is-fs > .levels{margin:0 auto 6px; padding:3px;}
+.ta-win.is-fs > .levels .level-btn{padding:5px 12px; font-size:13px;}
+.ta-win.is-fs .ta-tables{margin:0 0 8px; padding-top:12px; gap:4px;}
+.ta-win.is-fs .ta-table{min-width:36px; height:34px; font-size:16px;}
+.ta-win.is-fs .ta-tables-label{display:none;}
+.ta-win.is-fs .ta-quiz{gap:8px; padding:10px 14px;}
+.ta-win.is-fs .ta-quiz .ta-expr{font-size:min(76px, 11vh);}
+.ta-win.is-fs .ta-quiz .q-opt{height:min(112px, 15.5vh); min-width:min(112px, 15.5vh); font-size:min(52px, 7.6vh);}

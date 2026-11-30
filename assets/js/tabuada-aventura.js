@@ -394,6 +394,7 @@ $('taNewBtn').addEventListener('click', async ()=>{
 });
 
 // ---------- Init ----------
+document.getElementById('gameWindow').classList.add('ta-win'); // regras de tela cheia só deste jogo
 initCommon('tabuada-aventura');
 setupRunControls();
 setupShop();
