@@ -1427,8 +1427,9 @@ function drawSkyThings(c, r, th){
       dot(c, x, y - r.camY * .05, (k % 3) * .5 + .7, '#fff');
     }
     c.globalAlpha = 1;
-    c.save(); c.shadowColor = '#FEF9C3'; c.shadowBlur = 30;
-    dot(c, 650, 78 - r.camY * .05, 32, '#FEF9C3'); c.restore();
+    c.globalAlpha = .15; dot(c, 650, 78 - r.camY * .05, 52, '#FEF9C3');
+    c.globalAlpha = .25; dot(c, 650, 78 - r.camY * .05, 41, '#FEF9C3'); c.globalAlpha = 1;
+    dot(c, 650, 78 - r.camY * .05, 32, '#FEF9C3');
     dot(c, 640, 70 - r.camY * .05, 6, 'rgba(0,0,0,.08)');
     dot(c, 662, 90 - r.camY * .05, 4, 'rgba(0,0,0,.08)');
     return;
@@ -1463,8 +1464,9 @@ function drawWeather(c, r, th){
       dot(c, w.x, w.y, 1.6 + w.s, '#FDBA74'); c.restore();
     } else if(th.weather === 'vagalumes'){
       if(w.s < .5) return;
-      c.save(); c.globalAlpha = .4 + .6 * Math.abs(Math.sin(w.ph * 2)); c.shadowColor = '#FDE047'; c.shadowBlur = 8;
-      dot(c, w.x, w.y, 2.2, '#FEF08A'); c.restore();
+      const a = .4 + .6 * Math.abs(Math.sin(w.ph * 2));
+      c.globalAlpha = a * .3; dot(c, w.x, w.y, 6, '#FDE047');
+      c.globalAlpha = a; dot(c, w.x, w.y, 2.2, '#FEF08A'); c.globalAlpha = 1;
     }
   });
 }
@@ -1714,7 +1716,7 @@ function drawLamp(c, l, t){
   c.fillStyle = '#44403C'; c.fillRect(l.x - 3, GY - 90, 6, 90);
   c.fillRect(l.x - 3, GY - 90, 22, 5);
   const lx = l.x + 16, ly = GY - 74;
-  if(l.lit){ c.shadowColor = '#FDE047'; c.shadowBlur = 30; }
+  if(l.lit){ c.globalAlpha = .18; dot(c, lx, ly + 8, 30, '#FDE047'); c.globalAlpha = .3; dot(c, lx, ly + 8, 19, '#FDE047'); c.globalAlpha = 1; }
   rr(c, lx - 10, ly - 4, 20, 24, 6);
   c.fillStyle = l.lit ? '#FDE68A' : '#57534E'; c.fill();
   c.shadowBlur = 0; c.strokeStyle = '#1C1917'; c.lineWidth = 2; c.stroke();
@@ -1723,7 +1725,16 @@ function drawLamp(c, l, t){
 }
 
 // Fase 4: tudo escuro, com luz em volta do personagem, das lanternas acesas e das moedas
-let darkCv = null;
+let darkCv = null, lightCv = null;
+// a bola de luz (degradê redondo), feita uma vez só e reaproveitada
+function lightDot(){
+  if(lightCv) return lightCv;
+  lightCv = document.createElement('canvas'); lightCv.width = lightCv.height = 128;
+  const g2 = lightCv.getContext('2d'), g = g2.createRadialGradient(64, 64, 16, 64, 64, 64);
+  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  g2.fillStyle = g; g2.fillRect(0, 0, 128, 128);
+  return lightCv;
+}
 function drawDarkness(c, r, L){
   if(!darkCv){ darkCv = document.createElement('canvas'); darkCv.width = W; darkCv.height = H; }
   const d = darkCv.getContext('2d');
@@ -1732,9 +1743,8 @@ function drawDarkness(c, r, L){
   d.fillStyle = r.theme.name === 'Caverna' ? 'rgba(8,4,18,.84)' : 'rgba(6,6,24,.9)'; d.fillRect(0, 0, W, H);
   d.globalCompositeOperation = 'destination-out';
   const hole = (x, y, rad, a)=>{
-    const g = d.createRadialGradient(x, y, rad * .25, x, y, rad);
-    g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-    d.fillStyle = g; d.beginPath(); d.arc(x, y, rad, 0, Math.PI * 2); d.fill();
+    if(x + rad < 0 || x - rad > W || y + rad < 0 || y - rad > H) return; // fora da tela
+    d.globalAlpha = a; d.drawImage(lightDot(), x - rad, y - rad, rad * 2, rad * 2);
   };
   hole(r.x - r.camX, r.y - 30 - r.camY, r.theme.name === 'Caverna' ? 190 : 165, 1);
   L.lamps.forEach(l => { if(l.lit) hole(l.x + 16 - r.camX, GY - 74 - r.camY, l.big ? 360 : 260, 1); else hole(l.x + 16 - r.camX, GY - 74 - r.camY, 40, .7); });
@@ -1742,6 +1752,7 @@ function drawDarkness(c, r, L){
   L.coins.forEach(co => { if(!co.taken) hole(co.x - r.camX, co.y - r.camY, 22, .8); });
   L.stars.forEach(st => { if(!st.taken) hole(st.x - r.camX, st.y - r.camY, 46, .9); });
   hole(L.flagX - r.camX, GY - 100 - r.camY, 160, .8);
+  d.globalAlpha = 1;
   c.drawImage(darkCv, 0, 0, W, H);
 }
 
