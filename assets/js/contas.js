@@ -108,6 +108,13 @@ resetExtra.push({
   text:()=> { const n = readNum(FICHAS_KEY); return n ? `${n} ${n === 1 ? 'ficha' : 'fichas'} da aventura` : 'a contagem da próxima ficha'; },
   clear:()=>{ writeNum(FICHAS_KEY, 0); writeNum(HITS_KEY, 0); },
 });
+// e as fases do mapa da aventura voltam para a fase 1
+const MAP_KEY = 'fp-tabuada-mapa';
+resetExtra.push({
+  count:()=> { try{ const m = JSON.parse(localStorage.getItem(MAP_KEY)) || {}; return Object.keys(m.done || {}).length; }catch(e){ return 0; } },
+  text:n => `${n} ${n === 1 ? 'fase feita' : 'fases feitas'} do mapa (volta para a fase 1)`,
+  clear:()=>{ try{ localStorage.removeItem(MAP_KEY); }catch(e){} },
+});
 // na tabuada a partida vai até 10 acertos: errar não conta e a conta volta depois
 let hitsRound = 0;
 let bag = []; // na tabuada, cada número de 1 a 10 aparece uma vez a cada 10 contas

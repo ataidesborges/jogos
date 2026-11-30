@@ -295,6 +295,17 @@ starsExtra.push({
   count:() => Object.values(mapProg.done).reduce((n, d) => n + (d.stars || 0), 0),
   clear:() => { Object.values(mapProg.done).forEach(d => d.stars = 0); saveMap(); },
 });
+// zerar também as fichas e as fases do mapa (volta para a fase 1)
+resetExtra.push({
+  count:() => tokens,
+  text:n => `${n} ${n === 1 ? 'ficha' : 'fichas'}`,
+  clear:() => { tokens = 0; saveTokens(); try{ localStorage.removeItem('fp-contas-acertos'); }catch(e){} },
+});
+resetExtra.push({
+  count:() => Object.keys(mapProg.done).length,
+  text:n => `${n} ${n === 1 ? 'fase feita' : 'fases feitas'} do mapa (volta para a fase 1)`,
+  clear:() => { try{ localStorage.removeItem(MAP_KEY); }catch(e){} },
+});
 
 function setupMap(){
   $('taMapBtn').addEventListener('click', ()=>{ if(taRun.hidden) showMap(); });
