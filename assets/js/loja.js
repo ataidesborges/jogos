@@ -31,12 +31,41 @@ function tone(freqs, dur, type, vol){
     o.start(t); o.stop(t + dur);
   }catch(e){}
 }
-// "Voltar": volta para o jogo de onde veio (ou para a página inicial)
-function goBack(){
-  let ref = '';
-  try{ const u = new URL(document.referrer); if(u.origin === location.origin && !/loja\.html$/.test(u.pathname)) ref = u.href; }catch(e){}
-  location.href = ref || 'index.html';
+// "Voltar": volta para o jogo de onde veio (ou para a página inicial).
+// O jogo guarda de onde a criança saiu (shared-utils.js); se não tiver, usa o
+// endereço anterior. O botão mostra o nome do jogo, para as menores saberem.
+function backTarget(){
+  try{
+    const d = JSON.parse(sessionStorage.getItem('tt-loja-de') || 'null');
+    if(d && d.url && !/loja\.html/.test(d.url)) return d;
+  }catch(e){}
+  try{
+    const u = new URL(document.referrer);
+    if(u.origin === location.origin && !/loja\.html$/.test(u.pathname) && !/index\.html$|\/$/.test(u.pathname)) return {url:u.href, name:''};
+  }catch(e){}
+  return null;
 }
+function goBack(){
+  const t = backTarget();
+  location.href = t ? t.url : 'index.html';
+}
+(function backLabels(){
+  const t = backTarget();
+  const btn = document.getElementById('taShopClose');
+  if(btn) btn.textContent = t ? `◀ Voltar ao jogo${t.name ? ': ' + t.name : ''}` : '◀ Voltar ao início';
+  // o mesmo botão também lá em cima, para não precisar rolar a loja inteira
+  const shop = document.getElementById('taShop');
+  if(btn && shop && !document.getElementById('taShopTopBack')){
+    const top = btn.cloneNode(true);
+    top.id = 'taShopTopBack';
+    top.classList.add('shop-top-back');
+    top.addEventListener('click', goBack);
+    shop.insertBefore(top, shop.firstChild);
+  }
+  // o botão redondo do canto também volta para o jogo
+  const fab = document.querySelector('.home-fab');
+  if(fab && t){ fab.href = t.url; fab.title = 'Voltar ao jogo'; fab.setAttribute('aria-label', 'Voltar ao jogo'); fab.querySelector('span').textContent = '◀'; }
+})();
 function showQuiz(){ goBack(); }
 function showPicker(){ goBack(); }
 

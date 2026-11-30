@@ -199,15 +199,27 @@ function sizeFigs(p){
   const total = mode === 'somar' ? p.a + p.b : mode === 'subtrair' ? p.a : p.a * p.b;
   let px = total <= 10 ? 60 : total <= 20 ? 50 : total <= 40 ? 42 : total <= 60 ? 36 : 32;
   const w = (csVisual.clientWidth || 680) - 36;
+  // em tela cheia também precisa caber na altura (sem rolar a tela)
+  const fs = document.getElementById('gameWindow').classList.contains('is-fs');
   // quantas figuras ficam lado a lado numa fileira
   const c5 = n => Math.min(5, n);
   const across = mode === 'somar' ? c5(p.a) + c5(p.b) + 2.2
     : mode === 'subtrair' ? c5(p.a)
     : c5(p.b) * Math.min(p.a, perRow(w)) + Math.min(p.a, perRow(w)) * .9;
   px = Math.max(15, Math.min(px, Math.floor(w / (across * 1.12))));
+  if(fs){
+    const rows5 = n => Math.ceil(n / 5);
+    const pr = perRow(w);
+    const rows = mode === 'somar' ? Math.max(rows5(p.a), rows5(p.b))
+      : mode === 'subtrair' ? rows5(p.a)
+      : Math.ceil(p.a / pr) * rows5(p.b) + Math.ceil(p.a / pr) * .55; // grupos + bordas
+    const budget = Math.max(90, innerHeight - 380); // o resto: barra, tabuadas, conta e respostas
+    px = Math.max(14, Math.min(px, Math.floor(budget / (rows * 1.18))));
+  }
   csVisual.style.setProperty('--fig', px + 'px');
 }
 window.addEventListener('resize', ()=>{ if(current) sizeFigs(current); });
+document.getElementById('gameWindow').classList.add('cs-win'); // regras de tela cheia só deste jogo
 
 function loadRound(){
   locked = false; tries = 0;

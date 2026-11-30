@@ -121,3 +121,5 @@ i.turma-coin{
 .aventura-wait span{font-size:46px; animation:aventuraPulo .8s ease-in-out infinite;}
 @keyframes aventuraPulo{50%{transform:translateY(-10px);}}
 body.aventura-on{overflow:hidden;}
+/* loja: botão de voltar ao jogo também no alto */
+.shop-top-back.shop-top-back{align-self:center; margin:0 auto 12px; min-height:48px; font-size:clamp(16px, 2.2vw, 20px) !important; padding:8px 24px !important;}

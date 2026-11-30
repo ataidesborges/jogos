@@ -322,5 +322,11 @@ try{ document.querySelectorAll('[data-turma-coins]').forEach(function(el){ el.te
 </script>
 <script src="assets/js/zerar.js"></script>
 <script src="assets/js/professor.js"></script>
+<script>
+  // indo para a loja pela página inicial, a loja volta para o início
+  document.addEventListener('click', function(e){
+    if(e.target.closest('a[href="loja.html"]')) try{ sessionStorage.removeItem('tt-loja-de'); }catch(err){}
+  }, true);
+</script>
 </body>
 </html>

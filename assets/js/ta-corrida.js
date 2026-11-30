@@ -1042,8 +1042,8 @@ function showGameOver(){
       <div class="ta-ov-wallet">${prof ? '🔑 Modo Professor: continuar é de graça' : `<i class="coin"></i> Custa <strong>${REVIVE_PRICE} moedas</strong> · você tem <strong>${wallet}</strong>`}</div>
       ${can ? '' : `<small class="ta-ov-poor">Faltam ${REVIVE_PRICE - wallet} moedas. Acerte as contas para ganhar outra corrida!</small>`}
       <div class="ta-ov-btns">
-        ${can ? `<button type="button" class="ta-go ta-go-map" id="taRevive">❤️ Continuar${prof ? '' : ` (${REVIVE_PRICE} moedas)`}</button>` : ''}
-        <button type="button" class="m-new-btn ta-go" id="taBack">${backLabel()}</button>
+        ${can ? `<button type="button" class="ta-go btn-play" id="taRevive">❤️ Continuar${prof ? '' : ` (${REVIVE_PRICE} moedas)`}</button>` : ''}
+        <button type="button" class="m-new-btn ta-go ${can ? 'btn-other' : 'btn-play'}" id="taBack">${backLabel()}</button>
       </div>
     </div>`);
   say(prof ? 'Acabaram os corações!' : can ? `Acabaram os corações! Quer continuar por ${REVIVE_PRICE} moedas?`
@@ -1162,7 +1162,7 @@ function finishRun(){
         ${r.def && (r.boss || r.level.pages.length) ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
         <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas · +${pts} pontos</small>
         ${(typeof isProf === 'function' && isProf()) ? '' : `<div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>`}
-        <div class="ta-ov-btns">${typeof EMBED !== 'undefined' && EMBED ? '' : '<button type="button" class="ta-go ta-go-map" id="taToMap">🗺️ Mapa</button>'}<button type="button" class="m-new-btn ta-go" id="taBack">${backLabel()}</button></div>
+        <div class="ta-ov-btns ta-ov-col"><button type="button" class="m-new-btn ta-go btn-play" id="taBack">${backLabel()}</button><button type="button" class="ta-go btn-other" id="taToMap">🗺️ Mapa</button></div>
       </div>`);
     confetti(taOverlay.firstElementChild);
     if($('taToMap')) $('taToMap').addEventListener('click', e=>{ e.stopPropagation(); clearInterval(autoBackTimer); hideOverlay(); leaveRaceFs(); showMap(); });

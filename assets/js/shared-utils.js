@@ -1092,6 +1092,13 @@ function endRound(level, hits, total){
   a.setAttribute('aria-label', 'Voltar ao início');
   a.innerHTML = '<img src="assets/images/tio-tata-rosto.webp" alt=""><span aria-hidden="true">🏠</span>';
   document.body.appendChild(a);
+  // indo para a loja, guarda de qual jogo saiu (a loja volta direto para ele)
+  document.addEventListener('click', e=>{
+    const l = e.target.closest('a[href="loja.html"]');
+    if(!l || PAGE_ID === 'loja') return;
+    const h1 = document.querySelector('.page-head h1');
+    try{ sessionStorage.setItem('tt-loja-de', JSON.stringify({url:location.pathname.split('/').pop() + location.search, name:h1 ? h1.textContent.trim() : ''})); }catch(err){}
+  }, true);
   // "Sobre o jogo" (com a BNCC) no fim da página: carrega os textos e monta
   const sc = document.createElement('script');
   sc.src = 'assets/js/sobre-jogos.js';

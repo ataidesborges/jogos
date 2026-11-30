@@ -179,3 +179,25 @@
 
 /* qual tabuada está jogando */
 .cs-tab-pill{background:var(--grad) !important; color:#fff !important; font-weight:800;}
+
+/* ---------- Contas com Figuras em tela cheia: tudo cabe sem rolar ---------- */
+/* barra de cima numa linha só: sem o nome do jogo, sem os pontos, botões só com ícone */
+.cs-win.is-fs.fs-game > .progress-row{flex-wrap:nowrap; gap:6px; padding:6px 10px !important; margin-bottom:8px !important; overflow-x:auto; scrollbar-width:none;}
+.cs-win.is-fs .fs-title > span:last-child, .cs-win.is-fs #fsBtn .fs-label, .cs-win.is-fs #qScore{display:none !important;}
+.cs-win.is-fs .progress-pill{padding:6px 10px !important; font-size:13px !important; white-space:nowrap;}
+.cs-win.is-fs #qNewBtn{height:34px; padding:0 12px; font-size:13px;}
+.cs-win.is-fs #soundBtn, .cs-win.is-fs #fsBtn{height:34px; min-width:34px; padding:0 8px;}
+.cs-win.is-fs .turma-pill canvas{width:28px !important; height:28px !important;}
+/* tabuadas mais baixinhas */
+.cs-win.is-fs .cs-table{min-width:32px; height:30px; font-size:15px; padding:0 7px;}
+.cs-win.is-fs.fs-game > .cs-tables{margin-bottom:8px !important; gap:4px;}
+/* conta e respostas mais compactas */
+.cs-win.is-fs .cs-stage{gap:8px;}
+.cs-win.is-fs .cs-visual{padding:8px; min-height:0;}
+.cs-win.is-fs .cs-expr{font-size:min(46px, 7vh);}
+.cs-win.is-fs .cs-expr .ans{min-width:min(64px, 9vh); height:min(64px, 9vh);}
+.cs-win.is-fs .ct-ask .q-question{font-size:14px;}
+.cs-win.is-fs .num-opt{height:min(66px, 9vh); min-width:min(78px, 11vh); font-size:min(34px, 5vh);}
+@media (max-height:640px){
+  .cs-win.is-fs .ct-ask .q-question{display:none;}   /* a voz lê a conta; fica só o botão de ouvir */
+}

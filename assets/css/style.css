@@ -939,3 +939,25 @@ body.game-page .stars-reset{display:none;}           /* até ir para a seção d
   .sobre-jogo{padding:16px 14px 14px;}
   .sobre-bncc li{flex-direction:column; gap:2px;}
 }
+
+/* ---------- Botões: JOGAR verde e grande; os outros vermelhos e menores ---------- */
+.btn-play.btn-play{
+  background:linear-gradient(180deg, #4ADE80, #16A34A) !important; color:#fff !important;
+  border:0 !important; border-radius:999px !important;
+  height:auto !important; min-height:56px; padding:12px 34px !important;
+  font-family:var(--font-display) !important; font-weight:600 !important; font-size:clamp(19px, 2.6vw, 24px) !important;
+  box-shadow:0 6px 0 #15803D, 0 16px 26px -14px rgba(21,128,61,.8) !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.2);
+}
+.btn-play.btn-play:hover{filter:brightness(1.06);}
+.btn-play.btn-play:active{transform:translateY(4px); box-shadow:0 2px 0 #15803D !important;}
+.btn-other.btn-other{
+  background:linear-gradient(180deg, #F87171, #DC2626) !important; color:#fff !important;
+  border:0 !important; border-radius:999px !important;
+  height:auto !important; min-height:36px; padding:7px 16px !important;
+  font-family:var(--font-body) !important; font-weight:800 !important; font-size:13.5px !important;
+  box-shadow:0 3px 0 #991B1B !important;
+}
+.btn-other.btn-other:active{transform:translateY(2px); box-shadow:0 1px 0 #991B1B !important;}
+/* no fim da fase: o jogar em cima, grande; o mapa embaixo, pequeno */
+.ta-ov-btns.ta-ov-col{flex-direction:column; align-items:center; gap:10px;}
