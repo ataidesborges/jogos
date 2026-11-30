@@ -1028,6 +1028,13 @@ function backToCheck(){
     if(r.boss){ r.boss.fires = []; r.boss.dive = null; r.boss.orbs = null; r.boss.wave = null; r.boss.rolls = []; r.boss.frozen = 0; updateAttackButton(); }
     // voltou para antes do trenó/avião: precisa pegar de novo
     r.level.planes.forEach(pl => { if(pl.x > r.x){ pl.taken = false; r.plane = false; } });
+    // bandeirinha no meio do voo: renasce JÁ no avião (senão cai sem ele)
+    r.level.planes.forEach(pl => {
+      if(pl.endOrig && pl.x < r.x && r.x < pl.endOrig){
+        pl.taken = true; pl.end = pl.endOrig; r.plane = true;
+        r.y = Math.min(r.y, 200); r.vy = -120; r.ground = null; r.plat = null;
+      }
+    });
     r.level.sleds.forEach(sd => { if(sd.x > r.x){ sd.taken = false; r.sled = false; } });
     r.safe = [{x:r.check.x, y:r.check.y}];
     r.inv = 1.8; r.hurtT = 0;

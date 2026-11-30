@@ -79,7 +79,7 @@ function buildFromDef(def, d){
     sledEnd(dx){ const sd = L.sleds[L.sleds.length - 1]; if(sd) sd.end = x + dx; },
     chase(dx, len, speed){ L.chasers.push({startX:x + dx, endX:x + dx + len, speed:speed || 205, r:95, active:false, done:false, bx:0}); },
     plane(dx){ L.planes.push({x:x + dx, taken:false, end:null}); },
-    planeEnd(dx){ const pl = L.planes[L.planes.length - 1]; if(pl) pl.end = x + dx; },
+    planeEnd(dx){ const pl = L.planes[L.planes.length - 1]; if(pl) pl.end = pl.endOrig = x + dx; },
     storm(dx, y, r, off){ L.storms.push({x:x + dx, y, r:r || 48, off:off || 0, zap:false}); },
     bird(dx, y, range, speed){ L.enemies.push({x:x + dx, y, minX:x + dx - (range || 100), maxX:x + dx + (range || 100), dir:-1, speed:speed || 70, alive:true, flying:true, baseY:y, amp:12, ph:Math.random() * 6, dead:0, kind:'passaro'}); },
     // ---- caverna ----
@@ -520,7 +520,7 @@ window.LEVEL_DEFS = {
       B.plane(580);
       B.ground(720);
       // o voo (tudo no céu, sem chão embaixo)
-      B.planeEnd(5300);
+      B.planeEnd(5500);                           // o avião só sai quando já está em cima do chão do pouso
       for(let k = 0; k < 6; k++) B.coin(100 + k * 60, GY - 60 - k * 22);
       B.rock(520, 70, GY - 150);                  // pico de gelo: passe por cima
       B.coins(540, GY - 230, 2, 40);
