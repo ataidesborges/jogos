@@ -119,7 +119,11 @@ function goBackFromRun(){
 function earnToken(){
   tokens++;
   saveTokens();
-  showMap('ganhou');
+  // acertou as 10: já abre a próxima fase (com o botão Jogar grande), sem passar pelo mapa.
+  // Na primeira vez mostra o mapa com a história; sem fase nova, mostra o mapa.
+  const nx = nextLevel();
+  if(nx && mapProg.intro){ say('Você ganhou uma ficha!', 0.95); playLevel(nx); }
+  else showMap('ganhou');
 }
 
 // ---------- história (balões de fala) ----------
