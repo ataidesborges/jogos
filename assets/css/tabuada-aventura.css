@@ -552,3 +552,7 @@ i.coin{
   .ta-overlay.ov-start .ta-ov-card{max-height:calc(100% - 26cqh);}
   .ta-go-big{height:clamp(46px, 20cqh, 80px); font-size:clamp(20px, 8cqh, 34px);}
 }
+/* estrela da tabuada bem grande também na Tabuada Aventura */
+.ta-table-star{top:-15px !important; right:-11px !important; font-size:27px !important; -webkit-text-stroke:1.6px #B45309 !important; text-shadow:0 0 8px rgba(250,204,21,.9), 0 2px 3px rgba(180,83,9,.5); z-index:1;}
+.ta-tables{row-gap:14px; padding-top:6px;}
+.ta-table-star{-webkit-text-stroke:2px #7C2D12 !important; text-shadow:0 0 6px #fff, 0 0 12px rgba(250,204,21,.9) !important;}

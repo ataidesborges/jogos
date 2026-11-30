@@ -121,5 +121,7 @@ i.turma-coin{
 .aventura-wait span{font-size:46px; animation:aventuraPulo .8s ease-in-out infinite;}
 @keyframes aventuraPulo{50%{transform:translateY(-10px);}}
 body.aventura-on{overflow:hidden;}
-/* loja: botão de voltar ao jogo também no alto */
-.shop-top-back.shop-top-back{align-self:center; margin:0 auto 12px; min-height:48px; font-size:clamp(16px, 2.2vw, 20px) !important; padding:8px 24px !important;}
+/* loja: botão de voltar ao jogo, verde e bem grande (no alto e no fim) */
+.shop-back-big.shop-back-big{align-self:center; min-height:clamp(64px, 9vw, 84px); padding:10px 34px !important; font-size:clamp(20px, 3vw, 28px) !important; max-width:100%; white-space:normal; text-align:center; line-height:1.15;}
+#taShopTopBack{margin:0 auto 14px; display:flex;}
+#taShopClose[hidden]{display:none !important;}

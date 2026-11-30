@@ -726,6 +726,22 @@ function setupFullscreen(){
       setTimeout(()=>{ if(!isNative() && !pseudo) setPseudo(true); }, 700);
     }catch(err){ setPseudo(true); }
   });
+  // voltou da loja (?fs=1): o jogo já abre em tela cheia. O navegador só deixa a
+  // tela cheia "de verdade" depois de um toque, então começa ocupando a página
+  // e, no primeiro toque, passa para a tela cheia do aparelho.
+  if(/[?&]fs=1(&|$)/.test(location.search)){
+    history.replaceState(null, '', location.pathname + location.search.replace(/([?&])fs=1(&|$)/, (m, a, b) => b ? a : '').replace(/[?&]$/, ''));
+    if(window.parent === window){
+      pseudo = true;
+      const upgrade = ()=>{
+        document.removeEventListener('pointerdown', upgrade, true);
+        if(!pseudo || isNative()) return;
+        const req = gameWindow.requestFullscreen || gameWindow.webkitRequestFullscreen;
+        try{ const r = req && req.call(gameWindow); if(r && r.catch) r.catch(()=>{}); }catch(err){}
+      };
+      document.addEventListener('pointerdown', upgrade, true);
+    }
+  }
   const onChange = ()=>{ if(isNative()) pseudo = false; paint(); };
   document.addEventListener('fullscreenchange', onChange);
   document.addEventListener('webkitfullscreenchange', onChange);
@@ -1085,6 +1101,9 @@ function endRound(level, hits, total){
 (function gameTopbar(){
   if(!document.querySelector('.page-hero') || !document.querySelector('.topbar')) return;
   document.body.classList.add('game-page');
+  // segurar o dedo no jogo não abre o menu do navegador (copiar, salvar imagem...)
+  document.addEventListener('contextmenu', e=>{ if(!e.target.closest('.sobre-jogo, input, textarea')) e.preventDefault(); });
+  document.addEventListener('dragstart', e=>{ if(e.target.tagName === 'IMG') e.preventDefault(); });
   const a = document.createElement('a');
   a.className = 'home-fab';
   a.href = 'index.html';

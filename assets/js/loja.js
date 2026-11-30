@@ -47,24 +47,25 @@ function backTarget(){
 }
 function goBack(){
   const t = backTarget();
-  location.href = t ? t.url : 'index.html';
+  // volta para o jogo já em tela cheia
+  location.href = t ? t.url + (t.url.indexOf('?') >= 0 ? '&' : '?') + 'fs=1' : 'index.html';
 }
 (function backLabels(){
   const t = backTarget();
   const btn = document.getElementById('taShopClose');
-  if(btn) btn.textContent = t ? `◀ Voltar ao jogo${t.name ? ': ' + t.name : ''}` : '◀ Voltar ao início';
+  if(!btn) return;
+  // veio da página inicial: sem botão de voltar (a casinha do canto já leva ao início)
+  if(!t){ btn.hidden = true; return; }
+  btn.textContent = `◀ Voltar ao jogo${t.name ? ': ' + t.name : ''}`;
+  btn.classList.add('shop-back-big');
   // o mesmo botão também lá em cima, para não precisar rolar a loja inteira
   const shop = document.getElementById('taShop');
-  if(btn && shop && !document.getElementById('taShopTopBack')){
+  if(shop && !document.getElementById('taShopTopBack')){
     const top = btn.cloneNode(true);
     top.id = 'taShopTopBack';
-    top.classList.add('shop-top-back');
     top.addEventListener('click', goBack);
     shop.insertBefore(top, shop.firstChild);
   }
-  // o botão redondo do canto também volta para o jogo
-  const fab = document.querySelector('.home-fab');
-  if(fab && t){ fab.href = t.url; fab.title = 'Voltar ao jogo'; fab.setAttribute('aria-label', 'Voltar ao jogo'); fab.querySelector('span').textContent = '◀'; }
 })();
 function showQuiz(){ goBack(); }
 function showPicker(){ goBack(); }

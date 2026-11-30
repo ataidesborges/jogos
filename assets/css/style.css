@@ -961,3 +961,10 @@ body.game-page .stars-reset{display:none;}           /* até ir para a seção d
 .btn-other.btn-other:active{transform:translateY(2px); box-shadow:0 1px 0 #991B1B !important;}
 /* no fim da fase: o jogar em cima, grande; o mapa embaixo, pequeno */
 .ta-ov-btns.ta-ov-col{flex-direction:column; align-items:center; gap:10px;}
+
+/* ---------- Jogando: segurar o dedo na tela não seleciona texto nem abre menu ---------- */
+body.game-page{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+body.game-page img{-webkit-user-drag:none; user-drag:none;}
+/* a seção "Sobre o jogo" (BNCC) continua podendo ser copiada pelo professor */
+body.game-page .sobre-jogo, body.game-page .sobre-jogo *{-webkit-user-select:text; user-select:text;}
+body.game-page input, body.game-page textarea{-webkit-user-select:text; user-select:text;}
