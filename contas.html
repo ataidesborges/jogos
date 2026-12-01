@@ -2,106 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
-<title>Contas com Figuras — Tio Tatá - Jogos</title>
-<meta name="theme-color" content="#6C47FF">
-<link rel="icon" href="assets/images/tio-tata-icone.png" type="image/png">
-<link rel="apple-touch-icon" href="assets/images/app-icone-180.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tio Tatá">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=202611301726">
-<link rel="stylesheet" href="assets/css/quiz.css?v=202611301726">
-<link rel="stylesheet" href="assets/css/math.css?v=202611301726">
-<link rel="stylesheet" href="assets/css/turma.css?v=202611301726">
+<title>Tabuada Aventura — Tio Tatá - Jogos</title>
+<meta http-equiv="refresh" content="0; url=tabuada-aventura.html">
+<script>location.replace('tabuada-aventura.html');</script>
 </head>
-<body data-turma="off" style="--accent:#EA580C; --accent-50:#FFEDD5; --grad:linear-gradient(135deg, #EA580C 0%, #FACC15 100%); --glow:rgba(234,88,12,.42);">
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="index.html" aria-label="Tio Tatá - Jogos"><img src="assets/images/tio-tata-rosto.webp" alt="" width="40" height="40">Tio Tatá<span class="brand-sub">Jogos</span></a>
-    <a class="back-link" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>Todos os jogos</a>
-  </div>
-</header>
-
-<section class="page-hero">
-  <div class="page-hero-inner">
-  <div class="page-head">
-    <span class="page-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h6M8 9v6M14 10h5M14 14h5"/></svg></span>
-    <div>
-      <h1>Contas com Figuras</h1>
-      <p class="subtitle">Some, subtraia ou multiplique olhando as figuras — e toque no resultado certo.</p>
-    </div>
-  </div>
-  <img class="page-art" src="assets/images/banana.webp" alt="" aria-hidden="true">
-  </div>
-</section>
-
-<main class="wrap wrap-overlap">
-  <div class="game-window" id="gameWindow">
-  <div class="levels" role="group" aria-label="Nível">
-    <button class="level-btn active" data-level="somar">Somar <small>+</small></button>
-    <button class="level-btn" data-level="subtrair">Subtrair <small>−</small></button>
-    <button class="level-btn" data-level="multiplicar">Multiplicar <small>×</small></button>
-  </div>
-  <div class="cs-tables" id="csTables" role="group" aria-label="Escolher a tabuada"></div>
-
-  <div class="progress-row">
-    <span class="progress-pill cs-tab-pill" id="csTabPill">Livre</span>
-    <span class="progress-pill" id="qProgress">Rodada 1</span>
-    <span class="progress-pill score-pill" id="qScore">0 pontos</span>
-    <span class="progress-pill" id="csFicha" title="Acertos para ganhar uma ficha da Tabuada Aventura">🎟️ 0/10</span>
-    <button id="csMapBtn" class="m-new-btn cs-map-btn" type="button" title="Mapa da aventura"><span aria-hidden="true">🗺️</span><span class="cs-btn-txt">Mapa</span><span class="cs-coin-pill"><span aria-hidden="true">🎟️</span><b id="csTokens">0</b></span></button>
-    <button id="csShopBtn" class="m-new-btn cs-shop-btn" type="button" title="Loja: compre coisinhas com as moedas"><span aria-hidden="true">🛒</span><span class="cs-btn-txt">Loja</span><span class="cs-coin-pill"><i class="turma-coin" aria-hidden="true"></i><b data-turma-coins>0</b></span></button>
-    <button id="csCharBtn" class="m-new-btn cs-char-btn" type="button" title="Trocar personagem"><canvas width="30" height="30" data-turma-icon aria-hidden="true"></canvas><span class="cs-btn-txt">Personagem</span></button>
-    <button id="qNewBtn" class="m-new-btn">Novo jogo</button>
-    <button id="voiceBtn" class="voice-btn" type="button"></button>
-    <button id="soundBtn" title="Ligar/desligar o som"></button>
-  </div>
-
-  <div class="q-stage cs-stage" id="qStage">
-    <div class="cs-visual" id="csVisual" aria-hidden="true"></div>
-    <div class="cs-expr" id="csExpr" aria-live="polite"></div>
-    <div class="ct-ask"><p class="q-question" id="qQuestion">Qual é o resultado?</p><button class="q-listen ct-listen" id="qListen" aria-label="Ouvir a conta"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>
-    <div class="q-options" id="qOptions"></div>
-  </div>
-
-  <div class="q-final" id="qFinal" hidden>
-    <div class="q-final-emoji">🏆</div>
-    <div class="q-final-msg">Muito bem!</div>
-    <div class="q-final-sub" id="qFinalText"></div>
-    <button id="qAgainBtn" class="m-new-btn btn-play">Jogar de novo</button>
-  </div>
-  </div>
-
-  <section class="card gallery-wrap" aria-labelledby="albumTitle">
-    <div class="album-head">
-      <div>
-        <h2 class="gallery-title" id="albumTitle">Álbum de figurinhas</h2>
-        <p class="album-sub" id="albumCount">0 figurinhas coletadas</p>
-      </div>
-      <button id="albumToggleBtn" aria-expanded="false">Ver álbum</button>
-    </div>
-    <div class="album-bar"><span id="albumBar"></span></div>
-    <div class="gallery" id="gallery"></div>
-  </section>
-</main>
-
-<footer class="site-footer">
-  <div class="site-footer-inner">
-    <span>© Tio Tatá - Jogos · Alfabetização e matemática brincando</span>
-    <a href="index.html">Ver todos os jogos</a>
-  </div>
-</footer>
-<script src="assets/js/word-bank.js?v=202611301726"></script>
-<script src="assets/js/shared-utils.js?v=202611301726"></script>
-<script src="assets/js/ta-personagens.js?v=202611301726"></script>
-<script src="assets/js/turma.js?v=202611301726"></script>
-<script src="assets/js/math-utils.js?v=202611301726"></script>
-<script src="assets/js/contas.js?v=202611301726"></script>
+<body>
+<p>O jogo Contas com Figuras agora faz parte da <a href="tabuada-aventura.html">Tabuada Aventura</a> (botão 💡 Dica).</p>
 </body>
 </html>

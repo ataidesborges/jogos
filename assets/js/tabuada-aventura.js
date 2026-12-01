@@ -251,8 +251,49 @@ function afterSpeech(fn, ms){
   nextTimer = setTimeout(go, ms);
 }
 
+// ---------- Dica: a conta com figuras (para quem tem mais dificuldade) ----------
+// Somar: dois grupos. Subtrair: as que saem ficam riscadas. Multiplicar: t grupos
+// de n. Dividir: as figuras repartidas em grupos iguais. Em fileiras de 5.
+const taHint = $('taHint');
+function hintFig(item, extra){ return `<span class="cs-fig${extra ? ' ' + extra : ''}"><img src="${item.art}" alt=""></span>`; }
+function hideHint(){ taHint.hidden = true; taHint.innerHTML = ''; taQuiz.classList.remove('hint-on'); }
+function fitHint(){
+  if(taHint.hidden) return;
+  const fs = document.getElementById('gameWindow').classList.contains('is-fs');
+  const maxH = fs ? Math.max(110, window.innerHeight * .3) : Math.min(320, window.innerHeight * .42);
+  let px = 56;
+  taHint.style.setProperty('--fig', px + 'px');
+  // na tela cheia as respostas também precisam continuar à vista, sem rolar
+  const optsOut = ()=> fs && qOptions.getBoundingClientRect().bottom > window.innerHeight - 6;
+  while(px > 14 && (taHint.scrollHeight > maxH || taHint.scrollWidth > taHint.clientWidth + 1 || optsOut())){
+    px -= 3; taHint.style.setProperty('--fig', px + 'px');
+  }
+}
+function showHint(){
+  if(!current || taQuiz.hidden) return;
+  if(!taHint.hidden){ hideHint(); return; } // tocou de novo: esconde
+  if(!current.item) current.item = randomCountable();
+  const {a, b, item} = current, f = hintFig(item);
+  const grid = n => `style="grid-template-columns:repeat(${Math.min(5, n)}, auto)"`;
+  const groups = (k, n) => `<div class="cs-boxes">${`<div class="cs-box" style="--cols:${Math.min(5, n)}">${f.repeat(n)}</div>`.repeat(k)}</div>`;
+  let html;
+  if(mode === 'somar') html = `<div class="cs-group" ${grid(a)}>${f.repeat(a)}</div><div class="cs-sign">+</div><div class="cs-group" ${grid(b)}>${f.repeat(b)}</div>`;
+  else if(mode === 'subtrair') html = `<div class="cs-group" ${grid(a)}>${f.repeat(a - b)}${hintFig(item, 'gone').repeat(b)}</div>`;
+  else if(mode === 'multiplicar') html = groups(a, b);     // a grupos de b
+  else html = groups(b, current.answer);                  // a repartido em b grupos iguais
+  taHint.innerHTML = html;
+  taHint.className = 'cs-visual tab ta-hint mode-' + (mode === 'dividir' ? 'multiplicar' : mode);
+  taHint.hidden = false;
+  taQuiz.classList.add('hint-on');
+  fitHint();
+  say(mode === 'subtrair' ? 'Conte as figuras que sobraram!' : mode === 'dividir' ? 'Quantas figuras tem em cada grupo?' : 'Conte as figuras!', 0.95, true);
+}
+$('taHintBtn').addEventListener('click', showHint);
+window.addEventListener('resize', fitHint);
+
 function loadProblem(){
   clearTimeout(nextTimer);
+  hideHint();
   locked = false;
   const p = current = makeProblem();
   taExpr.innerHTML = `<span>${p.a}</span><span class="op">${SIGN[mode]}</span><span>${p.b}</span><span class="op">=</span><span class="ans">?</span>`;
