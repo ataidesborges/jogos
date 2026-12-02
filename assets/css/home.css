@@ -440,3 +440,9 @@ html{scroll-behavior:smooth;}
 /* estrelas no canto de baixo à direita (não cobrem o nome do jogo na capa) */
 .game-win .card-stars{left:auto; top:auto; right:12px; bottom:12px;}
 @media (max-width:480px){ .game-win .card-stars{right:6px; bottom:8px;} }
+
+/* celular: sem o desenho do Tio Tatá no topo, para os jogos aparecerem antes */
+@media (max-width:640px){
+  .hero-art{display:none;}
+  .hero-inner{gap:0;}
+}
