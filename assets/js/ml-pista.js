@@ -9,7 +9,7 @@ const CELL = 200;     // tamanho das "gavetas" que guardam os pedaços de chão 
 
 function build(fase){
   const t = {
-    polys:[], segs:[], grid:new Map(), spots:[], cps:[], ramps:[], bridges:[], decor:[], water:[], tips:[], loops:[], boosts:[], dyn:[], dynSegs:[], time:0, dt:1 / 240,
+    polys:[], segs:[], grid:new Map(), spots:[], cps:[], ramps:[], bridges:[], decor:[], water:[], tips:[], loops:[], boosts:[], dyn:[], dynSegs:[], time:0, dt:1 / 240, forks:[], signs:[], decks:[],
     finishX:0, waterY:fase.water || 170, bottom:(fase.water || 170) + 900,
   };
   let x = -500, y = -260, cur = null, lastLip = null;
@@ -39,6 +39,7 @@ function build(fase){
     // buraco com água (depois de uma rampa). dy: o outro lado fica mais baixo
     gap(G, dy, spot){
       t.water.push([x, x + G]);
+      if(G > 0 && t.ramps.length && Math.abs(t.ramps[t.ramps.length - 1].x1 - x) < 2) t.ramps[t.ramps.length - 1].water = true;
       if(spot && lastLip){ // letra no meio do pulo, no caminho de uma moto que vem rápido
         const v = 640, vx = v * Math.cos(lastLip.ang), vy = -v * Math.sin(lastLip.ang), tt = (G * .5) / vx;
         t.spots.push({x:x + G * .5, y:lastLip.y + vy * tt + .5 * 1150 * tt * tt - 34, air:true});
@@ -64,6 +65,46 @@ function build(fase){
     tip(text, dx){ t.tips.push({x:x + (dx || 0), text}); },
     decor(type, dx){ t.decor.push({type, x:x + (dx || 0), y}); },
     finish(){ t.finishX = x; },
+    // ----- bifurcação: dois caminhos, uma letra em cada -----
+    // Antes dela, uma placa mostra as duas letras. Depois vêm um impulsionador e uma rampa grande:
+    //  · acelerando no impulso, a moto voa até o DEQUE DE CIMA (alto, de madeira);
+    //  · freando no impulso, ela só dá um pulinho e segue pelo CAMINHO DE BAIXO, a própria pista,
+    //    passando por baixo do deque. Os dois caminhos voltam a ser um só depois do deque.
+    // G: distância da boca da rampa até o deque · P: comprimento do deque · H: altura do deque
+    fork(G, P, H){
+      const id = t.forks.length, road = y;
+      t.signs.push({x:x - 300, y:road, fork:id});
+      ops.flat(80); ops.boost(320); ops.kicker(150, 105); // impulso longo (sempre chega embalado) + rampa ~35°
+      const lip = x;
+      start('ground'); x = lip; y = road; cur.pts[0] = [x, y];
+      const deckY = road - H, x0 = lip + G, x1 = lip + G + P;
+      ops.flat(G + P + 520);
+      // deque grosso (bloco de madeira): a moto não fica "presa" com uma roda em cada lado
+      t.polys.push({mat:'deck', pts:[[x0, deckY], [x1, deckY], [x1, deckY + 26], [x0, deckY + 26], [x0, deckY]]});
+      t.decks.push({x0, x1, y:deckY, floor:road});
+      const up = {x:(x0 + x1) / 2, y:deckY - 58, fork:id, side:'up'}, down = {x:(x0 + x1) / 2 - 60, y:road - 58, fork:id, side:'down'};
+      t.spots.push(up, down);
+      t.forks.push({id, lip, x0, x1, road, deckY, up, down});
+      lastLip = null;
+    },
+    // ----- vale com salto: rampa antes de um vale raso -----
+    //  · com embalo, a moto voa por cima do vale e pega a letra que está no ar (rota alta);
+    //  · sem embalo, ela desce pelo vale (seguro) e passa pela letra do fundo (rota baixa),
+    //    que é uma letra errada ou nenhuma. A subida de volta é suave.
+    // W: largura do vale · D: fundura
+    vale(W, D){
+      const id = t.forks.length, road = y;
+      t.signs.push({x:x - 300, y:road, fork:id, kind:'vale'});
+      ops.flat(60); ops.boost(260); ops.kicker(104, 48);
+      const lip = x, s1 = W * .55, s2 = W * .4, fl = W - s1 - s2; // descida longa e suave (~25°), subida curta e baixa
+      // a descida começa na própria boca da rampa (quem vem devagar rola por cima da quina, não cai)
+      start('ground'); x = lip; y = road - 48; cur.pts[0] = [x, y];
+      ops.slope(s1, D + 48); ops.flat(fl); ops.slope(s2, -D);
+      const up = {x:lip + 235, y:road - 150, fork:id, side:'up', air:true}, down = {x:lip + W * .58, y:road + D - 58, fork:id, side:'down'};
+      t.spots.push(up, down);
+      t.forks.push({id, kind:'vale', lip, x0:lip, x1:lip + W, road, deckY:road, up, down});
+      lastLip = null;
+    },
     // ----- peças que se mexem (cada uma tem desenho próprio no jogo) -----
     // impulsionador: faixa no chão que empurra a moto (dá mais velocidade)
     boost(L){ t.boosts.push({x0:x, x1:x + L, y}); ops.flat(L); },
@@ -139,6 +180,7 @@ function build(fase){
       if(len < .01) continue;
       const s = {ax, ay, bx, by, nx:(by - ay) / len, ny:-(bx - ax) / len, len, mat:p.mat};
       if(p.mat === 'loop'){ s.loop = p.loop; s.half = p.half; }
+      if(p.mat === 'deck' && i > 0) s.soft = true; // lados e baixo do deque: bater ali não derruba (só empurra)
       t.segs.push(s);
       for(let c = Math.floor((Math.min(ax, bx) - 40) / CELL); c <= Math.floor((Math.max(ax, bx) + 40) / CELL); c++){
         if(!t.grid.has(c)) t.grid.set(c, []);
@@ -166,6 +208,7 @@ function build(fase){
     t.time = 0;
     for(const o of t.dyn){
       if(o.type === 'saw'){ o.a = -o.ang; o.w = 0; }
+      if(o.type === 'elev') o.clock = 0;
       if(o.type === 'wob'){ o.off.fill(0); o.vel.fill(0); }
       if(o.type === 'crum'){ o.state = 0; o.y = o.y0; o.vy = 0; o.rot = 0; o.segs[0].on = true; }
     }
@@ -177,7 +220,19 @@ function build(fase){
     const c = bike ? bike.center() : null;
     for(const o of t.dyn){
       if(o.type === 'elev'){
-        const T = ELEV[0] + ELEV[1] + ELEV[2] + ELEV[3], k = t.time % T;
+        // a moto entrando ou saindo (uma roda em cada lado): o elevador espera, para não prensar
+        const T = ELEV[0] + ELEV[1] + ELEV[2] + ELEV[3];
+        let hold = false;
+        if(bike){
+          const xs = [bike.R.x, bike.F.x], kk = o.clock % T;
+          const atBottom = kk < ELEV[0], atTop = kk >= ELEV[0] + ELEV[1] && kk < ELEV[0] + ELEV[1] + ELEV[2];
+          const ys = [bike.R.y, bike.F.y];
+          // uma roda no chão e outra na plataforma, perto de uma das pontas: espera
+          if(xs.some(x => x > o.xe + 2) && xs.some(x => x < o.xe - 2) && Math.max(...ys) > o.yLow - 150 && o.y > o.yLow - 120) hold = true;
+          if(xs.some(x => x > o.x1 + 2) && xs.some(x => x < o.x1 - 2) && Math.min(...ys) < o.yHigh + 90 && o.y < o.yHigh + 120) hold = true;
+        }
+        if(!hold) o.clock += dt;
+        const k = o.clock % T;
         let u;
         if(k < ELEV[0]) u = 0;
         else if(k < ELEV[0] + ELEV[1]) u = smooth((k - ELEV[0]) / ELEV[1]);
@@ -188,8 +243,10 @@ function build(fase){
         setSeg(o.segs[0], o.x0, o.y, o.x1, o.y);            // em cima da plataforma
         setSeg(o.segs[1], o.x1, o.y + 26, o.x0, o.y + 26);  // embaixo (não deixa atravessar por baixo)
         // cancela na beira: fechada enquanto a plataforma não está embaixo (a moto espera, não cai)
-        o.gate = o.u > .02;
-        setSeg(o.segs[2], o.xe - 4, o.yLow, o.xe - 4, o.yLow - 56); o.segs[2].on = o.gate;
+        // (não fecha em cima de uma roda)
+        const want = o.u > .02, wheelAt = bike && [bike.R, bike.F].some(p => Math.abs(p.x - (o.xe - 40)) < 34 && p.y > o.yLow - 90);
+        o.gate = want && (o.gate || !wheelAt);
+        setSeg(o.segs[2], o.xe - 40, o.yLow, o.xe - 40, o.yLow - 56); o.segs[2].on = o.gate; // (um pouco antes da beirada)
       } else if(o.type === 'saw'){
         // a moto em cima da prancha: desce para o lado dela; sem moto, volta devagar à posição de subir
         let on = false;
@@ -245,6 +302,16 @@ function build(fase){
     }
   };
   t.inLoop = c => t.loops.find(L => Math.abs(c.x - L.cx) < L.r + 60 && c.y > L.cy - L.r - 80 && c.y < L.y0 + 10) || null;
+  // o chão logo abaixo de (px, py): o primeiro que estiver embaixo do ponto
+  t.groundBelow = (px, py) => {
+    let best = null;
+    t.near(px).forEach(s => {
+      if(s.loop !== undefined || px < Math.min(s.ax, s.bx) || px > Math.max(s.ax, s.bx) || Math.abs(s.bx - s.ax) < 1) return;
+      const yy = s.ay + (s.by - s.ay) * (px - s.ax) / (s.bx - s.ax);
+      if(yy >= py - 30 && (best === null || yy < best)) best = yy;
+    });
+    return best;
+  };
   // altura do chão em x (o chão mais alto ali), ou null se for água
   t.groundAt = px => {
     let best = null;
@@ -265,109 +332,90 @@ return {build};
 // Pedaços: flat(comprimento) · slope(comprimento, desce +/sobe -) · hill(comprimento, altura, letra?)
 // kicker(comprimento, altura) + gap(largura, desce, letra?) · bridge(comprimento, letra?) · loop(raio)
 // boost(comprimento) · elevator(largura, altura) · seesaw(comprimento, graus) · wobble(comprimento, letra?) · crumble(comprimento)
+// fork(vão, deque, altura): bifurcação com placa, impulso e rampa; letra certa num caminho e errada no outro
 // spot(dx, altura): lugar de letra · check(): bandeirinha · tip(texto, dx): aviso na tela · decor(tipo, dx) · finish(): chegada
 // A Praia tem 7 fases: as 6 primeiras são curtas e cada uma ensina uma coisa nova;
 // a 7ª (Grande desafio) junta tudo. Na largada a moto fica em x = 0 (a pista começa em -300),
 // por isso a primeira reta tem 300 a mais do que o embalo que ela dá.
 const ML_FASES = [
+  // Cada fase: trechos curtos de preparação → obstáculo → ação → recuperação.
   {
-    id:'praia1', name:'Primeiro passeio', novo:'Acelerar e dar os primeiros pulos', mundo:'praia', words:'facil', maxLen:5, water:260,
+    id:'praia1', name:'Primeiro passeio', novo:'Acelerar, pular a primeira rampa e pegar as letras', mundo:'praia', words:'facil', maxLen:5, water:260,
     pista:[
-    ['decor', 'start', 40], ['flat', 760], ['spot', -150],
-    ['hill', 520, 60, true], ['flat', 260], ['check'], ['flat', 700],
-    ['kicker', 104, 48], ['gap', 155, 20, true], ['slope', 200, 24], ['flat', 300],
-    ['hill', 170, 28], ['hill', 170, 28], ['hill', 170, 34, true], ['hill', 170, 28], ['hill', 170, 28], ['flat', 300],
-    ['spot', -150], ['flat', 300], ['finish'], ['decor', 'finish'], ['flat', 900],
+    ['decor', 'start', 40], ['flat', 700], ['spot', -150],
+    ['hill', 420, 50, true], ['flat', 300], ['check'], ['flat', 600],
+    ['kicker', 104, 48], ['gap', 140, 20, true], ['slope', 200, 24], ['flat', 260],
+    ['hill', 170, 28], ['hill', 170, 34, true], ['hill', 170, 28], ['flat', 260],
+    ['spot', -150], ['flat', 200], ['finish'], ['decor', 'finish'], ['flat', 900],
   ],
   },
   {
-    id:'praia2', name:'Ponte que balança', novo:'Atravessar a ponte que balança', mundo:'praia', words:'facil', maxLen:5, water:260,
+    id:'praia2', name:'Dois caminhos', novo:'Bifurcação: acelere no impulso para subir ao deque, freie para seguir por baixo. Vá pelo caminho da letra certa!', mundo:'praia', words:'facil', maxLen:4, water:260,
     pista:[
-    ['decor', 'start', 40], ['flat', 760], ['spot', -150],
-    ['hill', 320, 40, true], ['flat', 260], ['tip', 'Ponte que balança! Siga em frente ➡', -200],
-    ['wobble', 560, true], ['flat', 260], ['check'], ['flat', 720],
-    ['kicker', 118, 55], ['gap', 160, 30, true], ['slope', 220, 30], ['flat', 300], ['spot', -150],
-    ['hill', 620, 105, true], ['flat', 300], ['wobble', 440], ['flat', 300], ['spot', -150],
+    ['decor', 'start', 40], ['flat', 700], ['spot', -150], ['flat', 600],
+    ['fork', 185, 360, 155], ['flat', 200],
+    ['hill', 170, 28], ['hill', 170, 34, true], ['hill', 170, 28], ['flat', 200], ['check'], ['flat', 300],
+    ['fork', 185, 360, 155], ['flat', 260], ['spot', -150],
     ['flat', 200], ['finish'], ['decor', 'finish'], ['flat', 900],
   ],
   },
   {
-    id:'praia3', name:'Sobe e desce', novo:'Gangorra e degraus: incline a moto', mundo:'praia', words:'facil', maxLen:5, water:260,
+    id:'praia3', name:'Vale e saltos', novo:'Embalo! Pule a água e voe por cima do vale para pegar a letra no ar', mundo:'praia', words:'facil', maxLen:5, water:300,
     pista:[
-    ['decor', 'start', 40], ['flat', 760], ['spot', -150],
-    ['hill', 420, 70], ['hill', 420, 90, true], ['flat', 260], ['tip', 'Gangorra! Ela vira quando você passa do meio', -200],
-    ['seesaw', 320, 16], ['flat', 200], ['spot', -100], ['check'], ['flat', 300],
-    ['slope', 100, -45], ['flat', 240], ['slope', 100, -45], ['flat', 240], ['spot', -120], ['slope', 100, -45], ['flat', 320],
-    ['slope', 420, 180], ['flat', 300], ['seesaw', 320, 16], ['flat', 300], ['spot', -150],
+    ['decor', 'start', 40], ['flat', 1000], ['spot', -300],
+    ['kicker', 104, 48], ['gap', 150, 20, true], ['slope', 200, 24], ['flat', 600],
+    ['kicker', 118, 55], ['gap', 160, 30, true], ['slope', 220, 30], ['flat', 300], ['check'], ['flat', 500],
+    ['vale', 520, 60], ['flat', 300], ['spot', -150], ['flat', 300],
+    ['kicker', 100, 47], ['gap', 130, 10, true], ['flat', 300], ['spot', -150],
     ['flat', 200], ['finish'], ['decor', 'finish'], ['flat', 900],
   ],
   },
   {
-    id:'praia4', name:'Ilhas e elevador', novo:'Pular de ilha em ilha e esperar o elevador', mundo:'praia', words:'facil', maxLen:5, water:260,
+    id:'praia4', name:'Peças que se mexem', novo:'Ponte que balança, gangorra e piso que quebra: não pare em cima!', mundo:'praia', words:'facil', maxLen:5, water:300,
     pista:[
-    ['decor', 'start', 40], ['flat', 1060], ['spot', -400],
-    ['kicker', 100, 47], ['gap', 150, 10], ['flat', 420], ['spot', -160],
-    ['kicker', 100, 47], ['gap', 130, 10, true], ['flat', 240], ['check'], ['flat', 300],
-    ['crumble', 340], ['flat', 420], ['spot', -200], ['tip', 'Espere o elevador ⬆', -320], ['elevator', 260, 170], ['flat', 400], ['spot', -200],
+    ['decor', 'start', 40], ['flat', 700], ['spot', -150], ['tip', 'Ponte que balança! Siga em frente ➡', -100],
+    ['wobble', 560, true], ['flat', 260], ['tip', 'Gangorra! Ela vira quando você passa do meio', -200],
+    ['seesaw', 320, 16], ['flat', 260], ['spot', -130], ['check'], ['flat', 300], ['tip', 'Piso que quebra! Não pare em cima', -200],
+    ['crumble', 340], ['flat', 500], ['spot', -200],
+    ['vale', 520, 60], ['flat', 300], ['spot', -150],
     ['flat', 200], ['finish'], ['decor', 'finish'], ['flat', 900],
   ],
   },
   {
-    id:'praia5', name:'Freio na descida', novo:'Frear na hora certa', mundo:'praia', words:'facil', maxLen:5, water:420,
+    id:'praia5', name:'Freio na descida', novo:'Na descida listrada, segure o FREIO. Sem frear, a moto voa por cima da ilha', mundo:'praia', words:'facil', maxLen:5, water:440,
     pista:[
-    ['decor', 'start', 40], ['flat', 760], ['spot', -150],
-    ['hill', 300, 40, true], ['flat', 300], ['check'], ['flat', 500], ['tip', 'Freie na descida! ⏬', -300],
+    ['decor', 'start', 40], ['flat', 700], ['spot', -150],
+    ['hill', 300, 40, true], ['flat', 200], ['check'], ['flat', 500], ['tip', 'Freie na descida! ⏬', -300],
     ['slope', 420, 120], ['gap', 0, 150], ['flat', 280], ['spot', -140, 46], ['kicker', 100, 47], ['gap', 100, 10], ['flat', 420], ['spot', -200],
-    ['slope', 400, -190], ['flat', 300], ['hill', 300, 50, true], ['flat', 300], ['spot', -150],
+    ['slope', 400, -190], ['flat', 300],
+    ['fork', 185, 360, 155], ['flat', 300], ['spot', -150],
     ['flat', 200], ['finish'], ['decor', 'finish'], ['flat', 900],
   ],
   },
   {
-    id:'praia6', name:'Impulso e looping', novo:'Impulsionador, salto gigante e looping', mundo:'praia', words:'facil', maxLen:5, water:560,
+    id:'praia6', name:'Impulso e looping', novo:'Impulsionador, salto gigante (dá para fazer mortal!) e o looping de 360°', mundo:'praia', words:'facil', maxLen:5, water:560,
     pista:[
     ['decor', 'start', 40], ['flat', 980], ['spot', -500], ['tip', 'Passe no impulso! Salto gigante! 🚀', -480], ['boost', 220],
     ['kicker', 180, 84], ['gap', 240, 300, true], ['slope', 300, 40], ['flat', 1200], ['spot', -700], ['tip', 'Looping! Segure o acelerador 🔄', -480],
     ['loop', 260, 1], ['flat', 700], ['spot', -200], ['check'], ['flat', 300],
-    ['hill', 300, 50, true], ['flat', 500], ['spot', -150],
+    ['fork', 185, 360, 155], ['flat', 300], ['spot', -150],
     ['flat', 200], ['finish'], ['decor', 'finish'], ['flat', 900],
   ],
   },
   {
-    // Grande desafio: 7 trechos com dificuldade crescente e uma bandeirinha no começo de cada um.
-    // A aquecimento · B lombadas e ponte que balança · C sobe e desce, gangorra e degraus · D ilhas, piso que quebra e elevador
-    // E freio na descida (sem frear, voa por cima da ilha) · F impulso, salto gigante e looping · G subida forte e salto final
-    id:'praia', name:'Grande desafio', novo:'Tudo junto: a pista inteira da Praia', mundo:'praia', words:'facil', maxLen:5, water:260,
+    // Grande desafio: tudo junto, em sequência curta e sem retas vazias
+    id:'praia', name:'Grande desafio', novo:'Tudo junto: deque, ponte, vale, gangorra, freio, salto gigante e looping', mundo:'praia', words:'facil', maxLen:5, water:620,
     pista:[
-    // A — aquecimento (fácil)
-    ['decor', 'start', 40], ['flat', 760], ['spot', -150],
-    ['hill', 520, 60, true], ['flat', 260], ['check'], ['flat', 700],
-    ['kicker', 104, 48], ['gap', 155, 20, true], ['slope', 200, 24], ['flat', 300],
-    // B — ondas e ponte
-    ['hill', 170, 28], ['hill', 170, 28], ['hill', 170, 34, true], ['hill', 170, 28], ['hill', 170, 28], ['flat', 260],
-    ['wobble', 560, true], ['flat', 260], ['check'], ['flat', 720],
-    ['kicker', 118, 55], ['gap', 160, 30, true], ['slope', 220, 30], ['flat', 300],
-    // C — sobe e desce
-    ['hill', 620, 105, true], ['flat', 200], ['hill', 420, 70], ['hill', 420, 90, true], ['flat', 260], ['seesaw', 320, 16], ['flat', 200], ['check'], ['flat', 300],
-    ['slope', 100, -45], ['flat', 240], ['slope', 100, -45], ['flat', 240], ['spot', -120], ['slope', 100, -45], ['flat', 320],
-    ['slope', 420, 180], ['flat', 300],
-    // D — ilhas
-    ['check'], ['flat', 760],
-    ['kicker', 100, 47], ['gap', 150, 10], ['flat', 420], ['spot', -160],
-    ['kicker', 100, 47], ['gap', 130, 10, true], ['flat', 240],
-    ['crumble', 340], ['flat', 420], ['tip', 'Espere o elevador ⬆', -320], ['elevator', 260, 170], ['flat', 260],
-    // E — freio antes da queda
-    ['check'], ['flat', 500], ['tip', 'Freie na descida! ⏬', -300],
-    ['slope', 420, 120], ['gap', 0, 150], ['flat', 280], ['spot', -140, 46], ['kicker', 100, 47], ['gap', 100, 10], ['flat', 420],
-    // F — salto gigante
-    ['slope', 400, -190], ['flat', 160],
-    ['check'], ['flat', 680], ['tip', 'Passe no impulso! Salto gigante! 🚀', -480], ['boost', 220],
+    ['decor', 'start', 40], ['flat', 700], ['spot', -150], ['flat', 600],
+    ['fork', 185, 360, 155], ['flat', 200], ['tip', 'Ponte que balança! Siga em frente ➡', -100],
+    ['wobble', 480, true], ['flat', 300], ['check'], ['flat', 400],
+    ['vale', 520, 60], ['flat', 200], ['tip', 'Gangorra! Ela vira quando você passa do meio', -150],
+    ['seesaw', 320, 16], ['flat', 260], ['spot', -130], ['check'], ['flat', 500], ['tip', 'Freie na descida! ⏬', -300],
+    ['slope', 420, 120], ['gap', 0, 150], ['flat', 280], ['spot', -140, 46], ['kicker', 100, 47], ['gap', 100, 10], ['flat', 300],
+    ['slope', 400, -190], ['flat', 160], ['check'], ['flat', 680], ['tip', 'Passe no impulso! Salto gigante! 🚀', -480], ['boost', 220],
     ['kicker', 180, 84], ['gap', 240, 300, true], ['slope', 300, 40], ['flat', 1200], ['tip', 'Looping! Segure o acelerador 🔄', -480],
-    ['loop', 260, 1], ['flat', 700], ['spot', -200],
-    // G — subida forte e final
-    ['check'], ['flat', 420], ['tip', 'Subida forte: incline para a frente ➡', -300],
-    ['slope', 220, -180], ['flat', 560], ['spot', -150],
-    ['kicker', 180, 84], ['gap', 205, 140, true], ['slope', 300, 120], ['flat', 300],
-    ['hill', 170, 30], ['hill', 170, 30], ['flat', 300], ['spot', -150],
+    ['loop', 260, 1], ['flat', 600], ['spot', -200], ['check'], ['flat', 300],
+    ['fork', 185, 360, 155], ['flat', 300], ['spot', -150],
     ['flat', 200], ['finish'], ['decor', 'finish'], ['flat', 900],
   ],
   },

@@ -56,11 +56,32 @@ function pickWord(){
 // as letras se espalham pela pista toda: a pista é dividida em tantos pedaços quantas
 // são as letras e cada letra cai num lugar sorteado do seu pedaço. A primeira fica num
 // lugar fácil (no chão); do meio para o fim, se houver, uma letra fica no meio de um pulo.
+// letra parecida que NÃO está na palavra (para o caminho errado da bifurcação)
+const LOOKALIKE = {A:'EO', B:'DP', C:'GO', D:'BP', E:'FA', F:'ET', G:'CQ', H:'NM', I:'LT', J:'IL', L:'IT', M:'NW', N:'MH', O:'QC', P:'BR', Q:'OG', R:'PB', S:'ZC', T:'FL', U:'VO', V:'UY', X:'ZK', Z:'SN'};
+function distractor(ch){
+  const w = word.word, opts = (LOOKALIKE[ch] || '').split('').filter(c => !w.includes(c));
+  if(opts.length) return opts[Math.floor(Math.random() * opts.length)];
+  const all = 'ABCDEFGILMNOPRSTUV'.split('').filter(c => !w.includes(c));
+  return all[Math.floor(Math.random() * all.length)];
+}
 function placeLetters(){
-  const spots = track.spots.slice().sort((a, b) => a.x - b.x);
+  // 1) bifurcações: a letra certa num caminho (cima ou baixo, sorteado) e uma errada no outro
   const chars = shuffle(word.word.split(''));
+  letters = [];
+  track.forks.forEach(f => {
+    f.upCh = f.downCh = null;
+    if(!chars.length) return;
+    const ch = chars.shift(), side = fase.forkSide || (Math.random() < .5 ? 'up' : 'down'), other = side === 'up' ? 'down' : 'up';
+    const bad = distractor(ch);
+    letters.push({ch, x:f[side].x, y:f[side].y, taken:false, ph:Math.random() * 6, spot:f[side], fork:f.id, pop:0});
+    letters.push({ch:bad, x:f[other].x, y:f[other].y, taken:false, ph:Math.random() * 6, spot:f[other], fork:f.id, wrong:true, pop:0});
+    f[side + 'Ch'] = ch; f[other + 'Ch'] = bad; f.right = side;
+  });
+  // 2) as outras letras se espalham pelos lugares comuns da pista
+  const spots = track.spots.filter(sp => sp.fork === undefined).sort((a, b) => a.x - b.x);
   const N = chars.length, S = spots.length;
-  letters = chars.map((ch, i) => {
+  if(!N || !S) return;
+  letters.push(...chars.map((ch, i) => {
     const group = spots.slice(Math.floor(i * S / N), Math.max(Math.floor(i * S / N) + 1, Math.floor((i + 1) * S / N)));
     let pool = group;
     if(i === 0) pool = group.filter(sp => !sp.air);
@@ -69,7 +90,7 @@ function placeLetters(){
     const sp = pool[Math.floor(Math.random() * pool.length)];
     sp.used = true;
     return {ch, x:sp.x, y:sp.y, taken:false, ph:Math.random() * 6, spot:sp, pop:0};
-  });
+  }));
 }
 function paintSlots(){
   $('mlSlots').innerHTML = slots.map(s => `<span class="ml-slot${s.shown ? ' on' : ''}">${s.shown ? s.ch : ''}</span>`).join('');
@@ -95,7 +116,7 @@ function startRun(){
   slots = word.word.split('').map(ch => ({ch, filled:false, shown:false}));
   placeLetters();
   flyers = []; parts = []; rider = null; banner = null;
-  runT = 0; crashes = 0; lastCp = null; cpGot = 0; helped = false; coinsRun = 0;
+  runT = 0; crashes = 0; lastCp = null; cpGot = 0; helped = false; coinsRun = 0; wrongs = 0; fallsHere = 0; helpOn = false;
   track.cps.forEach(c => c.got = false);
   input.gas = input.brake = input.back = input.fwd = 0;
   document.querySelectorAll('.ml-pb.on').forEach(b => b.classList.remove('on'));
@@ -169,9 +190,18 @@ function resume(){
 }
 
 // ---------- jogo ----------
+// quedas desde a última bandeirinha: depois de 3, a ajuda liga naquele trecho
+let fallsHere = 0, helpOn = false;
 function stepGame(){
   bike.input.gas = state === 'run' || state === 'ready' ? input.gas : 0;
   bike.input.brake = state === 'run' ? input.brake : 0;
+  if(helpOn && state === 'run'){
+    const c = bike.center(), v = bike.speed(DT);
+    // na descida do freio, a moto segura a velocidade sozinha
+    track.tips.forEach(tp => { if(/Freie/.test(tp.text) && c.x > tp.x - 50 && c.x < tp.x + 700 && v > 330){ bike.input.brake = 1; bike.input.gas = 0; } });
+    // antes de um salto sobre a água, acelera sozinha (sem frear)
+    track.ramps.forEach(r => { if(r.water && c.x > r.x0 - 420 && c.x < r.x1){ bike.input.gas = 1; bike.input.brake = 0; } });
+  }
   bike.input.lean = state === 'run' ? input.fwd - input.back : 0;
   if(state === 'ready' && input.gas){ state = 'run'; banner = null; }
   if(state === 'crash' && fallAt) return; // caiu no chão: a pose de queda fica parada
@@ -186,6 +216,12 @@ function stepGame(){
     else if(e.type === 'boost' && state === 'run'){ sfx('flip'); banner = {text:'Impulso! 🚀', t:1}; }
     else if(e.type === 'land' && state === 'run'){
       sfx('land'); landT = 0;
+      // voo longo e moto alinhada com o chão: pouso perfeito
+      const gA = track.groundBelow(bike.R.x, bike.R.y), gB = track.groundBelow(bike.F.x, bike.F.y);
+      if(e.air > .55 && gA !== null && gB !== null && Math.abs(Math.atan2(gB - gA, bike.F.x - bike.R.x) - bike.ang) < .3){
+        if(!banner || banner.t < 1) banner = {text:'Pouso perfeito! ✨', t:1.1};
+        for(let k = 0; k < 10; k++) part(bike.center().x, bike.center().y - 30, (Math.random() - .5) * 240, -120 - Math.random() * 160, .7, '#FFD23F', 4, 'star');
+      }
       for(let k = 0; k < 8; k++) part(bike.R.x + (Math.random() - .5) * 60, bike.R.y + 14, (Math.random() - .5) * 160, -60 - Math.random() * 80, .5, '#F6D58E', 6, 'dust');
     }
     else if(e.type === 'flip' && state === 'run'){
@@ -200,7 +236,7 @@ function stepGame(){
 let fallAt = null; // onde a moto caiu (para a pose de queda)
 function crash(water){
   state = 'crash'; crashT = 0; crashes++;
-  { const c0 = bike.center(), gy = track.groundAt(c0.x); fallAt = water || gy === null ? null : {x:c0.x, y:gy, dir:Math.cos(bike.ang) < 0 ? -1 : 1}; }
+  { const c0 = bike.center(), gy = track.groundBelow(c0.x, c0.y); fallAt = water || gy === null ? null : {x:c0.x, y:gy, dir:Math.cos(bike.ang) < 0 ? -1 : 1}; }
   const H0 = bike.H;
   sfx(water ? 'splash' : 'crash');
   if(water) for(let k = 0; k < 18; k++) part(bike.center().x + (Math.random() - .5) * 60, track.waterY, (Math.random() - .5) * 260, -200 - Math.random() * 260, .8, '#BDEBFF', 6, 'drop');
@@ -208,12 +244,15 @@ function crash(water){
 }
 function respawn(){
   const x = lastCp ? lastCp.x - 30 : 0;
+  fallsHere++;
+  if(fallsHere >= 3 && !helpOn){ helpOn = true; }
   bike.place(x);
   track.tips.forEach(tp => { if(tp.x > x) tp.shown = false; }); // o aviso aparece de novo
+  track.signs.forEach(S => { if(S.x > x) S.shown = false; });
   rider = null; fallAt = null;
   state = 'run'; recoverT = 0;
   snapCam();
-  banner = {text:'🚩 De volta à bandeirinha', t:1.5};
+  banner = helpOn ? {text:'🛟 Ajuda ligada neste trecho', t:2.8} : {text:'🚩 De volta à bandeirinha', t:1.5};
 }
 
 function update(dt){
@@ -265,15 +304,21 @@ function update(dt){
       if(pts.some(p => (p.x - L.x) ** 2 + (p.y - ly) ** 2 < 46 * 46)) collect(L);
     });
     // letra que ficou para trás voa para a frente
-    letters.forEach(L => { if(!L.taken && L.x < c.x - 420) moveAhead(L, c.x); });
+    letters.forEach(L => { if(!L.taken && !L.wrong && L.fork === undefined && L.x < c.x - 420) moveAhead(L, c.x); });
+    // placa da bifurcação: lembra como escolher o caminho
+    // (os avisos da pista esperam a mensagem que está na tela, como "Ajuda ligada", terminar)
+    const free = !banner || banner.t < .7;
+    track.signs.forEach(S => { if(!S.shown && c.x > S.x - 120 && (free || c.x > S.x + 420)){ S.shown = true; if(free) banner = {text:S.kind === 'vale' ? 'Escolha: ⬆ acelere e voe por cima do vale · ⬇ freie e desça' : 'Escolha o caminho: ⬆ acelere no impulso · ⬇ freie', t:2.6}; } });
     // avisos da pista ("Freie antes da queda!", ...)
-    track.tips.forEach(tp => { if(!tp.shown && c.x > tp.x){ tp.shown = true; banner = {text:tp.text, t:2.6}; } });
+    track.tips.forEach(tp => { if(!tp.shown && c.x > tp.x && (!banner || banner.t < .7 || c.x > tp.x + 500)){ tp.shown = true; if(!banner || banner.t < .7) banner = {text:tp.text, t:2.6}; } });
     // bandeirinhas
     track.cps.forEach(cp => {
       if(!cp.got && c.x > cp.x){
         cp.got = true; lastCp = cp; cpGot++;
+        fallsHere = 0; helpOn = false; // trecho novo: a ajuda desliga
+        for(let k = 0; k < 16; k++) part(cp.x, (track.groundAt(cp.x) ?? cp.y) - 110, (Math.random() - .5) * 300, -80 - Math.random() * 200, .9, ['#69C442', '#FFD23F', '#32B5F4'][k % 3], 5, 'conf');
         $('mlCp').textContent = `🚩 ${cpGot}/${track.cps.length}`;
-        banner = {text:'🚩 Bandeirinha!', t:1.2};
+        banner = {text:'🚩 Bandeirinha!', t:.9};
         sfx('check');
       }
     });
@@ -304,8 +349,18 @@ function update(dt){
   if(banner){ banner.t -= dt; if(banner.t <= 0) banner = null; }
 }
 
+let wrongs = 0;
 function collect(L){
   L.taken = true;
+  if(L.wrong){
+    // letra que não é da palavra: avisa, não conta, e a certa daquele caminho ficou para trás
+    wrongs++;
+    const ly = L.y + Math.sin(t * 3 + L.ph) * 5;
+    for(let k = 0; k < 12; k++){ const a = Math.random() * Math.PI * 2, v = 100 + Math.random() * 160; part(L.x, ly, Math.cos(a) * v, Math.sin(a) * v - 40, .6, k % 2 ? '#EF4444' : '#FFFFFF', 5, 'dust'); }
+    sfx('crash');
+    banner = {text:`Ops! A letra ${L.ch} não está em ${word.word}`, t:2.2};
+    return;
+  }
   const slot = slots.find(s => !s.filled && s.ch === L.ch);
   if(!slot) return;
   slot.filled = true;
@@ -341,7 +396,7 @@ function moveAhead(L, cx){
 function finish(){
   if(state !== 'run') return;
   // faltou letra: as que faltam vêm voando (sem a estrela de "pegou todas")
-  const miss = letters.filter(L => !L.taken);
+  const miss = letters.filter(L => !L.taken && !L.wrong);
   if(miss.length){ helped = true; miss.forEach(L => { L.helped = true; collect(L); }); }
   state = 'win'; winT = 0;
   $('mlPad').hidden = true;
@@ -354,12 +409,13 @@ function finish(){
 function showWin(){
   // estrelas pela aprendizagem, não pelo tempo nem pelas quedas:
   // 1 = chegou com a palavra · 2 = pegou a maioria das letras · 3 = pegou todas sozinho
-  const N = letters.length, mine = letters.filter(L => L.taken && !L.helped).length;
+  const good = letters.filter(L => !L.wrong), N = good.length, mine = good.filter(L => L.taken && !L.helped).length;
   let stars = 1;
   const why = ['🏁 Chegou com a palavra'];
   if(mine > N / 2){ stars++; }
-  if(mine === N){ stars++; why.push('🔤 Pegou todas as letras sozinho!'); }
+  if(mine === N && !wrongs){ stars++; why.push('🔤 Pegou todas as letras certas!'); }
   else why.push(`🔤 Pegou ${mine} de ${N} letras`);
+  if(wrongs) why.push(`✖ ${wrongs} ${wrongs === 1 ? 'letra errada' : 'letras erradas'}`);
   const bonus = 5 + stars * 3;
   addCoins(bonus);
   const d = loadSave();
@@ -557,14 +613,20 @@ function drawWorld(){
   track.loops.forEach(Lp => { if(Lp.cx + Lp.r * 2.2 > L && Lp.cx - Lp.r * 2.2 < R) drawLoop(Lp); });
   // pontes de tábua: ponta esquerda, meio repetido, ponta direita
   track.bridges.forEach(b => { if(b.x1 > L && b.x0 < R) drawBridge(b); });
+  // zona de freio (listras vermelhas e brancas na descida) e placas de perigo antes da água
+  track.tips.forEach(tp => { if(/Freie/.test(tp.text) && tp.x + 760 > L && tp.x < R) drawBrakeZone(tp); });
+  track.ramps.forEach(r => { if(r.water && r.x0 - 260 > L - 80 && r.x0 - 260 < R + 80) drawWarn(r.x0 - 260); });
+  // bifurcações: placas e deques de cima
+  track.signs.forEach(S => { if(S.x > L - 120 && S.x < R + 120) drawSign(S); });
+  track.decks.forEach(D => { if(D.x1 > L - 60 && D.x0 < R + 60) drawDeck(D); });
   // peças que se mexem e impulsionadores
   track.boosts.forEach(B => { if(B.x1 > L && B.x0 < R) drawBoost(B); });
   track.dyn.forEach(o => drawDyn(o, L, R));
   // rampas de madeira (a tábua de cima é exatamente a rampa da física)
   track.ramps.forEach(r => {
     if(r.x1 < L || r.x0 > R || !ok(PR.rampa)) return;
-    const kk = (r.x1 - r.x0) / 174;
-    c.drawImage(PR.rampa, r.x0 - 6 * kk, r.y0 - 80 * kk, PR.rampa.naturalWidth * kk, PR.rampa.naturalHeight * kk);
+    const kk = (r.x1 - r.x0) / 174, ky = (r.y0 - r.y1) / 81; // (rampas mais inclinadas: o desenho estica na altura)
+    c.drawImage(PR.rampa, r.x0 - 6 * kk, r.y0 - 80 * ky, PR.rampa.naturalWidth * kk, PR.rampa.naturalHeight * ky);
   });
   // bandeirinhas e chegada
   track.cps.forEach(cp => { if(cp.x > L - 80 && cp.x < R + 80) flag(cp); });
@@ -727,6 +789,68 @@ function drawBoost(B){
   c.fillStyle = `rgba(255,225,77,${.25 + .15 * Math.sin(t * 8)})`;
   c.fillRect(B.x0, y - 22, w, 14);
 }
+// descida do freio: faixa listrada no chão e uma placa FREIE no começo
+function drawBrakeZone(tp){
+  const c = ctx, x0 = tp.x + 40, x1 = tp.x + 680;
+  for(let x = x0; x < x1; x += 34){
+    const y = track.groundAt(x), y2 = track.groundAt(x + 17);
+    if(y === null || y2 === null) continue;
+    c.strokeStyle = (Math.floor((x - x0) / 34) % 2) ? '#FFFFFF' : '#E8343F'; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + 17, y2 + 4); c.stroke();
+  }
+  const sx = tp.x - 20, sy = track.groundAt(sx) ?? tp.y;
+  c.fillStyle = '#7A8794'; c.fillRect(sx - 4, sy - 120, 8, 120);
+  c.save(); c.translate(sx, sy - 140);
+  c.fillStyle = '#E8343F'; c.strokeStyle = '#fff'; c.lineWidth = 4;
+  c.beginPath(); for(let i = 0; i < 8; i++){ const a = Math.PI / 8 + i * Math.PI / 4; c.lineTo(Math.cos(a) * 34, Math.sin(a) * 34); } c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.font = '800 14px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FREIE', 0, 1);
+  c.textBaseline = 'alphabetic'; c.restore();
+}
+// placa amarela de atenção antes de um salto sobre a água
+function drawWarn(x){
+  const c = ctx, y = track.groundAt(x);
+  if(y === null) return;
+  c.fillStyle = '#7A8794'; c.fillRect(x - 3, y - 92, 6, 92);
+  c.save(); c.translate(x, y - 112);
+  c.fillStyle = '#FFD23F'; c.strokeStyle = '#3B2A1A'; c.lineWidth = 3.5;
+  c.beginPath(); c.moveTo(0, -26); c.lineTo(26, 20); c.lineTo(-26, 20); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#3B2A1A'; c.font = '800 13px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('PULE', 0, 14);
+  c.fillStyle = '#1E9BE0'; c.beginPath(); c.arc(0, -4, 5, 0, 7); c.fill();
+  c.restore();
+}
+// deque de cima da bifurcação: bloco de tábuas com postes
+function drawDeck(D){
+  const c = ctx, y = D.y;
+  // postes nas pontas (descem atrás do caminho de baixo)
+  for(const x of [D.x0 + 14, D.x1 - 14]){
+    c.fillStyle = 'rgba(154,84,32,.85)'; c.fillRect(x - 7, y + 20, 14, D.floor - y - 18);
+    c.strokeStyle = DW.line; c.lineWidth = 2; c.strokeRect(x - 7, y + 20, 14, D.floor - y - 18);
+  }
+  // tábuas
+  const n = Math.max(3, Math.round((D.x1 - D.x0) / 48)), w = (D.x1 - D.x0) / n;
+  for(let i = 0; i < n; i++) plank(c, D.x0 + w * (i + .5), y + 13, w - 1, 26);
+  c.fillStyle = '#58D23A'; c.fillRect(D.x0, y - 3, D.x1 - D.x0, 4);
+  c.fillStyle = DW.blue; c.fillRect(D.x0, y + 22, D.x1 - D.x0, 4);
+}
+// placa antes da bifurcação: mostra a letra de cima e a de baixo
+function drawSign(S){
+  const c = ctx, f = track.forks[S.fork], x = S.x, y = S.y;
+  c.fillStyle = '#9A5420'; c.fillRect(x - 6, y - 150, 12, 150);
+  c.strokeStyle = DW.line; c.lineWidth = 2.5; c.strokeRect(x - 6, y - 150, 12, 150);
+  const board = (by, up, ch, hint) => {
+    c.save(); c.translate(x, by);
+    c.fillStyle = up ? '#2FA8EC' : '#FF8A00'; c.strokeStyle = '#fff'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-58, -24); c.lineTo(40, -24); c.lineTo(66, 0); c.lineTo(40, 24); c.lineTo(-58, 24); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.font = '800 26px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(up ? '⬆' : '⬇', -36, 1);
+    if(ch){ c.drawImage(letterSprite(ch), -8, -22, 44, 44); }
+    c.font = '800 17px Nunito, sans-serif'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText(hint, 4, 40); c.fillStyle = '#3B2A1A'; c.fillText(hint, 4, 40);
+    c.textBaseline = 'alphabetic'; c.restore();
+  };
+  const vale = f && f.kind === 'vale';
+  board(y - 184, true, f && f.upCh, vale ? 'acelere: voe' : 'acelere');
+  board(y - 104, false, f && f.downCh, vale ? 'freie: vale' : 'freie');
+}
 function drawDyn(o, L, R){
   const c = ctx;
   if(o.type === 'elev'){
@@ -747,7 +871,7 @@ function drawDyn(o, L, R){
     for(let i = 0; i < n; i++){ const w = (o.x1 - o.x0) / n; plank(c, o.x0 + w * (i + .5), o.y + 7, w - 2, 14); }
     c.strokeStyle = DW.blue2; c.lineWidth = 3; c.strokeRect(o.x0 - 4, o.y - 2, o.x1 - o.x0 + 8, 28);
     // cancela vermelha e branca na beira + sinal
-    const gx = o.xe - 4, gy = o.yLow;
+    const gx = o.xe - 40, gy = o.yLow;
     c.fillStyle = '#7A8794'; c.fillRect(gx - 34, gy - 62, 10, 62);
     c.save(); c.translate(gx - 29, gy - 50);
     c.rotate(o.gate ? 0 : -Math.PI / 2 * .95);
@@ -902,9 +1026,12 @@ function drawOverlay(){
   if(banner && state !== 'win'){
     const a = Math.min(1, banner.t * 3);
     c.globalAlpha = a;
-    c.font = `600 ${Math.round(Math.max(20, 30 * scale))}px Fredoka, Nunito, sans-serif`;
+    // a letra diminui até o aviso caber na largura da tela (tablet em pé, celular)
+    let fs = Math.round(Math.max(20, 30 * scale));
+    c.font = `600 ${fs}px Fredoka, Nunito, sans-serif`;
+    while(fs > 13 && c.measureText(banner.text).width + 48 > W * .94){ fs--; c.font = `600 ${fs}px Fredoka, Nunito, sans-serif`; }
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const tw = c.measureText(banner.text).width + 40, bh = Math.max(40, 54 * scale), by = H * .3;
+    const tw = Math.min(W * .96, c.measureText(banner.text).width + 40), bh = Math.max(36, fs * 1.8), by = H * .3;
     rr(c, W / 2 - tw / 2, by - bh / 2, tw, bh, bh / 2); c.fillStyle = 'rgba(91,21,128,.85)'; c.fill();
     c.fillStyle = '#FFFFFF'; c.fillText(banner.text, W / 2, by + 1);
     c.globalAlpha = 1; c.textBaseline = 'alphabetic';
@@ -1051,5 +1178,5 @@ snapCam();
 requestAnimationFrame(frame);
 
 // para os testes
-window.ML = {get state(){ return state; }, get scale(){ return scale; }, get dpr(){ return dpr; }, get bike(){ return bike; }, get letters(){ return letters; }, get slots(){ return slots; }, get track(){ return track; }, get runT(){ return runT; }, get crashes(){ return crashes; }, input, cam, startRun, enterPlay, stepGame, update, render, pose(i){ forcePose = i; }, setFase(i){ faseIdx = i; fase = ML_FASES[i]; paintFases(); }, get faseIdx(){ return faseIdx; }, freeze(v){ frozen = v; }, zoom(z){ zoomDbg = z; resize(); snapCam(); }};
+window.ML = {get state(){ return state; }, get scale(){ return scale; }, get dpr(){ return dpr; }, get bike(){ return bike; }, get letters(){ return letters; }, get slots(){ return slots; }, get track(){ return track; }, get runT(){ return runT; }, get crashes(){ return crashes; }, input, cam, startRun, enterPlay, stepGame, update, render, pose(i){ forcePose = i; }, setFase(i){ faseIdx = i; fase = ML_FASES[i]; paintFases(); }, get faseIdx(){ return faseIdx; }, get wrongs(){ return wrongs; }, get banner(){ return banner; }, get helpOn(){ return helpOn; }, forceCrash(){ if(state === 'run') crash(true); }, freeze(v){ frozen = v; }, zoom(z){ zoomDbg = z; resize(); snapCam(); }};
 })();

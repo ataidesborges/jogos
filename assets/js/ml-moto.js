@@ -82,6 +82,7 @@ function touches(track, x, y, r){
   for(let i = 0; i < segs.length; i++){
     const s = segs[i], ex = s.bx - s.ax, ey = s.by - s.ay;
     if(s.loop !== undefined && !track.segOn(s)) continue;
+    if(s.soft) continue; // lado/baixo do deque: encostar a cabeça ali não é queda
     let k = ((x - s.ax) * ex + (y - s.ay) * ey) / (s.len * s.len);
     k = Math.max(0, Math.min(1, k));
     const dx = x - (s.ax + ex * k), dy = y - (s.ay + ey * k);
@@ -207,7 +208,7 @@ Bike.prototype.step = function(dt){
       const tx = -n.y, ty = n.x;
       const vt = ((p.x - p.px) * tx + (p.y - p.py) * ty) / dt;
       let dv = 0;
-      const boost = drive && track.boosts.length && track.boosts.some(B => p.x > B.x0 && p.x < B.x1);
+      const boost = drive && !input.brake && track.boosts.length && track.boosts.some(B => p.x > B.x0 && p.x < B.x1); // freando, o impulso não pega
       if(boost){
         dv = vt < BOOST_V ? BOOST_ACC * dt : 0; // impulsionador: empurra até a velocidade de impulso
         if(!this.boosted) this.events.push({type:'boost'});
@@ -239,7 +240,7 @@ Bike.prototype.step = function(dt){
     gF = collide(track, F, WR, .08) || gF;
     if(track.loops && track.loops.length && !this.crashed){ gR = rail(track, R, dt, this) || gR; gF = rail(track, F, dt, this) || gF; }
     const h = collide(track, H, HR, .2);
-    if(h && !this.loopSlip) hit = h; // escorregando no looping o corpo pode encostar: sem tombo
+    if(h && !this.loopSlip && !(h.seg && h.seg.soft)) hit = h; // o corpo encostar no lado/baixo do deque não é queda // escorregando no looping o corpo pode encostar: sem tombo
   }
   // o corpo não pode passar para o outro lado da moto (sem isso, um tombo vira "mola")
   const ang = Math.atan2(F.y - R.y, F.x - R.x);
