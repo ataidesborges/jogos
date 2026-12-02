@@ -119,10 +119,10 @@ function goBackFromRun(){
 function earnToken(){
   tokens++;
   saveTokens();
-  // acertou as 10: já abre a próxima fase (com o botão Jogar grande), sem passar pelo mapa.
-  // Na primeira vez mostra o mapa com a história; sem fase nova, mostra o mapa.
+  // acertou as 10: já abre a próxima fase (com o botão Jogar grande), sem passar pelo
+  // mapa nem por história. Sem fase nova, mostra o mapa.
   const nx = nextLevel();
-  if(nx && mapProg.intro) playLevel(nx, true); // direto na fase, sem a historinha antes
+  if(nx){ if(!mapProg.intro){ mapProg.intro = true; saveMap(); } playLevel(nx, true); }
   else showMap('ganhou');
 }
 
@@ -165,8 +165,12 @@ const STORY = {
   ],
 };
 
+// As histórias do Tio Tatá estão desligadas: eram muitos botões para as crianças
+// apertarem antes de jogar. Os textos ficam guardados em STORY para usar depois.
+const STORIES_ON = false;
 let storyEl = null;
 function showStory(key, onDone){
+  if(!STORIES_ON){ onDone && onDone(); return; }
   const lines = STORY[key];
   if(!lines){ onDone && onDone(); return; }
   closeStory();
