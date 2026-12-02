@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Moto Letras — Tio Tatá - Jogos</title>
+<meta name="theme-color" content="#6C47FF">
+<link rel="icon" href="assets/images/tio-tata-icone.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/images/app-icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tio Tatá">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=202612021759">
+<link rel="stylesheet" href="assets/css/moto-letras.css?v=202612021759">
+<link rel="stylesheet" href="assets/css/turma.css?v=202612021759">
+</head>
+<body style="--accent:#9225B8; --accent-50:#F6E8FC; --grad:linear-gradient(135deg, #9225B8 0%, #32B5F4 100%); --glow:rgba(146,37,184,.42);">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Tio Tatá - Jogos"><img src="assets/images/tio-tata-rosto.webp" alt="" width="40" height="40">Tio Tatá<span class="brand-sub">Jogos</span></a>
+    <a class="back-link" href="index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>Todos os jogos</a>
+  </div>
+</header>
+
+<section class="page-hero">
+  <div class="page-hero-inner">
+  <div class="page-head">
+    <span class="page-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7"/><path d="M14 6h3l1 4"/></svg></span>
+    <div>
+      <h1>Moto Letras</h1>
+      <p class="subtitle">A aventura das palavras! Pilote a moto, pule as rampas e pegue as letras para formar a palavra.</p>
+    </div>
+  </div>
+  <img class="page-art" src="assets/images/moto.webp" alt="" aria-hidden="true">
+  </div>
+</section>
+
+<main class="wrap wrap-overlap">
+  <div class="game-window ml-win" id="gameWindow" data-fs-own>
+  <div class="levels" role="group" aria-label="Fase">
+    <button class="level-btn ml-fase-btn active" data-level="praia1" data-idx="0">1 <small>Passeio</small></button>
+    <button class="level-btn ml-fase-btn" data-level="praia2" data-idx="1">2 <small>Ponte</small></button>
+    <button class="level-btn ml-fase-btn" data-level="praia3" data-idx="2">3 <small>Sobe e desce</small></button>
+    <button class="level-btn ml-fase-btn" data-level="praia4" data-idx="3">4 <small>Ilhas</small></button>
+    <button class="level-btn ml-fase-btn" data-level="praia5" data-idx="4">5 <small>Freio</small></button>
+    <button class="level-btn ml-fase-btn" data-level="praia6" data-idx="5">6 <small>Looping</small></button>
+    <button class="level-btn ml-fase-btn" data-level="praia" data-idx="6">7 <small>Desafio</small></button>
+  </div>
+
+  <div class="progress-row">
+    <span class="progress-pill" id="mlWordsPill">🏍️ 0 palavras</span>
+    <button id="soundBtn" title="Ligar/desligar o som"></button>
+  </div>
+
+  <div class="ml-stage" id="mlStage">
+    <canvas id="mlCanvas"></canvas>
+
+    <!-- barra de cima: pausa, figura, a palavra, tempo e bandeirinhas -->
+    <div class="ml-hud" id="mlHud" hidden>
+      <button type="button" class="ml-hbtn" id="mlPauseBtn" aria-label="Pausar"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+      <button type="button" class="ml-hbtn" id="mlRestartBtn" aria-label="Recomeçar a fase"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M4 3v6h6z"/></svg></button>
+      <img class="ml-hud-img" id="mlHudImg" src="assets/images/logo.webp" alt="">
+      <span class="ml-wordlabel">Palavra: <b id="mlWordTxt"></b></span>
+      <div class="ml-word">
+        <div class="ml-slots" id="mlSlots"></div>
+        <div class="ml-prog"><i id="mlProgBar"></i></div>
+      </div>
+      <span class="ml-chip" id="mlTime">⏱ 0:00</span>
+      <span class="ml-chip" id="mlCp">🚩 0/2</span>
+    </div>
+
+    <!-- botões grandes do tablet -->
+    <div class="ml-pad" id="mlPad" hidden>
+      <div class="ml-pad-side">
+        <button type="button" class="ml-pb lean" data-k="back" aria-label="Inclinar para trás"><svg viewBox="0 0 48 48"><path d="M34 34A14 14 0 1 0 14 22"/><path d="m8 16 6 7 7-5"/></svg></button>
+        <button type="button" class="ml-pb lean" data-k="fwd" aria-label="Inclinar para frente"><svg viewBox="0 0 48 48"><path d="M14 34A14 14 0 1 1 34 22"/><path d="m40 16-6 7-7-5"/></svg></button>
+      </div>
+      <div class="ml-pad-side">
+        <button type="button" class="ml-pb brake" data-k="brake" aria-label="Frear">FREIO</button>
+        <button type="button" class="ml-pb gas" data-k="gas" aria-label="Acelerar"><svg viewBox="0 0 48 48"><path d="M12 10l24 14-24 14z"/></svg></button>
+      </div>
+    </div>
+
+    <!-- telas por cima do jogo -->
+    <div class="ml-ov show" id="mlStart">
+      <div class="ml-card ml-start-card">
+        <img class="ml-logo-img" src="assets/images/moto-letras/logo.webp" alt="Moto Letras" width="343" height="148">
+        <p class="ml-slogan">A aventura das palavras!</p>
+        <p class="ml-fase-info" id="mlFaseInfo"></p>
+        <ul class="ml-how">
+          <li><span>🏍️</span>Acelere e pule as rampas</li>
+          <li><span>🔤</span>Pegue as letras da palavra</li>
+          <li><span>🚩</span>Caiu? Volta na bandeirinha</li>
+        </ul>
+        <button type="button" class="ml-big ml-play" id="mlPlayBtn">▶ Jogar</button>
+        <p class="ml-keys">No computador: ↑ acelera · ↓ freia · ← → inclina · R recomeça</p>
+      </div>
+    </div>
+    <div class="ml-ov" id="mlPause">
+      <div class="ml-card">
+        <div class="ml-card-title">Pausa</div>
+        <button type="button" class="ml-big ml-play" id="mlResume">▶ Continuar</button>
+        <button type="button" class="ml-big ml-alt" id="mlRestart">↺ Recomeçar a fase</button>
+        <button type="button" class="ml-big ml-alt" id="mlQuit">✕ Sair da fase</button>
+      </div>
+    </div>
+    <div class="ml-ov" id="mlWin">
+      <div class="ml-card ml-win-card">
+        <div class="ml-win-title">Palavra completada!</div>
+        <img class="ml-win-img" id="mlWinImg" src="assets/images/logo.webp" alt="">
+        <div class="ml-win-word" id="mlWinWord"></div>
+        <div class="ml-stars" id="mlStars"></div>
+        <div class="ml-win-info" id="mlWinInfo"></div>
+        <button type="button" class="ml-big ml-play" id="mlNext">▶ Próxima fase</button>
+        <button type="button" class="ml-big ml-alt" id="mlAgain">↺ Outra palavra nesta fase</button>
+        <button type="button" class="ml-big ml-alt" id="mlWinQuit">Sair</button>
+      </div>
+    </div>
+  </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>© Tio Tatá - Jogos · Alfabetização e matemática brincando</span>
+    <a href="index.html">Ver todos os jogos</a>
+  </div>
+</footer>
+<script src="assets/js/word-bank.js?v=202612021759"></script>
+<script src="assets/js/shared-utils.js?v=202612021759"></script>
+<script src="assets/js/ta-personagens.js?v=202612021759"></script>
+<script src="assets/js/turma.js?v=202612021759"></script>
+<script src="assets/js/ml-pista.js?v=202612021759"></script>
+<script src="assets/js/ml-moto.js?v=202612021759"></script>
+<script src="assets/js/moto-letras.js?v=202612021759"></script>
+</body>
+</html>

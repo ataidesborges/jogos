@@ -57,6 +57,17 @@ window.SOBRE_JOGOS = {
       ['EF01LP02', 'Escrever palavras de forma alfabética.'],
     ],
   },
+  'moto-letras': {
+    ano: 'Educação Infantil, 1º e 2º ano',
+    bom: 'A criança pilota uma moto pela praia, pula rampas e pega as letras da palavra da figura, em qualquer ordem. Treina o reconhecimento das letras, a formação de palavras e a coordenação.',
+    niveis: 'Praia, em 7 fases com palavras curtas: cada fase ensina uma coisa nova (pulos, ponte que balança, gangorra, ilhas e elevador, freio, impulso e looping) e a 7ª junta tudo. Terminar uma fase libera a próxima. Cada palavra vale até 3 estrelas: chegar, pegar a maioria das letras e pegar todas sozinho. O tempo vira recorde. Se cair, a moto volta para a bandeirinha e as letras já pegas continuam.',
+    bncc: [
+      ['EF01LP04', 'Distinguir as letras do alfabeto de outros sinais gráficos.'],
+      ['EF01LP07', 'Identificar fonemas e sua representação por letras.'],
+      ['EF01LP02', 'Escrever palavras de forma alfabética.'],
+      ['EI03EF09', 'Levantar hipóteses em relação à linguagem escrita, realizando registros de palavras.'],
+    ],
+  },
   'memoria': {
     ano: 'Educação Infantil e 1º ano',
     bom: 'Junta a figura com a palavra escrita. Exercita a memória e a leitura de palavras conhecidas.',
