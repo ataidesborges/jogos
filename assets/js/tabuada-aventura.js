@@ -339,7 +339,7 @@ function choose(btn, v){
       say(`Parabéns! Você completou a tabuada do ${tt} de ${OPN}! Ganhou uma estrela!`, 0.95);
       starBurst(tt);
     } else if(bonus){
-      qQuestion.textContent = `🔥 ${streak} seguidas! +10 pontos de bônus!`;
+      qQuestion.textContent = `🔥 ${streak} seguidas! Muito bem!`;
       say(`${current.a} ${SPOKEN[mode]} ${current.b}, igual a ${v}! ${streak} seguidas, bônus!`, 0.95);
     } else {
       qQuestion.textContent = 'Muito bem! ✓';

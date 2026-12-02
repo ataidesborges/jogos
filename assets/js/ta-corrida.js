@@ -473,7 +473,7 @@ function update(dt){
   r.t += dt;
   updateParticles(dt);
   if(r.state === 'ready'){ r.anim += dt; return; }
-  if(r.state === 'over') return; // esperando a escolha: continuar ou voltar às contas
+  if(r.state === 'over') return; // acabaram os corações: a fase vai recomeçar
   if(r.hintT) r.hintT = Math.max(0, r.hintT - dt);
   if(r.banner) { r.banner.t -= dt; if(r.banner.t <= 0) r.banner = null; }
   const L = r.level;
@@ -1000,9 +1000,9 @@ function breakWall(s){
   r.banner = {text:'CRASH! Paredão quebrado! 💥', t:1.4};
 }
 
-// perde um coração; sem corações, o jogo para e pergunta:
-// pagar moedas para ganhar 3 corações de novo (volta à bandeirinha) ou voltar às contas
-const REVIVE_PRICE = 30;
+// perde um coração e volta para a última bandeirinha 🚩.
+// Sem corações, a fase começa de novo do início (de graça): assim não adianta
+// morrer de propósito para voltar logo às contas.
 function loseHeart(){
   const r = run;
   if(r.state !== 'run') return false;
@@ -1010,14 +1010,15 @@ function loseHeart(){
   for(let k = 0; k < 6; k++) part(r.x, r.y - 40, (Math.random() - .5) * 200, -150 - Math.random() * 150, .7, '#F43F5E', 5, 'spark');
   if(r.hearts <= 0){
     r.hearts = 0;
-    backToCheck();
     r.state = 'over';
     input.left = input.right = false; jumpHeld = false;
     stopMusic();
     tone([392, 330, 262, 196], .7, 'triangle', .07);
-    setTimeout(()=> run === r && r.state === 'over' && showGameOver(), 700);
+    setTimeout(()=> run === r && r.state === 'over' && restartLevel(), 700);
     return true;
   }
+  backToCheck();
+  if(!r.banner || r.banner.t <= 0) r.banner = {text:'💔 De volta à bandeirinha 🚩', t:1.4};
   return false;
 }
 function backToCheck(){
@@ -1040,40 +1041,23 @@ function backToCheck(){
     r.inv = 1.8; r.hurtT = 0;
   }
 }
-function showGameOver(){
-  const r = run, prof = (typeof isProf === 'function' && isProf()), can = prof || wallet >= REVIVE_PRICE; // professor continua de graça
+// acabaram os corações: avisa e começa a mesma fase de novo, do início
+function restartLevel(){
+  const r = run, id = r.levelId;
   showOverlay(`<div class="ta-ov-card ta-ov-over">
       <div class="ta-ov-hearts">💔💔💔</div>
       <b>Acabaram os corações!</b>
-      <small>Quer ganhar <strong>3 corações</strong> e continuar da bandeirinha 🚩?</small>
-      <div class="ta-ov-wallet">${prof ? '🔑 Modo Professor: continuar é de graça' : `<i class="coin"></i> Custa <strong>${REVIVE_PRICE} moedas</strong> · você tem <strong>${wallet}</strong>`}</div>
-      ${can ? '' : `<small class="ta-ov-poor">Faltam ${REVIVE_PRICE - wallet} moedas. Acerte as contas para ganhar outra corrida!</small>`}
-      <div class="ta-ov-btns">
-        ${can ? `<button type="button" class="ta-go btn-play" id="taRevive">❤️ Continuar${prof ? '' : ` (${REVIVE_PRICE} moedas)`}</button>` : ''}
-        <button type="button" class="m-new-btn ta-go ${can ? 'btn-other' : 'btn-play'}" id="taBack">${backLabel()}</button>
-      </div>
+      <small>A fase vai começar de novo, do início. Você consegue! 💪</small>
     </div>`);
-  say(prof ? 'Acabaram os corações!' : can ? `Acabaram os corações! Quer continuar por ${REVIVE_PRICE} moedas?`
-          : 'Acabaram os corações! Vamos voltar para as contas.', 0.95);
-  if(can) $('taRevive').addEventListener('click', e=>{ e.stopPropagation(); revive(); });
-  $('taBack').addEventListener('click', e=>{
-    e.stopPropagation();
-    // as moedas pegas nesta corrida não se perdem: vão para a carteira
-    if(r.coins) walletAdd(r.coins);
-    hideOverlay(); leaveRaceFs(); goBackFromRun();
-  });
-}
-function revive(){
-  const r = run;
-  if(!r || r.state !== 'over' || (wallet < REVIVE_PRICE && !(typeof isProf === 'function' && isProf()))) return;
-  walletAdd(-REVIVE_PRICE);
-  hideOverlay();
-  r.hearts = 3; r.inv = 1.8;
-  r.state = 'run';
-  r.banner = {text:'❤️❤️❤️ Corações de volta! Bora!', t:2};
-  tone([523, 659, 784], .5, 'triangle', .07);
-  say('Corações de volta! Vamos lá!', 1);
-  startMusic(r.def && r.def.boss ? 'Chefe' : r.theme.name);
+  say('Acabaram os corações! Vamos começar a fase de novo!', 0.95);
+  setTimeout(()=>{
+    if(run !== r) return; // saiu da fase enquanto isso
+    hideOverlay();
+    openRun(id);
+    stopSpeech();
+    startRunning();
+    run.banner = {text:'❤️❤️❤️ Começando de novo! Bora!', t:2};
+  }, 2600);
 }
 
 // bloco com número da porta da tabuada
@@ -1167,7 +1151,7 @@ function finishRun(){
         <div class="ta-ov-stars">${stars}</div>
         <b>${r.boss ? 'Você derrotou o Besouro de Fogo! 👑' : r.levelId ? `Fase ${r.levelId} completa!` : 'Corrida completa!'}</b>
         ${r.def && (r.boss || r.level.pages.length) ? (r.page ? '<div class="ta-ov-page">📜 Você achou a página do livro!</div>' : '<div class="ta-ov-page miss">📜 A página ficou escondida... jogue de novo para achar!</div>') : ''}
-        <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas · +${pts} pontos</small>
+        <small><strong>${r.coins}</strong> ${r.coins === 1 ? 'moeda' : 'moedas'} · <strong>${r.starsGot}</strong> de 3 estrelas</small>
         ${(typeof isProf === 'function' && isProf()) ? '' : `<div class="ta-ov-wallet"><i class="coin"></i> +${toWallet} na carteira · agora você tem <strong>${wallet}</strong> 🛒</div>`}
         <div class="ta-ov-btns ta-ov-col"><button type="button" class="m-new-btn ta-go btn-play" id="taBack">${backLabel()}</button><button type="button" class="ta-go btn-other" id="taToMap">🗺️ Mapa</button></div>
       </div>`);

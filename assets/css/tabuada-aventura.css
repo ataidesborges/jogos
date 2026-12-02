@@ -623,3 +623,4 @@ i.coin{
 /* com a dica aberta, a estradinha sai para as figuras caberem */
 .ta-quiz.hint-on .ta-track, .ta-quiz.hint-on .ta-goal{display:none;}
 .ta-win.is-fs .ta-hint-btn{height:36px; font-size:15px; padding:0 12px;}
+.progress-pill[hidden]{display:none !important;}
