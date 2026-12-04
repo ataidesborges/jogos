@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270">
+  <rect width="480" height="270" fill="#BFE6FB"/>
+  <g font-family="Fredoka, 'Trebuchet MS', sans-serif" font-weight="700" font-size="42" text-anchor="middle">
+    <text x="240" y="48" fill="#1D4ED8" stroke="#fff" stroke-width="6" paint-order="stroke">Ache as Diferenças</text>
+    <text x="240" y="48" fill="#FFC93D">Ache as Diferenças</text>
+  </g>
+  <!-- cena 1 -->
+  <g>
+    <rect x="18" y="66" width="205" height="186" rx="14" fill="#79CFF2" stroke="#0284C7" stroke-width="4"/>
+    <circle cx="195" cy="96" r="18" fill="#FFD93D"/>
+    <g fill="#fff"><circle cx="52" cy="92" r="10"/><circle cx="64" cy="86" r="12"/><circle cx="76" cy="92" r="9"/></g>
+    <rect x="18" y="180" width="205" height="26" fill="#2FA8E0"/>
+    <rect x="18" y="206" width="205" height="46" fill="#F7DC9A"/>
+    <path d="M48 178 A26 26 0 0 1 100 178 Z" fill="#E84B3C"/>
+    <path d="M61 178 A26 26 0 0 1 74 152 L74 178 Z" fill="#FFC93D"/>
+    <path d="M87 178 A26 26 0 0 1 100 152 L87 178 Z" fill="#FFC93D"/>
+    <line x1="74" y1="178" x2="74" y2="212" stroke="#8A5A2B" stroke-width="4"/>
+    <polygon points="160,222 164,232 175,232 166,239 169,250 160,243 151,250 154,239 145,232 156,232" fill="#FF9F1C"/>
+    <circle cx="196" cy="228" r="9" fill="#2F80ED"/>
+    <path d="M36 232 q6 -8 12 0 q6 8 12 0" stroke="#D9A62E" stroke-width="2" fill="none"/>
+  </g>
+  <!-- cena 2 (sem a estrela) -->
+  <g>
+    <rect x="257" y="66" width="205" height="186" rx="14" fill="#79CFF2" stroke="#0284C7" stroke-width="4"/>
+    <circle cx="434" cy="96" r="18" fill="#FFD93D"/>
+    <g fill="#fff"><circle cx="291" cy="92" r="10"/><circle cx="303" cy="86" r="12"/><circle cx="315" cy="92" r="9"/></g>
+    <rect x="257" y="180" width="205" height="26" fill="#2FA8E0"/>
+    <rect x="257" y="206" width="205" height="46" fill="#F7DC9A"/>
+    <path d="M287 178 A26 26 0 0 1 339 178 Z" fill="#E84B3C"/>
+    <path d="M300 178 A26 26 0 0 1 313 152 L313 178 Z" fill="#FFC93D"/>
+    <path d="M326 178 A26 26 0 0 1 339 152 L326 178 Z" fill="#FFC93D"/>
+    <line x1="313" y1="178" x2="313" y2="212" stroke="#8A5A2B" stroke-width="4"/>
+    <circle cx="435" cy="228" r="9" fill="#2F80ED"/>
+    <path d="M275 232 q6 -8 12 0 q6 8 12 0" stroke="#D9A62E" stroke-width="2" fill="none"/>
+    <circle cx="399" cy="236" r="3" fill="#C9A86A"/>
+  </g>
+  <!-- lupa -->
+  <g transform="rotate(18 240 165)">
+    <circle cx="240" cy="165" r="46" fill="rgba(255,255,255,.28)" stroke="#1D4ED8" stroke-width="9"/>
+    <circle cx="240" cy="165" r="46" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 6" opacity=".7"/>
+    <rect x="232" y="205" width="16" height="48" rx="8" fill="#1D4ED8"/>
+  </g>
+  <g font-family="Fredoka, 'Trebuchet MS', sans-serif" font-weight="700" font-size="15" fill="#075985" text-anchor="middle">
+    <text x="240" y="266">🔍 3 cenas · 7 diferenças em cada uma</text>
+  </g>
+</svg>
