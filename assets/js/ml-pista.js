@@ -66,6 +66,7 @@ function build(fase){
     decor(type, dx){ t.decor.push({type, x:x + (dx || 0), y}); },
     finish(){ t.finishX = x; },
     // ----- bifurcação: dois caminhos, uma letra em cada -----
+    // Regra: a letra certa está SEMPRE no alto (deque); a de baixo é sempre a errada.
     // Antes dela, uma placa mostra as duas letras. Depois vêm um impulsionador e uma rampa grande:
     //  · acelerando no impulso, a moto voa até o DEQUE DE CIMA (alto, de madeira);
     //  · freando no impulso, ela só dá um pulinho e segue pelo CAMINHO DE BAIXO, a própria pista,
@@ -332,7 +333,7 @@ return {build};
 // Pedaços: flat(comprimento) · slope(comprimento, desce +/sobe -) · hill(comprimento, altura, letra?)
 // kicker(comprimento, altura) + gap(largura, desce, letra?) · bridge(comprimento, letra?) · loop(raio)
 // boost(comprimento) · elevator(largura, altura) · seesaw(comprimento, graus) · wobble(comprimento, letra?) · crumble(comprimento)
-// fork(vão, deque, altura): bifurcação com placa, impulso e rampa; letra certa num caminho e errada no outro
+// fork(vão, deque, altura): bifurcação com placa, impulso e rampa; a letra certa fica sempre no alto, a errada no chão
 // spot(dx, altura): lugar de letra · check(): bandeirinha · tip(texto, dx): aviso na tela · decor(tipo, dx) · finish(): chegada
 // A Praia tem 7 fases: as 6 primeiras são curtas e cada uma ensina uma coisa nova;
 // a 7ª (Grande desafio) junta tudo. Na largada a moto fica em x = 0 (a pista começa em -300),
@@ -350,7 +351,7 @@ const ML_FASES = [
   ],
   },
   {
-    id:'praia2', name:'Dois caminhos', novo:'Bifurcação: acelere no impulso para subir ao deque, freie para seguir por baixo. Vá pelo caminho da letra certa!', mundo:'praia', words:'facil', maxLen:4, water:260,
+    id:'praia2', name:'Dois caminhos', novo:'A letra certa tá sempre no alto! Voa no impulso pra pegar. A de baixo é errada, desvia dela!', mundo:'praia', words:'facil', maxLen:4, water:260,
     pista:[
     ['decor', 'start', 40], ['flat', 700], ['spot', -150], ['flat', 600],
     ['fork', 185, 360, 155], ['flat', 200],
