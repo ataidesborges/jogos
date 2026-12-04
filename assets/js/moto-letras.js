@@ -18,7 +18,7 @@ let W = 1, H = 1, dpr = 1, scale = 1, viewW = 1, viewH = 1, skyGrad = null, sand
 let faseIdx = 0, fase = ML_FASES[0], track = null, bike = null;
 let word = null, slots = [], letters = [], flyers = [], parts = [];
 let state = 'menu', prevState = 'run', runT = 0, crashes = 0, crashT = 0, rider = null, banner = null;
-let runId = 0, lastCp = null, cpGot = 0, helped = false, coinsRun = 0, winT = 0, t = 0;
+let runId = 0, lastCp = null, cpGot = 0, helped = false, coinsRun = 0, flipsRun = 0, flipCoins = 0, winT = 0, t = 0;
 const cam = {x:0, y:0};
 const input = {gas:0, brake:0, back:0, fwd:0};
 const recent = [];
@@ -116,7 +116,7 @@ function startRun(){
   slots = word.word.split('').map(ch => ({ch, filled:false, shown:false}));
   placeLetters();
   flyers = []; parts = []; rider = null; banner = null;
-  runT = 0; crashes = 0; lastCp = null; cpGot = 0; helped = false; coinsRun = 0; wrongs = 0; fallsHere = 0; helpOn = false;
+  runT = 0; crashes = 0; lastCp = null; cpGot = 0; helped = false; coinsRun = 0; flipsRun = 0; flipCoins = 0; wrongs = 0; fallsHere = 0; helpOn = false;
   track.cps.forEach(c => c.got = false);
   input.gas = input.brake = input.back = input.fwd = 0;
   document.querySelectorAll('.ml-pb.on').forEach(b => b.classList.remove('on'));
@@ -224,10 +224,13 @@ function stepGame(){
       }
       for(let k = 0; k < 8; k++) part(bike.R.x + (Math.random() - .5) * 60, bike.R.y + 14, (Math.random() - .5) * 160, -60 - Math.random() * 80, .5, '#F6D58E', 6, 'dust');
     }
-    else if(e.type === 'flip' && state === 'run'){
-      const n = Math.max(1, e.n);
-      banner = {text:n > 1 ? `${n} mortais! 🌀` : 'Mortal! 🌀', t:1.6};
-      addCoins(2 * n);
+    else if(e.type === 'flip' && state === 'run' && !bike.crashed){
+      // mortal completo no ar com pouso limpo: +5 moedas por mortal.
+      // Se a moto caiu no mesmo pouso, bike.crashed já está marcado e não vale nada.
+      const n = Math.max(1, e.n), prize = 5 * n;
+      flipsRun += n; flipCoins += prize;
+      banner = {text:n === 1 ? `Flip! 🤸 +${prize} moedas` : n === 2 ? `Flip duplo! 🤸 +${prize} moedas` : `${n} mortais! 🤸 +${prize} moedas`, t:1.6};
+      addCoins(prize);
       sfx('flip');
     }
   }
@@ -416,6 +419,7 @@ function showWin(){
   if(mine === N && !wrongs){ stars++; why.push('🔤 Pegou todas as letras certas!'); }
   else why.push(`🔤 Pegou ${mine} de ${N} letras`);
   if(wrongs) why.push(`✖ ${wrongs} ${wrongs === 1 ? 'letra errada' : 'letras erradas'}`);
+  if(flipsRun) why.push(`🤸 ${flipsRun} ${flipsRun === 1 ? 'mortal' : 'mortais'} · +${flipCoins} moedas`);
   const bonus = 5 + stars * 3;
   addCoins(bonus);
   const d = loadSave();

@@ -256,7 +256,7 @@ Bike.prototype.step = function(dt){
   if(!onGround){ this.airT += dt; this.airRot += da; }
   else {
     if(wasAir && this.airT > .3) this.events.push({type:'land', air:this.airT});
-    if(wasAir && Math.abs(this.airRot) > Math.PI * 1.7 && !this.crashed) this.events.push({type:'flip', dir:Math.sign(this.airRot), n:Math.round(Math.abs(this.airRot) / (Math.PI * 2))});
+    if(wasAir && Math.abs(this.airRot) > Math.PI * 1.7 && !this.crashed && !hit) this.events.push({type:'flip', dir:Math.sign(this.airRot), n:Math.round(Math.abs(this.airRot) / (Math.PI * 2))}); // mortal só vale com pouso limpo: se a cabeça bateu no chão no mesmo pouso, não conta
     this.airT = 0; this.airRot = 0;
   }
   // rodas girando
