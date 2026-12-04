@@ -18,7 +18,7 @@ const ACC_MIN = 500, ACC_SPAN = 2400, LOOP_ACC = 2600;
 const accelAt = v => ACC_MIN + ACC_SPAN * (1 - Math.max(0, Math.min(1, v / VMAX))) ** 2;
 const NOSE_MAX = .35, WHEELIE_MAX = .75;
 const BOOST_V = 1050, BOOST_ACC = 9000; // impulsionador // no chão, inclinar para trás empina até ~45° e segura ali (não vira de costas sozinha)
-const LEAN_AIR = 16, LEAN_GROUND = 30, OMEGA_AIR = 7.5, OMEGA_GROUND = 2.6;
+const LEAN_AIR = 22, LEAN_GROUND = 30, OMEGA_AIR = 10.5, OMEGA_GROUND = 2.6; // giro no ar afrouxado p/ criança conseguir o mortal: gira mais rápido e com mais força
 
 const pt = (x, y, w) => ({x, y, px:x, py:y, w});
 
@@ -256,7 +256,7 @@ Bike.prototype.step = function(dt){
   if(!onGround){ this.airT += dt; this.airRot += da; }
   else {
     if(wasAir && this.airT > .3) this.events.push({type:'land', air:this.airT});
-    if(wasAir && Math.abs(this.airRot) > Math.PI * 1.7 && !this.crashed && !hit) this.events.push({type:'flip', dir:Math.sign(this.airRot), n:Math.round(Math.abs(this.airRot) / (Math.PI * 2))}); // mortal só vale com pouso limpo: se a cabeça bateu no chão no mesmo pouso, não conta
+    if(wasAir && Math.abs(this.airRot) > Math.PI * 1.5 && !this.crashed && !hit) this.events.push({type:'flip', dir:Math.sign(this.airRot), n:Math.round(Math.abs(this.airRot) / (Math.PI * 2))}); // mortal só vale com pouso limpo: se a cabeça bateu no chão no mesmo pouso, não conta — limiar afrouxado (270° em vez de 306°) p/ criança conseguir
     this.airT = 0; this.airRot = 0;
   }
   // rodas girando
