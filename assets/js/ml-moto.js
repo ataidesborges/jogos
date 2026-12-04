@@ -38,6 +38,7 @@ Bike.prototype.place = function(x){
   this.gR = this.gF = null;
   this.spinR = this.spinF = 0;
   this.airT = 0; this.airRot = 0; this.ang = 0;
+  this.autoFlip = false; this.autoFlipRot = 0; // flip automático da bifurcação (liga na decolagem com o acelerador)
   this.crashed = false; this.splash = false; this.loopSlip = null; this.slipT = 0;
   if(t.resetDyn) t.resetDyn(); // volta as peças que se mexem ao começo (tábuas que caíram voltam)
   this.comp = 0;
@@ -155,7 +156,10 @@ Bike.prototype.step = function(dt){
     // no aro, as rodas estão presas na pista: inclinar não gira a moto (não atrapalha a volta)
     const onLoop = (this.gR && this.gR.mat === 'loop') || (this.gF && this.gF.mat === 'loop') ||
       (!air && track.inLoop && track.inLoop(this.center()));
-    if(input.lean && !onLoop){
+    // flip automático na bifurcação: com o acelerador segurado na decolagem,
+    // a moto gira sozinha para frente (como se estivesse inclinando) até completar o mortal
+    const leanEff = (this.autoFlip && air) ? 1 : input.lean;
+    if(leanEff && !onLoop){
       const dx = F.x - R.x, dy = F.y - R.y;
       const dvx = (F.x - F.px) - (R.x - R.px), dvy = (F.y - F.py) - (R.y - R.py);
       const om = (dx * dvy - dy * dvx) / (dx * dx + dy * dy) / dt;
@@ -167,15 +171,15 @@ Bike.prototype.step = function(dt){
         let rel = Math.atan2(dy, dx) - gAng;
         if(rel > Math.PI) rel -= Math.PI * 2; else if(rel < -Math.PI) rel += Math.PI * 2;
         // para trás empina até ~43°; para a frente abaixa o nariz só até ~20° (não bate a cabeça)
-        capped = input.lean < 0 ? rel < -WHEELIE_MAX : rel > NOSE_MAX;
+        capped = leanEff < 0 ? rel < -WHEELIE_MAX : rel > NOSE_MAX;
         // passou do ponto: empurra de volta, devagar
-        if(capped && om * input.lean > -.5){
-          const a = -input.lean * LEAN_GROUND * .8 * dt2, cx = (R.x + F.x + H.x) / 3, cy = (R.y + F.y + H.y) / 3;
+        if(capped && om * leanEff > -.5){
+          const a = -leanEff * LEAN_GROUND * .8 * dt2, cx = (R.x + F.x + H.x) / 3, cy = (R.y + F.y + H.y) / 3;
           for(const p of ps){ const rx = p.x - cx, ry = p.y - cy; p.x -= ry * a; p.y += rx * a; }
         }
       }
-      if(!capped && om * input.lean < (air ? OMEGA_AIR : OMEGA_GROUND)){
-        const a = (air ? LEAN_AIR : LEAN_GROUND) * input.lean * dt2;
+      if(!capped && om * leanEff < (air ? OMEGA_AIR : OMEGA_GROUND)){
+        const a = (air ? LEAN_AIR : LEAN_GROUND) * leanEff * dt2;
         const cx = (R.x + F.x + H.x) / 3, cy = (R.y + F.y + H.y) / 3;
         for(const p of ps){ const rx = p.x - cx, ry = p.y - cy; p.x -= ry * a; p.y += rx * a; }
       }
@@ -193,7 +197,8 @@ Bike.prototype.step = function(dt){
       }
     }
     // no ar, sem inclinar: a moto se endireita devagar (ajuda as crianças a cair de rodas)
-    else if(air && this.airT > .15){
+    // (pausado durante o flip automático, para o nivelamento não brigar com o giro)
+    else if(air && this.airT > .15 && !this.autoFlip){
       const dx = F.x - R.x, dy = F.y - R.y;
       const dvx = (F.x - F.px) - (R.x - R.px), dvy = (F.y - F.py) - (R.y - R.py);
       const om = (dx * dvy - dy * dvx) / (dx * dx + dy * dy) / dt;
@@ -253,11 +258,27 @@ Bike.prototype.step = function(dt){
   if(da > Math.PI) da -= Math.PI * 2; else if(da < -Math.PI) da += Math.PI * 2;
   this.ang = ang;
   const onGround = gR || gF;
-  if(!onGround){ this.airT += dt; this.airRot += da; }
+  if(!onGround){
+    this.airT += dt; this.airRot += da;
+    if(this.autoFlip){
+      this.autoFlipRot += da;
+      if(Math.abs(this.autoFlipRot) >= Math.PI * 2) this.autoFlip = false; // mortal completo: solta o giro e deixa nivelar para o pouso
+    }
+  }
   else {
     if(wasAir && this.airT > .3) this.events.push({type:'land', air:this.airT});
     if(wasAir && Math.abs(this.airRot) > Math.PI * 1.5 && !this.crashed && !hit) this.events.push({type:'flip', dir:Math.sign(this.airRot), n:Math.round(Math.abs(this.airRot) / (Math.PI * 2))}); // mortal só vale com pouso limpo: se a cabeça bateu no chão no mesmo pouso, não conta — limiar afrouxado (270° em vez de 306°) p/ criança conseguir
-    this.airT = 0; this.airRot = 0;
+    this.airT = 0; this.airRot = 0; this.autoFlip = false; this.autoFlipRot = 0;
+  }
+  // decolagem da rampa da bifurcação COM o acelerador segurado: liga o flip automático.
+  // Sem acelerar (ou freando, ou devagar), não liga — a moto segue a física normal e cai no chão.
+  // Vale não tem flip automático: só a bifurcação (f.kind é 'vale' no vale).
+  if(!onGround && !wasAir && !this.crashed && !this.loopSlip && input.gas && !input.brake && this.speed(dt) > 500){
+    const c = this.center();
+    for(const f of track.forks){
+      if(f.kind) continue;
+      if(c.x > f.lip - 80 && c.x < f.lip + 160){ this.autoFlip = true; this.autoFlipRot = 0; break; }
+    }
   }
   // rodas girando
   const sp = (this.speed(dt)) / WR * dt;
@@ -268,7 +289,7 @@ Bike.prototype.step = function(dt){
   const hy = R.y + Math.sin(ang) * HEAD[0] + Math.cos(ang) * HEAD[1];
   if(!this.crashed && !this.loopSlip && touches(track, hx, hy, HEAD_R)) hit = true; // escorregando no looping: sem tombo
   if(!this.crashed && (hit || (R.y > track.waterY + 6 && F.y > track.waterY - 30))){
-    this.crashed = true;
+    this.crashed = true; this.autoFlip = false;
     this.events.push({type:'crash', water:!hit});
   }
 };

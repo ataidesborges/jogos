@@ -65,27 +65,24 @@ function build(fase){
     tip(text, dx){ t.tips.push({x:x + (dx || 0), text}); },
     decor(type, dx){ t.decor.push({type, x:x + (dx || 0), y}); },
     finish(){ t.finishX = x; },
-    // ----- bifurcação: dois caminhos, uma letra em cada -----
-    // Regra: a letra certa está SEMPRE no alto (deque); a de baixo é sempre a errada.
+    // ----- bifurcação: a letra certa no alto, a errada no chão -----
+    // Regra: a letra certa está SEMPRE no alto (no ar, sobre o salto); a de baixo é sempre a errada.
     // Antes dela, uma placa mostra as duas letras. Depois vêm um impulsionador e uma rampa grande:
-    //  · acelerando no impulso, a moto voa até o DEQUE DE CIMA (alto, de madeira);
-    //  · freando no impulso, ela só dá um pulinho e segue pelo CAMINHO DE BAIXO, a própria pista,
-    //    passando por baixo do deque. Os dois caminhos voltam a ser um só depois do deque.
-    // G: distância da boca da rampa até o deque · P: comprimento do deque · H: altura do deque
+    //  · acelerando no impulso, a moto voa e dá um FLIP AUTOMÁTICO no ar, pegando a letra certa;
+    //  · sem acelerar, ela não voa: cai no chão e passa pela letra errada.
+    // Não há mais deque de madeira: o chão continua reto por baixo e a letra certa fica só no ar.
+    // G: distância da boca da rampa até a letra do alto · P: largura da zona do salto · H: altura da letra do alto
     fork(G, P, H){
       const id = t.forks.length, road = y;
       t.signs.push({x:x - 300, y:road, fork:id});
       ops.flat(80); ops.boost(320); ops.kicker(150, 105); // impulso longo (sempre chega embalado) + rampa ~35°
       const lip = x;
       start('ground'); x = lip; y = road; cur.pts[0] = [x, y];
-      const deckY = road - H, x0 = lip + G, x1 = lip + G + P;
+      const airY = road - H, x0 = lip + G, x1 = lip + G + P;
       ops.flat(G + P + 520);
-      // deque grosso (bloco de madeira): a moto não fica "presa" com uma roda em cada lado
-      t.polys.push({mat:'deck', pts:[[x0, deckY], [x1, deckY], [x1, deckY + 26], [x0, deckY + 26], [x0, deckY]]});
-      t.decks.push({x0, x1, y:deckY, floor:road});
-      const up = {x:(x0 + x1) / 2, y:deckY - 58, fork:id, side:'up'}, down = {x:(x0 + x1) / 2 - 60, y:road - 58, fork:id, side:'down'};
+      const up = {x:(x0 + x1) / 2, y:airY - 58, fork:id, side:'up'}, down = {x:(x0 + x1) / 2 - 60, y:road - 58, fork:id, side:'down'};
       t.spots.push(up, down);
-      t.forks.push({id, lip, x0, x1, road, deckY, up, down});
+      t.forks.push({id, lip, x0, x1, road, deckY:airY, up, down});
       lastLip = null;
     },
     // ----- vale com salto: rampa antes de um vale raso -----
@@ -333,7 +330,7 @@ return {build};
 // Pedaços: flat(comprimento) · slope(comprimento, desce +/sobe -) · hill(comprimento, altura, letra?)
 // kicker(comprimento, altura) + gap(largura, desce, letra?) · bridge(comprimento, letra?) · loop(raio)
 // boost(comprimento) · elevator(largura, altura) · seesaw(comprimento, graus) · wobble(comprimento, letra?) · crumble(comprimento)
-// fork(vão, deque, altura): bifurcação com placa, impulso e rampa; a letra certa fica sempre no alto, a errada no chão
+// fork(vão, zona, altura): bifurcação com placa, impulso e rampa; a letra certa fica sempre no alto, a errada no chão
 // spot(dx, altura): lugar de letra · check(): bandeirinha · tip(texto, dx): aviso na tela · decor(tipo, dx) · finish(): chegada
 // A Praia tem 7 fases: as 6 primeiras são curtas e cada uma ensina uma coisa nova;
 // a 7ª (Grande desafio) junta tudo. Na largada a moto fica em x = 0 (a pista começa em -300),
@@ -435,7 +432,7 @@ const ML_FASES = [
   },
   {
     // Grande desafio: tudo junto, duas vezes, em sequência e sem retas vazias
-    id:'praia', name:'Grande desafio', novo:'Tudo junto e duas vezes: deque, ponte, vale, gangorra, freio, salto gigante e looping — agora com o dobro de tudo', mundo:'praia', words:'facil', maxLen:5, water:620,
+    id:'praia', name:'Grande desafio', novo:'Tudo junto e duas vezes: bifurcação com mortal, ponte, vale, gangorra, freio, salto gigante e looping — agora com o dobro de tudo', mundo:'praia', words:'facil', maxLen:5, water:620,
     pista:[
     ['decor', 'start', 40], ['flat', 700], ['spot', -150], ['flat', 600],
     ['fork', 185, 360, 155], ['flat', 200], ['tip', 'Ponte que balança! Siga em frente ➡', -100],

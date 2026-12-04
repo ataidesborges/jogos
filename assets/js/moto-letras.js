@@ -65,7 +65,7 @@ function distractor(ch){
   return all[Math.floor(Math.random() * all.length)];
 }
 function placeLetters(){
-  // 1) bifurcações e vales: a letra certa está SEMPRE no alto (salto/deque) e a errada SEMPRE no chão
+  // 1) bifurcações e vales: a letra certa está SEMPRE no alto (salto) e a errada SEMPRE no chão
   const chars = shuffle(word.word.split(''));
   letters = [];
   track.forks.forEach(f => {
@@ -311,7 +311,7 @@ function update(dt){
     // placa da bifurcação: lembra como escolher o caminho
     // (os avisos da pista esperam a mensagem que está na tela, como "Ajuda ligada", terminar)
     const free = !banner || banner.t < .7;
-    track.signs.forEach(S => { if(!S.shown && c.x > S.x - 120 && (free || c.x > S.x + 420)){ S.shown = true; if(free) banner = {text:S.kind === 'vale' ? 'A letra certa tá no alto! ⬆ acelere e voe por cima do vale' : 'A letra certa tá no alto! ⬆ acelere no impulso', t:2.6}; } });
+    track.signs.forEach(S => { if(!S.shown && c.x > S.x - 120 && (free || c.x > S.x + 420)){ S.shown = true; if(free) banner = {text:S.kind === 'vale' ? 'A letra certa tá no alto! ⬆ acelere e voe por cima do vale' : 'A letra certa tá no alto! ⬆ acelera e dá um mortal!', t:2.6}; } });
     // avisos da pista ("Freie antes da queda!", ...)
     track.tips.forEach(tp => { if(!tp.shown && c.x > tp.x && (!banner || banner.t < .7 || c.x > tp.x + 500)){ tp.shown = true; if(!banner || banner.t < .7) banner = {text:tp.text, t:2.6}; } });
     // bandeirinhas
@@ -620,7 +620,7 @@ function drawWorld(){
   // zona de freio (listras vermelhas e brancas na descida) e placas de perigo antes da água
   track.tips.forEach(tp => { if(/Freie/.test(tp.text) && tp.x + 760 > L && tp.x < R) drawBrakeZone(tp); });
   track.ramps.forEach(r => { if(r.water && r.x0 - 260 > L - 80 && r.x0 - 260 < R + 80) drawWarn(r.x0 - 260); });
-  // bifurcações: placas e deques de cima
+  // bifurcações: placas (o deque de cima foi removido; a letra certa fica só no ar)
   track.signs.forEach(S => { if(S.x > L - 120 && S.x < R + 120) drawSign(S); });
   track.decks.forEach(D => { if(D.x1 > L - 60 && D.x0 < R + 60) drawDeck(D); });
   // peças que se mexem e impulsionadores
