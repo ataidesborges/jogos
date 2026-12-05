@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270">
+  <defs>
+    <linearGradient id="capa-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ED8F7"/><stop offset="1" stop-color="#D6F0FF"/></linearGradient>
+    <linearGradient id="capa-sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ED8F7"/><stop offset="1" stop-color="#D6F0FF"/></linearGradient>
+  </defs>
   <rect width="480" height="270" fill="#BFE6FB"/>
   <g font-family="Fredoka, 'Trebuchet MS', sans-serif" font-weight="700" font-size="42" text-anchor="middle">
     <text x="240" y="48" fill="#1D4ED8" stroke="#fff" stroke-width="6" paint-order="stroke">Ache as Diferenças</text>
@@ -6,31 +10,32 @@
   </g>
   <!-- cena 1 -->
   <g>
-    <rect x="18" y="66" width="205" height="186" rx="14" fill="#79CFF2" stroke="#0284C7" stroke-width="4"/>
-    <circle cx="195" cy="96" r="18" fill="#FFD93D"/>
-    <g fill="#fff"><circle cx="52" cy="92" r="10"/><circle cx="64" cy="86" r="12"/><circle cx="76" cy="92" r="9"/></g>
+    <rect x="18" y="66" width="205" height="186" rx="14" fill="url(#capa-sky)" stroke="#0284C7" stroke-width="4"/>
+    <circle cx="195" cy="96" r="18" fill="#FFD93D" stroke="#E8A90C" stroke-width="3"/><circle cx="189" cy="93" r="2" fill="#8A5A2B"/><circle cx="201" cy="93" r="2" fill="#8A5A2B"/><path d="M190 101 Q195 105 200 101" stroke="#8A5A2B" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g fill="#fff" stroke="#D8F0FF" stroke-width="2"><circle cx="52" cy="92" r="10"/><circle cx="64" cy="86" r="12"/><circle cx="76" cy="92" r="9"/></g>
     <rect x="18" y="180" width="205" height="26" fill="#2FA8E0"/>
     <rect x="18" y="206" width="205" height="46" fill="#F7DC9A"/>
-    <path d="M48 178 A26 26 0 0 1 100 178 Z" fill="#E84B3C"/>
+    <path d="M48 178 A26 26 0 0 1 100 178 Z" fill="#E84B3C" stroke="#B03A2E" stroke-width="2.5"/>
     <path d="M61 178 A26 26 0 0 1 74 152 L74 178 Z" fill="#FFC93D"/>
     <path d="M87 178 A26 26 0 0 1 100 152 L87 178 Z" fill="#FFC93D"/>
-    <line x1="74" y1="178" x2="74" y2="212" stroke="#8A5A2B" stroke-width="4"/>
-    <polygon points="160,222 164,232 175,232 166,239 169,250 160,243 151,250 154,239 145,232 156,232" fill="#FF9F1C"/>
-    <circle cx="196" cy="228" r="9" fill="#2F80ED"/>
+    <line x1="74" y1="178" x2="74" y2="212" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/>
+    <polygon points="160,222 164,232 175,232 166,239 169,250 160,243 151,250 154,239 145,232 156,232" fill="#FF9F1C" stroke="#E07B00" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="157" cy="236" r="1.6" fill="#7A4A21"/><circle cx="163" cy="236" r="1.6" fill="#7A4A21"/><path d="M157 240 Q160 242 163 240" stroke="#7A4A21" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <circle cx="196" cy="228" r="9" fill="#2F80ED" stroke="#1E5FAD" stroke-width="2"/>
     <path d="M36 232 q6 -8 12 0 q6 8 12 0" stroke="#D9A62E" stroke-width="2" fill="none"/>
   </g>
   <!-- cena 2 (sem a estrela) -->
   <g>
-    <rect x="257" y="66" width="205" height="186" rx="14" fill="#79CFF2" stroke="#0284C7" stroke-width="4"/>
-    <circle cx="434" cy="96" r="18" fill="#FFD93D"/>
-    <g fill="#fff"><circle cx="291" cy="92" r="10"/><circle cx="303" cy="86" r="12"/><circle cx="315" cy="92" r="9"/></g>
+    <rect x="257" y="66" width="205" height="186" rx="14" fill="url(#capa-sky2)" stroke="#0284C7" stroke-width="4"/>
+    <circle cx="434" cy="96" r="18" fill="#FFD93D" stroke="#E8A90C" stroke-width="3"/><circle cx="428" cy="93" r="2" fill="#8A5A2B"/><circle cx="440" cy="93" r="2" fill="#8A5A2B"/><path d="M429 101 Q434 105 439 101" stroke="#8A5A2B" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g fill="#fff" stroke="#D8F0FF" stroke-width="2"><circle cx="291" cy="92" r="10"/><circle cx="303" cy="86" r="12"/><circle cx="315" cy="92" r="9"/></g>
     <rect x="257" y="180" width="205" height="26" fill="#2FA8E0"/>
     <rect x="257" y="206" width="205" height="46" fill="#F7DC9A"/>
-    <path d="M287 178 A26 26 0 0 1 339 178 Z" fill="#E84B3C"/>
+    <path d="M287 178 A26 26 0 0 1 339 178 Z" fill="#E84B3C" stroke="#B03A2E" stroke-width="2.5"/>
     <path d="M300 178 A26 26 0 0 1 313 152 L313 178 Z" fill="#FFC93D"/>
     <path d="M326 178 A26 26 0 0 1 339 152 L326 178 Z" fill="#FFC93D"/>
-    <line x1="313" y1="178" x2="313" y2="212" stroke="#8A5A2B" stroke-width="4"/>
-    <circle cx="435" cy="228" r="9" fill="#2F80ED"/>
+    <line x1="313" y1="178" x2="313" y2="212" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="435" cy="228" r="9" fill="#2F80ED" stroke="#1E5FAD" stroke-width="2"/>
     <path d="M275 232 q6 -8 12 0 q6 8 12 0" stroke="#D9A62E" stroke-width="2" fill="none"/>
     <circle cx="399" cy="236" r="3" fill="#C9A86A"/>
   </g>
