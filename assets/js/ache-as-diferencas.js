@@ -1,10 +1,9 @@
 // ============================================================
 // Ache as Diferenças — atenção e percepção visual
-// Cenas SVG desenhadas pelo código (Praia, Fazenda, Espaço) e
-// cena por IMAGEM (Casa na Árvore, enviada pelo usuário): a
-// segunda imagem é a versão com as diferenças, e o jogo confere
-// os acertos por coordenadas na imagem, com o mesmo raio
-// generoso das cenas SVG.
+// Cenas SVG desenhadas pelo código (Fazenda, Espaço) e cenas
+// por IMAGEM (Praia, Casa na Árvore): a segunda imagem é a
+// versão com as diferenças, e o jogo confere os acertos por
+// coordenadas na imagem, com o mesmo raio generoso das cenas SVG.
 // (depende de shared-utils.js, ta-personagens.js e turma.js)
 //
 // Correções (2026-12-04):
@@ -21,6 +20,17 @@
 //  - Revertidas em B7 e B5: medalha do cachorro, cogumelo e
 //    margarida (iguais à cena A). Revertidas só em B5: estrela
 //    do boné e vaso de planta (só valem no Médio/Difícil).
+// Cena Praia por imagem (2026-12-06):
+//  - A cena SVG foi trocada por imagem gerada em estilo anime/TV
+//    (mesmo visual da Casa na Árvore). As imagens B5/B7 foram
+//    feitas por edição cirúrgica da imagem A (não regeneração):
+//    nuvem e raios apagados com o céu, balde recolorido de
+//    vermelho para azul, estrela-do-mar, bola, caranguejo e um
+//    coco cobertos com areia/folhas da própria imagem — o mar
+//    ficou pixel a pixel igual nas 3 imagens.
+//  - O coco que falta fica na posição do coco da direita da A;
+//    o coco que sobra na B7 está ~16 px (na imagem 582x585) ao
+//    lado, então o círculo da marca pode encostar nele.
 // ============================================================
 
 const dSvgA = document.getElementById('dSvgA');
@@ -52,6 +62,12 @@ const SCENE_NAMES = { praia: 'Praia', fazenda: 'Fazenda', espaco: 'Espaço', 'ca
 // dimensões em pixels das imagens — e o espaço de coordenadas
 // das diferenças desta cena (ver dVW/dVH em svgPoint).
 const IMG_SCENES = {
+  praia: {
+    w: 582, h: 585,
+    a: 'assets/images/ache-diferencas/praia-a.jpg',
+    b5: 'assets/images/ache-diferencas/praia-b5.jpg',
+    b7: 'assets/images/ache-diferencas/praia-b7.jpg',
+  },
   'casa-arvore': {
     w: 582, h: 585,
     a: 'assets/images/ache-diferencas/casa-arvore-a.jpg',
@@ -61,13 +77,14 @@ const IMG_SCENES = {
 };
 
 // Cada diferença: posição no viewBox 400x300, raio do toque e nome.
-// Na cena por imagem (Casa na Árvore) a posição é em pixels da
-// imagem (582x585), e o raio segue a mesma proporção.
+// Nas cenas por imagem (Praia, Casa na Árvore) a posição é em pixels
+// da imagem (582x585), e o raio segue a mesma proporção.
 // A ORDEM IMPORTA: no Fácil só as 5 primeiras valem; as 2 últimas de cada
 // cena são as mais difíceis (miúdas, no alto ou isoladas) e só aparecem
 // no Médio e no Difícil.
 //   Praia:   Fácil = nuvem, raios do sol, balde, estrela-do-mar, bola.
 //            Fora no Fácil = caranguejo (isolado no canto) e coco (miúdo, no alto).
+//            (Coordenadas medidas com grounding visual nas imagens finais 582x585.)
 //   Fazenda: Fácil = galinha, telhado, fardo de feno, flor, tábua da cerca.
 //            Fora no Fácil = mancha da vaca (miúda) e maçã (miúda, no alto).
 //   Espaço:  Fácil = anel de Saturno, planetinha, janelinha, chama, estrela cadente.
@@ -77,14 +94,17 @@ const IMG_SCENES = {
 //            (A imagem enviada tinha ainda medalha, cogumelo e margarida —
 //            revertidas nas imagens B5 e B7 para não virarem diferenças que não valem.)
 const DIFFS = {
+  // Coordenadas em pixels da imagem 582x585 (medidas com grounding
+  // visual nas imagens finais). O coco que falta é o da direita na A;
+  // o raio é menor (16) porque o coco que sobra na B7 está perto.
   praia: [
-    { x: 196, y: 30,  r: 26, label: 'a nuvem' },
-    { x: 332, y: 52,  r: 30, label: 'os raios do sol' },
-    { x: 205, y: 253, r: 24, label: 'a cor do balde' },
-    { x: 322, y: 266, r: 22, label: 'a estrela-do-mar' },
-    { x: 272, y: 256, r: 22, label: 'a bola' },
-    { x: 62,  y: 266, r: 24, label: 'o caranguejo' },
-    { x: 356, y: 131, r: 14, label: 'o coco do coqueiro' },
+    { x: 115, y: 105, r: 40, label: 'a nuvem' },
+    { x: 445, y: 87,  r: 42, label: 'os raios do sol' },
+    { x: 240, y: 506, r: 36, label: 'a cor do balde' },
+    { x: 339, y: 517, r: 30, label: 'a estrela-do-mar' },
+    { x: 442, y: 498, r: 42, label: 'a bola' },
+    { x: 109, y: 498, r: 44, label: 'o caranguejo' },
+    { x: 503, y: 260, r: 16, label: 'o coco do coqueiro' },
   ],
   fazenda: [
     { x: 168, y: 238, r: 20, label: 'a galinha' },
@@ -129,18 +149,8 @@ let dTimerId = null;
 let dTimeLeft = 0;
 let dOver = false;
 
-// ---------- util: estrela de 5 pontas ----------
-function starPts(cx, cy, rO, rI){
-  const pts = [];
-  for(let i = 0; i < 10; i++){
-    const r = i % 2 === 0 ? rO : rI;
-    const a = -Math.PI / 2 + i * Math.PI / 5;
-    pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
-  }
-  return pts.join(' ');
-}
-
-// ---------- CENAS (SVG 400x300) ----------
+// ---------- CENAS SVG (400x300) — só Fazenda e Espaço ----------
+// (Praia virou cena por imagem em 2026-12-06; ver IMG_SCENES.)
 // Estilo cartoon: contorno grosso e arredondado, gradientes suaves,
 // sombras leves no chão, carinhas simpáticas e cores vivas.
 // Cada construtor recebe (side, u, active):
@@ -150,57 +160,6 @@ function starPts(cx, cy, rO, rI){
 // Dentro do construtor, act(i) diz se a diferença i está aplicada na cena B.
 // Cada elemento de diferença leva data-diff="i" para facilitar o teste.
 // As posições dos elementos NÃO mudam: são as mesmas de DIFFS.
-
-// ---------- PRAIA ----------
-// Diffs: 0 nuvem · 1 raios do sol · 2 cor do balde · 3 estrela-do-mar ·
-//        4 bola · 5 caranguejo · 6 coco do coqueiro
-function scenePraia(side, u, active){
-  const B = side === 'B';
-  const n = active === undefined ? 7 : active;
-  const act = i => B && i < n;
-  let rays = '';
-  for(let i = 0; i < 8; i++){
-    const a = i * Math.PI / 4;
-    const x1 = 332 + 34 * Math.cos(a), y1 = 52 + 34 * Math.sin(a);
-    const x2 = 332 + 46 * Math.cos(a), y2 = 52 + 46 * Math.sin(a);
-    rays += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#F5B81D" stroke-width="6" stroke-linecap="round"/>`;
-  }
-  return `
-  <defs>
-    <linearGradient id="sky-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FCBF5"/><stop offset="1" stop-color="#C9F0FF"/></linearGradient>
-    <linearGradient id="sea-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E9BE0"/><stop offset="1" stop-color="#5CC4F2"/></linearGradient>
-    <linearGradient id="sand-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9DE9C"/><stop offset="1" stop-color="#F2C97A"/></linearGradient>
-  </defs>
-  <rect width="400" height="195" fill="url(#sky-${u})"/>
-  <rect y="195" width="400" height="48" fill="url(#sea-${u})"/>
-  <path d="M0 210 Q50 203 100 210 T200 210 T300 210 T400 210" stroke="#D6F2FF" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>
-  <path d="M0 227 Q50 220 100 227 T200 227 T300 227 T400 227" stroke="#D6F2FF" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
-  <rect y="243" width="400" height="57" fill="url(#sand-${u})"/>
-  <ellipse cx="112" cy="247" rx="56" ry="7" fill="#000" opacity=".08"/>
-  <ellipse cx="205" cy="271" rx="24" ry="5" fill="#000" opacity=".08"/>
-  <ellipse cx="62" cy="279" rx="24" ry="5" fill="#000" opacity=".08"/>
-  <ellipse cx="272" cy="275" rx="20" ry="5" fill="#000" opacity=".08"/>
-  <ellipse cx="358" cy="247" rx="32" ry="6" fill="#000" opacity=".08"/>
-  <g>${act(1) ? '' : `<g data-diff="1">${rays}</g>`}<circle cx="332" cy="52" r="30" fill="#FFD93D" stroke="#E8A90C" stroke-width="3"/><circle cx="323" cy="48" r="3" fill="#8A5A2B"/><circle cx="341" cy="48" r="3" fill="#8A5A2B"/><path d="M324 60 Q332 67 340 60" stroke="#8A5A2B" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="317" cy="56" r="3.5" fill="#FF9F1C" opacity=".55"/><circle cx="347" cy="56" r="3.5" fill="#FF9F1C" opacity=".55"/></g>
-  <g fill="#fff" stroke="#D8F0FF" stroke-width="2"><circle cx="55" cy="48" r="16"/><circle cx="72" cy="40" r="20"/><circle cx="90" cy="48" r="15"/></g>
-  ${act(0) ? '' : '<g data-diff="0" fill="#fff" stroke="#D8F0FF" stroke-width="2"><circle cx="182" cy="32" r="12"/><circle cx="196" cy="26" r="15"/><circle cx="210" cy="32" r="11"/></g>'}
-  <g fill="#fff" stroke="#D8F0FF" stroke-width="2"><circle cx="243" cy="95" r="12"/><circle cx="256" cy="89" r="14"/><circle cx="269" cy="95" r="11"/></g>
-  <line x1="112" y1="150" x2="112" y2="245" stroke="#8A5A2B" stroke-width="6" stroke-linecap="round"/>
-  <clipPath id="umb-${u}"><path d="M57 150 A55 55 0 0 1 167 150 Z"/></clipPath>
-  <g clip-path="url(#umb-${u})"><rect x="57" y="95" width="28" height="55" fill="#E84B3C"/><rect x="85" y="95" width="27" height="55" fill="#FFC93D"/><rect x="112" y="95" width="28" height="55" fill="#E84B3C"/><rect x="140" y="95" width="27" height="55" fill="#FFC93D"/></g>
-  <path d="M57 150 A55 55 0 0 1 167 150" stroke="#B03A2E" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <circle cx="112" cy="95" r="4.5" fill="#B03A2E"/>
-  <path d="M352 245 C348 200 350 160 358 125" stroke="#8A5A2B" stroke-width="8" fill="none" stroke-linecap="round"/>
-  <g stroke="#2FA84F" stroke-width="7" fill="none" stroke-linecap="round"><path d="M358 125 Q330 105 305 118"/><path d="M358 125 Q340 100 315 100"/><path d="M358 125 Q385 100 410 108"/><path d="M358 125 Q380 110 398 118"/></g>
-  <g stroke="#57C465" stroke-width="3" fill="none" stroke-linecap="round"><path d="M358 125 Q335 108 312 116"/><path d="M358 125 Q380 104 402 110"/></g>
-  <circle cx="350" cy="132" r="6.5" fill="#8A5A2B" stroke="#5C3A1E" stroke-width="2"/>
-  ${act(6) ? '' : '<circle data-diff="6" cx="362" cy="130" r="6.5" fill="#8A5A2B" stroke="#5C3A1E" stroke-width="2"/>'}
-  <g data-diff="2"><path d="M190 238 L220 238 L216 268 L194 268 Z" fill="${act(2) ? '#2F80ED' : '#E84B3C'}" stroke="#7A4A21" stroke-width="3" stroke-linejoin="round"/><path d="M193 238 A12 10 0 0 1 217 238" stroke="#7A4A21" stroke-width="3.5" fill="none"/><ellipse cx="205" cy="238" rx="14" ry="5" fill="#F7DC9A" stroke="#E8C97A" stroke-width="2"/></g>
-  ${act(4) ? '' : `<g data-diff="4"><clipPath id="ball-${u}"><circle cx="272" cy="256" r="16"/></clipPath><g clip-path="url(#ball-${u})"><circle cx="272" cy="256" r="16" fill="#FF5A5A"/><rect x="260" y="244" width="9" height="26" fill="#fff" transform="rotate(20 272 256)"/><rect x="278" y="244" width="9" height="26" fill="#FFD93D" transform="rotate(20 272 256)"/></g><circle cx="272" cy="256" r="16" fill="none" stroke="#D94F3D" stroke-width="2.5"/><ellipse cx="266" cy="250" rx="4" ry="2.5" fill="#fff" opacity=".7"/></g>`}
-  ${act(5) ? '' : `<g data-diff="5"><ellipse cx="62" cy="266" rx="16" ry="10" fill="#FF7A45" stroke="#E05A28" stroke-width="3"/><circle cx="44" cy="258" r="6.5" fill="#FF7A45" stroke="#E05A28" stroke-width="2.5"/><circle cx="80" cy="258" r="6.5" fill="#FF7A45" stroke="#E05A28" stroke-width="2.5"/><line x1="56" y1="256" x2="56" y2="250" stroke="#E05A28" stroke-width="2.5" stroke-linecap="round"/><line x1="68" y1="256" x2="68" y2="250" stroke="#E05A28" stroke-width="2.5" stroke-linecap="round"/><circle cx="56" cy="248" r="4" fill="#fff"/><circle cx="68" cy="248" r="4" fill="#fff"/><circle cx="56" cy="248" r="1.8" fill="#222"/><circle cx="68" cy="248" r="1.8" fill="#222"/><path d="M58 268 Q62 271 66 268" stroke="#B03A2E" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M48 268 L42 272 M76 268 L82 272" stroke="#E05A28" stroke-width="2" stroke-linecap="round"/></g>`}
-  ${act(3) ? '' : `<g data-diff="3"><polygon points="${starPts(322, 266, 14, 6)}" fill="#FF9F1C" stroke="#E07B00" stroke-width="2.5" stroke-linejoin="round"/><circle cx="318" cy="264" r="1.8" fill="#7A4A21"/><circle cx="326" cy="264" r="1.8" fill="#7A4A21"/><path d="M319 269 Q322 271 325 269" stroke="#7A4A21" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`}
-  <path d="M138 274 A12 12 0 0 1 162 274 Z" fill="#FFB6C1" stroke="#E88AA0" stroke-width="2"/><path d="M150 274 L144 264 M150 274 L150 262 M150 274 L156 264" stroke="#E88AA0" stroke-width="2" stroke-linecap="round"/>`;
-}
 
 // ---------- FAZENDA ----------
 // Diffs: 0 galinha · 1 cor do telhado · 2 fardo de feno · 3 flor ·
@@ -277,7 +236,7 @@ function sceneEspaco(side, u, active){
   ${act(4) ? '' : `<g data-diff="4" stroke="#fff" stroke-width="3" stroke-linecap="round"><line x1="95" y1="70" x2="132" y2="98"/><line x1="105" y1="64" x2="128" y2="84"/></g><circle cx="135" cy="100" r="4" fill="#fff"/>`}`;
 }
 
-const SCENE_BUILDERS = { praia: scenePraia, fazenda: sceneFazenda, espaco: sceneEspaco };
+const SCENE_BUILDERS = { fazenda: sceneFazenda, espaco: sceneEspaco };
 
 // ---------- rodada ----------
 function startRound(){
