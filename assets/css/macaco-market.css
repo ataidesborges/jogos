@@ -337,3 +337,53 @@
 @media (prefers-reduced-motion:reduce){
   .mm-startchico, .mme-tutor img, .mme-winchico, .mme-confetti i{animation:none;}
 }
+
+/* ---------- palavra que estou formando (na barra) ---------- */
+.mm-word{position:absolute; right:10px; top:84px; pointer-events:auto; cursor:pointer; display:flex; flex-direction:column; align-items:flex-end; gap:3px;
+  padding:6px 10px; border-radius:16px; border:3px solid #fff; background:linear-gradient(180deg, #F5EEFF, #E2D3FF); box-shadow:0 8px 18px -10px rgba(0,0,0,.55);}
+.mm-word[hidden]{display:none;}
+.mm-word.ready{background:linear-gradient(180deg, #ECFDF5, #BBF7D0); animation:mmPulse 1.2s ease-in-out infinite;}
+.mm-word-lbl{font-size:11px; font-weight:800; color:#5B21B6;}
+.mm-word.ready .mm-word-lbl{color:#15803D;}
+.mm-word-t{display:flex; gap:3px; font-weight:800; color:#14532D; font-size:14px;}
+.mm-word-t i{font-style:normal; width:22px; height:26px; display:grid; place-items:center; border-radius:7px; background:#fff; border:2px dashed #C4B5FD; color:#A78BFA; font-family:var(--font-display); font-weight:600; font-size:16px;}
+.mm-word-t i.ok{border:2px solid #22C55E; background:#DCFCE7; color:#14532D;}
+
+/* ---------- animação especial de prêmio ---------- */
+.mm-celeb{position:absolute; inset:0; z-index:7; display:none; align-items:center; justify-content:center; pointer-events:auto; cursor:pointer; background:radial-gradient(circle at 50% 48%, rgba(255,230,120,.35), rgba(20,15,40,.35) 70%);}
+.mm-celeb.show{display:flex; animation:mmFade .25s ease;}
+.mm-celeb-rays{position:absolute; left:50%; top:48%; width:640px; height:640px; margin:-320px 0 0 -320px; border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,220,90,.55) 0 10deg, rgba(255,255,255,0) 10deg 22deg); animation:mmSpin 6s linear infinite;
+  -webkit-mask:radial-gradient(circle, #000 20%, transparent 68%); mask:radial-gradient(circle, #000 20%, transparent 68%);}
+@keyframes mmSpin{to{transform:rotate(360deg);}}
+.mm-celeb-card{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:18px 30px 16px; border-radius:26px; background:#fff; border:5px solid #FFD23F;
+  box-shadow:0 20px 50px -14px rgba(0,0,0,.6); animation:mmCelebIn .55s cubic-bezier(.2,1.6,.4,1) both; text-align:center;}
+@keyframes mmCelebIn{0%{transform:scale(.2) rotate(-12deg); opacity:0;} 100%{transform:none; opacity:1;}}
+.mm-celeb-ic{font-size:64px; line-height:1; animation:mmBounceIc 1s ease-in-out infinite;}
+.mm-celeb-ic img{width:92px; height:92px; object-fit:contain; display:block;}
+@keyframes mmBounceIc{50%{transform:translateY(-8px) scale(1.06);}}
+.mm-celeb-t{font-family:var(--font-display); font-weight:600; font-size:30px; color:#fff; background:linear-gradient(180deg, #F43F5E, #BE123C); padding:2px 18px; border-radius:12px; box-shadow:0 4px 0 #881337;}
+.mm-celeb-s{font-weight:800; color:#374151; font-size:17px;}
+.mm-celeb.big .mm-celeb-card{border-color:#22C55E;} .mm-celeb.big .mm-celeb-t{background:linear-gradient(180deg, #22C55E, #15803D); box-shadow:0 4px 0 #14532D;}
+.mm-celeb > i{position:absolute; left:50%; top:48%; width:14px; height:14px; border-radius:3px; background:#FFD23F; opacity:0;}
+.mm-celeb.show > i{animation:mmBurst 1.3s ease-out .15s both;}
+.mm-celeb > i:nth-of-type(1){--dx:-190px; --dy:-120px; background:#F43F5E;} .mm-celeb > i:nth-of-type(2){--dx:180px; --dy:-140px; background:#3B82F6;}
+.mm-celeb > i:nth-of-type(3){--dx:-220px; --dy:40px;} .mm-celeb > i:nth-of-type(4){--dx:230px; --dy:60px; background:#22C55E;}
+.mm-celeb > i:nth-of-type(5){--dx:-90px; --dy:-200px; background:#A855F7;} .mm-celeb > i:nth-of-type(6){--dx:100px; --dy:-210px; background:#F97316;}
+.mm-celeb > i:nth-of-type(7){--dx:-140px; --dy:170px; background:#14B8A6;} .mm-celeb > i:nth-of-type(8){--dx:150px; --dy:160px; background:#F472B6;}
+@keyframes mmBurst{0%{transform:translate(-50%,-50%) scale(.3); opacity:1;} 100%{transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(400deg) scale(1); opacity:0;}}
+@media (max-width:640px){
+  .mm-word{top:auto; bottom:74px; right:50%; transform:translateX(50%); align-items:center;}
+  .mm-word.ready{animation:none;}
+  .mm-banner{bottom:160px;}
+  .mm-celeb-t{font-size:24px;} .mm-celeb-ic{font-size:52px;}
+}
+@media (prefers-reduced-motion:reduce){ .mm-celeb-rays, .mm-celeb-ic, .mm-word.ready{animation:none;} }
+
+/* incentivo: estrelinhas até o próximo nível */
+.mme-goal{display:flex; flex-direction:column; align-items:center; gap:4px; margin:6px 0 2px; font:700 15px Nunito, sans-serif; color:#6B21A8;}
+.mme-stars{display:flex; gap:4px; font-size:22px;}
+.mme-stars i{font-style:normal; filter:grayscale(1) opacity(.35);}
+.mme-stars i.on{filter:none; animation:mmStarIn .45s backwards;}
+@keyframes mmStarIn{0%{transform:scale(0) rotate(-60deg);} 70%{transform:scale(1.3);} 100%{transform:scale(1);}}
+@media (prefers-reduced-motion:reduce){ .mme-stars i.on{animation:none;} }

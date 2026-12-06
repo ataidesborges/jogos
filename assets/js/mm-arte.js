@@ -218,25 +218,37 @@ function loadSprites(src, done){
 }
 // onde ficam olhos/boné/peito do Chico na figura (0..1 da largura/altura)
 const CHICO = {eyes:[.6, .35], top:[.42, .04], cap:[.62, .1], chest:[.58, .66], back:[.45, .5]};
-// o: {t, dir, mode, carry, h (altura na tela), sleep, seed, acc (acessório), basket}
+// o: {t, dir, mode, carry, h (altura na tela), sleep, seed, acc (acessório), basket,
+//     sway (balanço da pilha, px), squash (0..1 amassadinho ao pegar/largar), turn (0..1 virando), hide (itens ainda voando)}
 function sprite(c, id, x, y, o){
   const f = MM.SPRITES[id];
   if(!f || !SPR.ok) return false;
   const t = o.t || 0, mode = o.mode || 'idle', dir = o.dir || 1, H = o.h || 60, w = f[2] * H / f[3], sd = o.seed || 0;
   const moving = mode === 'walk' || mode === 'run';
+  const loaded = o.carry && o.carry.length > 0;
   const ph = t * (mode === 'run' ? 15 : 10.5) + sd;
   let bob = 0, rot = 0, sx = 1, sy = 1, lean = 0;
   if(o.sleep){ sy = .96; rot = .12; }
   else if(moving){
-    bob = -Math.abs(Math.sin(ph)) * H * .075; rot = Math.sin(ph) * .075;
-    const sq = Math.abs(Math.cos(ph)); sy = 1 - sq * .045; sx = 1 + sq * .03;
-    lean = mode === 'run' ? .12 : .045;
-  }else if(mode === 'cheer'){ const j = Math.abs(Math.sin(t * 8)); bob = -j * H * .22; sy = 1 + j * .05; sx = 1 - j * .03; rot = Math.sin(t * 4) * .06; }
-  else if(mode === 'harvest'){ lean = .16 + Math.sin(t * 14) * .07; bob = Math.sin(t * 14) * 1.2; }
-  else if(mode === 'stock'){ lean = .1 + Math.sin(t * 12) * .06; }
-  else if(mode === 'cash'){ const j = Math.abs(Math.sin(t * 10)); bob = -j * 2.5; rot = Math.sin(t * 10) * .035; }
-  else { sy = 1 + Math.sin(t * 2.4 + sd) * .02; sx = 2 - sy; }
-  shadow(c, x, y, Math.max(11, w * .34), Math.max(4.5, w * .13));
+    // passinho: sobe e desce duas vezes por ciclo, amassa ao pisar, inclina para a frente
+    const step = Math.abs(Math.sin(ph));
+    bob = -step * H * (loaded ? .05 : .08);
+    rot = Math.sin(ph) * (mode === 'run' ? .06 : .08);
+    const contact = Math.pow(1 - step, 3);
+    sy = 1 - contact * .07 + step * .025; sx = 1 + contact * .05;
+    lean = (mode === 'run' ? .16 : .06) - (loaded ? .05 : 0);
+  }else if(mode === 'cheer'){
+    // pulo de alegria: agacha, sobe esticado, cai amassando
+    const k = (t * 1.6) % 1, up = Math.max(0, Math.sin(k * Math.PI * 2));
+    bob = -up * H * .28; sy = 1 + up * .08 - (k > .5 ? Math.sin((k - .5) * Math.PI * 2) * .1 : 0); sx = 2 - sy; rot = Math.sin(t * 6) * .05;
+  }
+  else if(mode === 'harvest'){ const k = Math.abs(Math.sin(t * 11)); lean = .08 + k * .22; sy = 1 - k * .06; bob = k * 2; }
+  else if(mode === 'stock'){ const k = Math.abs(Math.sin(t * 12)); lean = .06 + k * .14; sx = 1 + k * .04; }
+  else if(mode === 'cash'){ const j = Math.abs(Math.sin(t * 10)); bob = -j * 3; rot = Math.sin(t * 10) * .04; }
+  else { sy = 1 + Math.sin(t * 2.4 + sd) * .022; sx = 2 - sy; if(loaded) lean = -.03; }
+  if(o.squash > 0){ sy *= 1 - o.squash * .14; sx *= 1 + o.squash * .1; }
+  if(o.turn > 0) sx *= 1 - Math.sin(o.turn * Math.PI) * .35;
+  shadow(c, x, y, Math.max(11, w * .34) * (1 + bob / H), Math.max(4.5, w * .13) * (1 + bob / H));
   c.save(); c.translate(x, y + bob); c.rotate((rot + lean) * dir); c.scale(dir * sx, sy);
   const L = -w / 2, T = -H, at = (p) => [L + p[0] * w, T + p[1] * H];
   if(o.acc === 'capa'){ const [bx, by] = at([.3, .38]); c.save(); c.translate(bx, by); c.rotate(.35 + (moving ? Math.sin(ph) * .08 : 0)); accessory(c, 'capa', 0, 0, H / 52, 'back'); c.restore(); }
@@ -253,17 +265,20 @@ function sprite(c, id, x, y, o){
   // pilha de produtos na frente do peito
   const carry = o.carry && o.carry.length ? o.carry : null;
   if(carry){
-    const s = Math.max(16, H * .27), step = s * .42;
-    for(let i = 0; i < carry.length; i++){
-      const wob = moving ? Math.sin(ph - i * .5) * Math.min(3, i * .35) : 0;
-      c.drawImage(icon(carry[i]), x + dir * w * .4 + wob - s / 2, y + bob - H * .3 - i * step - s / 2, s, s);
+    // a pilha balança com atraso (sway): quanto mais alto, mais balança
+    const s = Math.max(16, H * .27), step = s * .42, n = carry.length - (o.hide || 0), sw = o.sway || 0;
+    const hx = x + dir * w * .38, hy = y + bob - H * .3;
+    for(let i = 0; i < n; i++){
+      const k = Math.pow(i / Math.max(1, n), 1.4);
+      const wob = sw * k * 1.6 + (moving ? Math.sin(ph - i * .5) * Math.min(2, i * .2) : 0);
+      c.drawImage(icon(carry[i]), hx + wob - s / 2, hy - i * step - s / 2 - Math.abs(sw) * k * .3, s, s);
     }
   }
   if(o.basket){
     const bx = x + dir * w * .32, by = y + bob - H * .32;
     rr(c, bx - 7, by, 14, 10, 3, '#C98A47', OUT, 2);
     c.beginPath(); c.arc(bx, by, 6, Math.PI, 0); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
-    o.basket.slice(0, 3).forEach((it, i) => c.drawImage(icon(it), bx - 10 + i * 5, by - 7 - (i % 2) * 2, 12, 12));
+    o.basket.slice(0, Math.min(3, o.basket.length - (o.bhide || 0))).forEach((it, i) => c.drawImage(icon(it), bx - 10 + i * 5, by - 7 - (i % 2) * 2, 12, 12));
   }
   if(o.sleep){
     c.fillStyle = '#fff'; c.strokeStyle = OUT; c.lineWidth = 3; c.font = '800 14px Nunito, sans-serif'; c.textAlign = 'center';
@@ -530,8 +545,9 @@ function shelf(c, s, t){
   poly(c, fr, '#2FA8EC');
   // produtos de cima (na tábua) e de baixo (na base)
   box(c, x + .04, y + .22, 1.92, .42, 5, '#F7DDB0', '#E4A95E', '#C9904C', 36);
-  for(let i = 4; i < s.stock; i++){ const [ix, iy] = P(x + .3 + (i - 4) * .46, y + .43, 41); item(c, s.item, ix, iy - 8, 20); }
-  for(let i = 0; i < Math.min(4, s.stock); i++){ const [ix, iy] = P(x + .3 + i * .46, y + .62, 14); item(c, s.item, ix, iy - 8, 21); }
+  const st = Math.max(0, s.stock - (s.hideN || 0));   // (os que ainda estão voando até a prateleira não aparecem)
+  for(let i = 4; i < st; i++){ const [ix, iy] = P(x + .3 + (i - 4) * .46, y + .43, 41); item(c, s.item, ix, iy - 8, 20); }
+  for(let i = 0; i < Math.min(4, st); i++){ const [ix, iy] = P(x + .3 + i * .46, y + .62, 14); item(c, s.item, ix, iy - 8, 21); }
   // plaquinha com o produto
   const [px, py] = P(x + 1, y + .92, 8);
   rr(c, px - 15, py - 9, 30, 15, 5, '#FFD23F', OUT, 1.6);
@@ -623,6 +639,34 @@ function fence(c, x, y, sides){
   }
   rr(c, px - 3.5, py - 26, 7, 27, 2.5, '#E7B972', OUT, 2);
 }
+// ---------- parede do fundo da loja (no lugar da cerca dos lados de trás) ----------
+// o: {n: parede do lado norte (chão da loja em y+1), w: lado oeste (chão em x+1), post: quina}
+const WALL = {h:52, face:'#FFF4DF', faceR:'#F2DFC0', band:'#7FD1AE', bandR:'#5FB894', cap:'#E7B972', capD:'#C98F4E', win:'#BFE6FF'};
+function wall(c, x, y, o){
+  const H = WALL.h, T = .14;
+  const seg = (a0, a1, b0, b1, face, band, isR) => {
+    // a0-a1: linha de baixo da face que aparece; b0-b1: a mesma linha recuada (espessura)
+    poly(c, [P(...a0, 0), P(...a1, 0), P(...a1, H), P(...a0, H)], face, OUT, 2);
+    poly(c, [P(...a0, 0), P(...a1, 0), P(...a1, 15), P(...a0, 15)], band);
+    c.strokeStyle = 'rgba(58,36,20,.35)'; c.lineWidth = 1.5; c.beginPath(); const s1 = P(...a0, 15), s2 = P(...a1, 15); c.moveTo(s1[0], s1[1]); c.lineTo(s2[0], s2[1]); c.stroke();
+    if(o.win){ const m0 = [a0[0] + (a1[0] - a0[0]) * .25, a0[1] + (a1[1] - a0[1]) * .25], m1 = [a0[0] + (a1[0] - a0[0]) * .75, a0[1] + (a1[1] - a0[1]) * .75];
+      poly(c, [P(...m0, 24), P(...m1, 24), P(...m1, 43), P(...m0, 43)], isR ? shade(WALL.win, -.1) : WALL.win, OUT, 1.6);
+      const q0 = P(...m0, 38), q1 = P(m0[0] + (m1[0] - m0[0]) * .45, m0[1] + (m1[1] - m0[1]) * .45, 28); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(q0[0], q0[1]); c.lineTo(q1[0], q1[1]); c.stroke(); }
+    poly(c, [P(...a0, H), P(...a1, H), P(...b1, H), P(...b0, H)], WALL.cap, OUT, 2);
+    poly(c, [P(...a0, H - 5), P(...a1, H - 5), P(...a1, H), P(...a0, H)], WALL.capD, OUT, 1.5);
+  };
+  if(o.n) seg([x, y + 1], [x + 1, y + 1], [x, y + 1 - T], [x + 1, y + 1 - T], WALL.face, WALL.band, false);
+  if(o.w) seg([x + 1, y], [x + 1, y + 1], [x + 1 - T, y], [x + 1 - T, y + 1], WALL.faceR, WALL.bandR, true);
+  if(o.post){ box(c, x + 1 - T, y + 1 - T, T, T, H + 2, WALL.cap, WALL.face, WALL.faceR); }
+}
+// sombra macia no chão em volta de um objeto (fica guardada no desenho do chão)
+function contactShadow(c, x, y, w, h, k = 1){
+  for(let i = 3; i >= 1; i--){
+    const g = .1 * i;
+    poly(c, [P(x - g, y - g * .4), P(x + w + g * .6, y - g * .4), P(x + w + g * .6, y + h + g), P(x - g, y + h + g)], `rgba(40,30,10,${.07 * k})`);
+  }
+}
+
 // ---------- decoração ----------
 function deco(c, d, t){
   const [x, y] = P(d.x, d.y);
@@ -685,5 +729,5 @@ function arrow(c, x, y, t){
   c.restore();
 }
 
-return {P, HW, HH, OUT, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat};
+return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat};
 })();

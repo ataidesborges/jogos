@@ -232,6 +232,7 @@ function celebrateHTML(){
     <div class="mme-wintitle ribbon">${head}</div>
     <img class="mme-winpic" src="${c.art}" alt=""><div class="mme-winword ${c.type === 'syl' ? 'syl' : ''}">${letters}</div>
     <div class="mme-prize">${c.prize}</div>
+    ${c.next ? `<div class="mme-goal"><span class="mme-stars">${'<i class="on">⭐</i>'.repeat(c.next.done)}${'<i>⭐</i>'.repeat(c.next.goal - c.next.done)}</span>${c.next.txt}</div>` : ''}
     <button class="mm-big mm-play mme-nextb">▶ Próximo desafio</button>
     <button class="mm-big mm-alt mme-back">🐵 Voltar ao mercado</button></div>`;
 }
@@ -336,7 +337,13 @@ function win(c){
     chS = E.curS = makeSyl();
   }
   const prize = H.reward(r);
-  celebrating = {type:c.type, word:c.word, syl:c.syl, art:c.art, prize, levelUp};
+  // incentivo: quanto falta para o próximo nível
+  let next = null;
+  if(!levelUp && tab === 'pal' && !c.free && c.li === E.lvl && E.lvl < LEVELS.length){
+    const L = LEVELS[E.lvl], falta = L.goal - E.done;
+    next = {done:E.done, goal:L.goal, txt:falta === 1 ? 'Só mais 1 para o próximo nível!' : `Faltam ${falta} para o próximo nível!`};
+  }
+  celebrating = {type:c.type, word:c.word, syl:c.syl, art:c.art, prize, levelUp, next};
   H.sfx('win');
   say('Muito bem! ' + c.word.toLowerCase());
   H.save();
