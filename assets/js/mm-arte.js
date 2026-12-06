@@ -1,5 +1,5 @@
 // ============================================================
-// Macaco Market — desenhos (tudo feito no código, visão isométrica 2.5D)
+// Mercadinho do Macaco — desenhos (tudo feito no código, visão isométrica 2.5D)
 // Chico, o macaquinho dono do mercado, os clientes bichinhos, as plantações,
 // prateleiras, máquinas e os ícones dos produtos.
 // ============================================================
@@ -174,36 +174,104 @@ const urlCache = {};
 function iconURL(type){ return urlCache[type] || (urlCache[type] = icon(type).toDataURL()); }
 function item(c, type, x, y, s = 20){ c.drawImage(icon(type), x - s / 2, y - s / 2, s, s); }
 
-// ---------- chapéus ----------
-function hat(c, id, x, y, s){
-  c.save(); c.translate(x, y); c.scale(s, s);
-  if(id === 'bone' || !id){
-    c.beginPath(); c.arc(0, 0, 12, Math.PI, 0); c.closePath(); c.fillStyle = '#22A447'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
-    c.beginPath(); c.ellipse(9, 0, 9, 3, 0, 0, 7); c.fillStyle = '#178A38'; c.fill(); c.stroke();
-    ell(c, 0, -11, 2.5, 2, '#FFD23F', OUT, 1.5);
-  }else if(id === 'palha'){
-    ell(c, 0, 0, 20, 5, '#E9C46A', OUT, 2);
-    c.beginPath(); c.arc(0, -1, 10, Math.PI, 0); c.closePath(); c.fillStyle = '#F2D27E'; c.fill(); c.stroke();
-    c.fillStyle = '#E8343F'; c.fillRect(-10, -4, 20, 3);
-  }else if(id === 'chef'){
-    rr(c, -9, -10, 18, 10, 2, '#fff', OUT, 2);
-    for(const [dx, dy, r] of [[-7, -14, 7], [7, -14, 7], [0, -19, 8]]) ell(c, dx, dy, r, r, '#fff', OUT, 2);
-    rr(c, -9, -8, 18, 8, 2, '#fff');
-  }else if(id === 'coroa'){
-    poly(c, [[-12, 0], [-13, -14], [-6, -7], [0, -17], [6, -7], [13, -14], [12, 0]], '#FFD23F', OUT, 2);
-    ell(c, 0, -5, 2.5, 2.5, '#E8343F'); ell(c, -7, -4, 2, 2, '#2F7DE1'); ell(c, 7, -4, 2, 2, '#22A447');
-  }else if(id === 'cartola'){
-    ell(c, 0, 0, 17, 4, '#2B2B3A', OUT, 2);
-    rr(c, -10, -22, 20, 22, 2, '#2B2B3A', OUT, 2);
-    c.fillStyle = '#9225B8'; c.fillRect(-10, -7, 20, 4);
-  }else if(id === 'flor'){
-    for(let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; ell(c, 6 + Math.cos(a) * 6, -6 + Math.sin(a) * 6, 4.5, 4.5, '#F472B6', OUT, 1.5); }
-    ell(c, 6, -6, 3.5, 3.5, '#FFD23F', OUT, 1.5);
-  }else if(id === 'capacete'){
-    c.beginPath(); c.arc(0, 0, 13, Math.PI, 0); c.closePath(); c.fillStyle = '#FFC928'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
-    ell(c, 0, 0, 16, 3, '#FFC928', OUT, 2); c.fillStyle = '#E8A800'; c.fillRect(-2, -13, 4, 13);
+// ---------- acessórios do Chico (desenho do ícone e no personagem) ----------
+// accessory(c, id, x, y, s, part): part 'back' = atrás do corpo, 'front' = na frente; sem part = ícone
+function accessory(c, id, x, y, s, part){
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round';
+  const icon = !part;
+  if(id === 'bone' && icon){
+    c.beginPath(); c.arc(0, 4, 12, Math.PI, 0); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.arc(-3, 4, 9, Math.PI, Math.PI * 1.6); c.lineTo(-3, 4); c.fillStyle = '#22A447'; c.fill();
+    c.beginPath(); c.ellipse(10, 4, 10, 3.2, 0, 0, 7); c.fillStyle = '#178A38'; c.fill(); c.stroke();
+  }else if(id === 'oculos' && (icon || part === 'front')){
+    for(const k of [-1, 1]) rr(c, k * 9 - 7, -5, 14, 10, 4, '#1F2937', OUT, 1.5);
+    c.strokeStyle = '#1F2937'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-2, -2); c.lineTo(2, -2); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-14, -3, 4, 2); c.fillRect(4, -3, 4, 2);
+  }else if(id === 'coroa' && (icon || part === 'front')){
+    poly(c, [[-12, 6], [-13, -8], [-6, -1], [0, -11], [6, -1], [13, -8], [12, 6]], '#FFD23F', OUT, 2);
+    ell(c, 0, 1, 2.5, 2.5, '#E8343F'); ell(c, -7, 2, 2, 2, '#2F7DE1'); ell(c, 7, 2, 2, 2, '#22A447');
+  }else if(id === 'flor' && (icon || part === 'front')){
+    for(let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; ell(c, Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 4.5, '#F472B6', OUT, 1.5); }
+    ell(c, 0, 0, 3.5, 3.5, '#FFD23F', OUT, 1.5);
+  }else if(id === 'capa' && (icon || part === 'back')){
+    poly(c, icon ? [[-8, -12], [8, -12], [15, 12], [0, 15], [-15, 12]] : [[-9, 0], [9, 0], [20, 34], [0, 38], [-20, 34]], '#DC2626', OUT, 2);
+    if(icon){ ell(c, 0, -12, 8, 2.5, '#991B1B'); }
+  }else if(id === 'estrela' && (icon || part === 'front')){
+    const pts = []; for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 12; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    poly(c, pts, '#FFD23F', OUT, 2);
+  }else if(id === 'gravata' && (icon || part === 'front')){
+    poly(c, [[0, 0], [-11, -7], [-11, 7]], '#E8343F', OUT, 2); poly(c, [[0, 0], [11, -7], [11, 7]], '#E8343F', OUT, 2); ell(c, 0, 0, 3, 3, '#B91C1C', OUT, 1.5);
   }
   c.restore();
+}
+function hat(c, id, x, y, s){ accessory(c, id, x, y, s * 1.1); }
+
+// ---------- personagens do elenco (imagens do atlas, animadas aqui) ----------
+// O desenho de cada personagem é uma figura só; o jogo dá vida a ela:
+// andar (passinho e balanço), correr (inclina), colher/abastecer (curva para a frente),
+// caixa (pulinho), comemorar (pulo), dormir (Zz). Para a esquerda, espelha.
+const SPR = {img:null, ok:false};
+function loadSprites(src, done){
+  const im = new Image(); im.decoding = 'async';
+  im.onload = () => { SPR.ok = true; if(done) done(); };
+  im.src = src; SPR.img = im;
+}
+// onde ficam olhos/boné/peito do Chico na figura (0..1 da largura/altura)
+const CHICO = {eyes:[.6, .35], top:[.42, .04], cap:[.62, .1], chest:[.58, .66], back:[.45, .5]};
+// o: {t, dir, mode, carry, h (altura na tela), sleep, seed, acc (acessório), basket}
+function sprite(c, id, x, y, o){
+  const f = MM.SPRITES[id];
+  if(!f || !SPR.ok) return false;
+  const t = o.t || 0, mode = o.mode || 'idle', dir = o.dir || 1, H = o.h || 60, w = f[2] * H / f[3], sd = o.seed || 0;
+  const moving = mode === 'walk' || mode === 'run';
+  const ph = t * (mode === 'run' ? 15 : 10.5) + sd;
+  let bob = 0, rot = 0, sx = 1, sy = 1, lean = 0;
+  if(o.sleep){ sy = .96; rot = .12; }
+  else if(moving){
+    bob = -Math.abs(Math.sin(ph)) * H * .075; rot = Math.sin(ph) * .075;
+    const sq = Math.abs(Math.cos(ph)); sy = 1 - sq * .045; sx = 1 + sq * .03;
+    lean = mode === 'run' ? .12 : .045;
+  }else if(mode === 'cheer'){ const j = Math.abs(Math.sin(t * 8)); bob = -j * H * .22; sy = 1 + j * .05; sx = 1 - j * .03; rot = Math.sin(t * 4) * .06; }
+  else if(mode === 'harvest'){ lean = .16 + Math.sin(t * 14) * .07; bob = Math.sin(t * 14) * 1.2; }
+  else if(mode === 'stock'){ lean = .1 + Math.sin(t * 12) * .06; }
+  else if(mode === 'cash'){ const j = Math.abs(Math.sin(t * 10)); bob = -j * 2.5; rot = Math.sin(t * 10) * .035; }
+  else { sy = 1 + Math.sin(t * 2.4 + sd) * .02; sx = 2 - sy; }
+  shadow(c, x, y, Math.max(11, w * .34), Math.max(4.5, w * .13));
+  c.save(); c.translate(x, y + bob); c.rotate((rot + lean) * dir); c.scale(dir * sx, sy);
+  const L = -w / 2, T = -H, at = (p) => [L + p[0] * w, T + p[1] * H];
+  if(o.acc === 'capa'){ const [bx, by] = at([.3, .38]); c.save(); c.translate(bx, by); c.rotate(.35 + (moving ? Math.sin(ph) * .08 : 0)); accessory(c, 'capa', 0, 0, H / 52, 'back'); c.restore(); }
+  c.drawImage(SPR.img, f[0], f[1], f[2], f[3], L, T, w, H);
+  if(o.acc && o.acc !== 'bone' && o.acc !== 'capa'){
+    const k = H / 75;
+    if(o.acc === 'oculos'){ const [ex, ey] = at(CHICO.eyes); accessory(c, 'oculos', ex, ey, k * 1.25, 'front'); }
+    else if(o.acc === 'coroa'){ const [ex, ey] = at(CHICO.top); accessory(c, 'coroa', ex, ey - 2 * k, k * 1.45, 'front'); }
+    else if(o.acc === 'flor'){ const [ex, ey] = at(CHICO.cap); accessory(c, 'flor', ex + 10 * k, ey + 2 * k, k * .9, 'front'); }
+    else if(o.acc === 'estrela'){ const [ex, ey] = at(CHICO.top); accessory(c, 'estrela', ex, ey - 14 * k + Math.sin(t * 3) * 2, k * (1 + Math.sin(t * 5) * .08), 'front'); }
+    else if(o.acc === 'gravata'){ const [ex, ey] = at([.56, .56]); accessory(c, 'gravata', ex, ey, k * .8, 'front'); }
+  }
+  c.restore();
+  // pilha de produtos na frente do peito
+  const carry = o.carry && o.carry.length ? o.carry : null;
+  if(carry){
+    const s = Math.max(16, H * .27), step = s * .42;
+    for(let i = 0; i < carry.length; i++){
+      const wob = moving ? Math.sin(ph - i * .5) * Math.min(3, i * .35) : 0;
+      c.drawImage(icon(carry[i]), x + dir * w * .4 + wob - s / 2, y + bob - H * .3 - i * step - s / 2, s, s);
+    }
+  }
+  if(o.basket){
+    const bx = x + dir * w * .32, by = y + bob - H * .32;
+    rr(c, bx - 7, by, 14, 10, 3, '#C98A47', OUT, 2);
+    c.beginPath(); c.arc(bx, by, 6, Math.PI, 0); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
+    o.basket.slice(0, 3).forEach((it, i) => c.drawImage(icon(it), bx - 10 + i * 5, by - 7 - (i % 2) * 2, 12, 12));
+  }
+  if(o.sleep){
+    c.fillStyle = '#fff'; c.strokeStyle = OUT; c.lineWidth = 3; c.font = '800 14px Nunito, sans-serif'; c.textAlign = 'center';
+    const zz = (t * 1.2) % 1;
+    c.globalAlpha = 1 - zz; c.strokeText('z', x + 12 + zz * 8, y - H - 4 - zz * 14); c.fillText('z', x + 12 + zz * 8, y - H - 4 - zz * 14);
+    c.globalAlpha = 1; c.strokeText('Z', x + 20, y - H - 16); c.fillText('Z', x + 20, y - H - 16);
+  }
+  return true;
 }
 
 // ---------- o macaquinho (Chico) e a equipe ----------
@@ -617,5 +685,5 @@ function arrow(c, x, y, t){
   c.restore();
 }
 
-return {P, HW, HH, OUT, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat};
+return {P, HW, HH, OUT, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat};
 })();

@@ -1,5 +1,5 @@
 /* ============================================================
-   Macaco Market
+   Mercadinho do Macaco
    ============================================================ */
 .mm-stage{
   position:relative; width:100%; aspect-ratio:16 / 10; max-height:76vh;
@@ -262,4 +262,78 @@
   .mm-how{display:none;}
   .mme-pic{width:88px; height:88px;}
   .mme-opt{height:60px; min-width:60px; font-size:30px;}
+}
+
+/* ============================================================
+   Mercadinho do Macaco: elenco, abertura, tutorial, configurações
+   ============================================================ */
+/* abertura */
+.mm-ov{background:radial-gradient(120% 90% at 50% 0%, rgba(255,240,180,.25), rgba(20,60,20,.55));}
+.mm-start{width:min(520px, 100%); border-color:#22A447; background:linear-gradient(180deg, #FFFFFF 0%, #F3FFEC 100%);}
+.mm-starthead{display:flex; align-items:center; gap:8px; width:100%; justify-content:center;}
+.mm-startchico{width:132px; height:auto; flex:none; filter:drop-shadow(0 8px 10px rgba(0,0,0,.2)); animation:mmWave 2.4s ease-in-out infinite; transform-origin:50% 100%;}
+@keyframes mmWave{50%{transform:rotate(-3deg) translateY(-4px);}}
+.mm-logo{line-height:.9;}
+.mm-logo span{font-size:38px; letter-spacing:0; color:#E8A800; -webkit-text-stroke:1px #8A4B00; text-shadow:0 3px 0 #8A4B00;}
+.mm-logo i{font-style:normal; font-size:20px; color:#9A5B2C;}
+.mm-logo b{font-size:52px; background:none; -webkit-text-fill-color:#FFC928; color:#FFC928; -webkit-text-stroke:1.5px #8A4B00; text-shadow:0 4px 0 #8A4B00;}
+.mm-slogan{display:inline-block; margin-top:6px; padding:3px 10px; border-radius:10px; background:#7C3AED; color:#fff; font-size:13px; transform:rotate(-2deg);}
+.mm-edu{display:inline-flex; align-items:center; gap:3px; margin-top:6px; font-weight:800; font-size:12px; color:#1D4ED8; background:#FFF7D6; border:2px solid #E8A800; border-radius:10px; padding:2px 7px;}
+.mm-edu b{display:inline-grid; place-items:center; width:20px; height:20px; border-radius:5px; color:#fff; font-family:var(--font-display); font-weight:600; font-size:14px;}
+.mm-edu b:nth-of-type(1){background:#E8343F;} .mm-edu b:nth-of-type(2){background:#2F7DE1;} .mm-edu b:nth-of-type(3){background:#22A447;}
+#mmPlayBtn{font-size:26px; letter-spacing:.04em;}
+
+/* balão de dicas do Chico (tutorial) */
+.mm-tut{position:absolute; left:10px; top:118px; z-index:3; display:none; align-items:center; gap:8px; max-width:min(400px, 70%);
+  padding:8px 34px 8px 8px; border-radius:20px; background:rgba(255,255,255,.96); border:3px solid #22A447; box-shadow:0 10px 22px -12px rgba(0,0,0,.6);}
+.mm-tut.show{display:flex; animation:mmPop .3s cubic-bezier(.2,1.4,.4,1);}
+.mm-tut img{width:58px; height:58px; object-fit:cover; object-position:50% 8%; border-radius:50%; background:#E8F8EC; flex:none;}
+.mm-tut p{margin:0; font-weight:800; font-size:15px; line-height:1.25; color:#1F2937;}
+.mm-tut button{position:absolute; right:6px; top:6px; width:26px; height:26px; border-radius:50%; border:0; background:#F3F4F6; color:#6B7280; font-weight:800; cursor:pointer;}
+
+/* equipe: rostinhos do elenco */
+.mm-ic-who{width:auto; min-width:50px; padding:0 3px; gap:0; display:flex; align-items:flex-end; justify-content:center; overflow:hidden;}
+.mm-face{width:46px; height:46px;}
+
+/* configurações */
+.mm-config{display:flex; flex-direction:column; gap:6px; text-align:left;}
+.mm-config > b{text-align:center;}
+.mm-config .mm-cfg{display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:10px; margin:0; padding:0 6px; font-weight:800; color:#374151;}
+.mm-tog{min-height:40px; min-width:120px; border-radius:12px; border:2px solid #E5E7EB; background:#F3F4F6; color:#6B7280; font-weight:800; cursor:pointer; padding:0 12px;}
+.mm-tog.on{background:#DCFCE7; border-color:#86EFAC; color:#14532D;}
+
+/* Desafio das Palavras: Robô tutor e "Palavra completa!" */
+.mme-tutor{display:flex; align-items:center; gap:8px; width:100%; margin:4px 0 8px;}
+.mme-tutor img{width:54px; height:auto; flex:none; animation:mmWave 2.6s ease-in-out infinite; transform-origin:50% 100%;}
+.mme-tutor p{position:relative; margin:0; flex:1; padding:8px 12px; border-radius:16px; background:#EFF6FF; border:2px solid #BFDBFE; font-weight:700; color:#1E3A8A; font-size:15px;}
+.mme-tutor p::before{content:''; position:absolute; left:-9px; top:50%; margin-top:-7px; border:7px solid transparent; border-right-color:#BFDBFE; border-left:0;}
+.mme-win{position:relative; overflow:hidden; padding-top:4px;}
+.mme-winchico{width:96px; height:auto; animation:mmCheer .7s ease-in-out infinite alternate; transform-origin:50% 100%;}
+@keyframes mmCheer{from{transform:translateY(0) rotate(-3deg);} to{transform:translateY(-10px) rotate(3deg);}}
+.mme-wintitle.ribbon{position:relative; padding:6px 30px; color:#fff; font-size:28px; background:linear-gradient(180deg, #F43F5E, #BE123C); border-radius:10px; box-shadow:0 4px 0 #881337; text-shadow:0 2px 0 rgba(0,0,0,.25);}
+.mme-confetti{position:absolute; inset:0; pointer-events:none;}
+.mme-confetti i{position:absolute; top:-12px; width:9px; height:14px; border-radius:2px; animation:mmFall 2.4s linear infinite;}
+.mme-confetti i:nth-child(7n+1){left:6%; background:#F43F5E; animation-delay:0s;}
+.mme-confetti i:nth-child(7n+2){left:20%; background:#FFC928; animation-delay:.5s;}
+.mme-confetti i:nth-child(7n+3){left:34%; background:#22C55E; animation-delay:1s;}
+.mme-confetti i:nth-child(7n+4){left:50%; background:#3B82F6; animation-delay:.3s;}
+.mme-confetti i:nth-child(7n+5){left:64%; background:#A855F7; animation-delay:1.4s;}
+.mme-confetti i:nth-child(7n+6){left:80%; background:#F97316; animation-delay:.8s;}
+.mme-confetti i:nth-child(7n){left:92%; background:#14B8A6; animation-delay:1.8s;}
+.mme-confetti i:nth-child(n+8){animation-duration:3.1s; margin-left:3%;}
+@keyframes mmFall{to{transform:translateY(520px) rotate(540deg);}}
+
+@media (max-width:640px){
+  .mm-tut{top:100px; max-width:calc(100% - 20px);}
+  .mm-tut p{font-size:13.5px;}
+  .mm-startchico{width:96px;}
+  .mm-logo span{font-size:30px;} .mm-logo b{font-size:40px;}
+}
+@media (max-height:600px){
+  .mm-startchico{width:90px;}
+  .mm-tut img{width:44px; height:44px;}
+  .mme-winchico{width:70px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .mm-startchico, .mme-tutor img, .mme-winchico, .mme-confetti i{animation:none;}
 }

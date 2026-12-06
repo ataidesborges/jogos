@@ -1,5 +1,5 @@
 // ============================================================
-// Macaco Market — o mercado do macaquinho Chico
+// Mercadinho do Macaco — o mercado do macaquinho Chico
 // Colher → levar → abastecer → os clientes compram → cobrar no caixa → pegar o dinheiro
 // → comprar placas (prateleiras, plantações, máquinas, corredores) → contratar a equipe.
 // As palavras (Alfabeto do Mercado, mm-palavras.js) dão gemas 💎, que abrem as partes grandes.
@@ -24,10 +24,31 @@ const Store = {
   clear(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} },
 };
 function freshGame(){
-  return {v:1, money:20, gems:0, owned:MM.PLACES.filter(p => p.start).map(p => p.id), upg:{}, workers:[], st:{}, depot:{}, cash:{},
+  return {v:SAVE_V, money:20, gems:0, owned:MM.PLACES.filter(p => p.start).map(p => p.id), upg:{}, workers:[], st:{}, depot:{}, cash:{},
     letters:{}, stats:{sold:0, earned:0, soldBy:{}, harvested:0, letters:0}, mis:{i:0, c:0}, hat:'bone', hats:['bone'], edu:{}, bonusT:0, playT:0, intro:false};
 }
-let G = Object.assign(freshGame(), Store.load() || {});
+// versão do esquema do salvamento: v1 (Mercadinho do Macaco) → v2 (Mercadinho do Macaco)
+const SAVE_V = 2;
+function migrate(d){
+  if(!d || typeof d !== 'object' || Array.isArray(d)) return null;          // dado estragado: começa de novo
+  const num = (v, def) => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : def;
+  d.money = num(d.money, 20); d.gems = num(d.gems, 0); d.playT = num(d.playT, 0);
+  if(!Array.isArray(d.owned)) d.owned = [];
+  d.owned = d.owned.filter(id => MM.PLACES.some(p => p.id === id));
+  MM.PLACES.forEach(p => { if(p.start && !d.owned.includes(p.id)) d.owned.push(p.id); }); // v2: o milho já vem pronto
+  if(!Array.isArray(d.workers)) d.workers = [];
+  d.workers = d.workers.filter(w => w && MM.ROLES[w.role]);
+  if(!Array.isArray(d.hats)) d.hats = ['bone'];
+  const OLD = {palha:'oculos', chef:'gravata', cartola:'estrela', capacete:'capa'};   // v2: chapéus viraram acessórios
+  d.hats = [...new Set(d.hats.map(h => OLD[h] || h))].filter(h => MM.HATS.some(x => x.id === h));
+  if(OLD[d.hat]) d.hat = OLD[d.hat];
+  if(!d.hats.includes('bone')) d.hats.unshift('bone');
+  if(!d.hats.includes(d.hat)) d.hat = 'bone';
+  if(!d.mis || typeof d.mis.i !== 'number') d.mis = {i:0, c:0};
+  d.v = SAVE_V;
+  return d;
+}
+let G = Object.assign(freshGame(), migrate(Store.load()) || {});
 ['upg', 'st', 'depot', 'cash', 'letters', 'stats', 'mis', 'edu'].forEach(k => { G[k] = Object.assign(freshGame()[k], G[k] || {}); });
 G.stats.soldBy = G.stats.soldBy || {};
 let dirty = false, resetting = false;
@@ -51,6 +72,14 @@ function save(){
 const places = MM.PLACES.map(p => Object.assign({}, p));
 const byId = {}; places.forEach(p => byId[p.id] = p);
 const owned = id => G.owned.includes(id);
+// altura do personagem na tela (proporção igual à do desenho do elenco)
+const sprH = (id, k) => (MM.SPRITES[id] ? MM.SPRITES[id][3] : 150) * k;
+// quem é o funcionário: o 1º caixa é o Cachorro, os outros a Coelha; Macaca colhe, Gato repõe, Capivara ajuda
+function workerWho(w){
+  const R2 = MM.ROLES[w.role], i = workers.filter(x => x.role === w.role).indexOf(w);
+  return R2.who[Math.min(Math.max(i, 0), R2.who.length - 1)];
+}
+ART.loadSprites(MM.SPRITE_SRC);
 const built = k => places.filter(p => p.owned && p.kind === k);
 let blocked = [], floor = [], fenceSet = new Set(), fences = [], decos = [];
 const inMap = (x, y) => x >= 0 && y >= 0 && x < MM.GW && y < MM.GH;
@@ -236,7 +265,7 @@ function updatePads(dt){
     p.paid = p.paid || 0;
     if(!inside){ p.padIn = false; return; }
     on = p;
-    if(!p.padIn){ p.padIn = true; if((p.gems || 0) > G.gems) showBanner(`Precisa de 💎 ${p.gems}: forme palavras no Alfabeto do Mercado!`, 3); }
+    if(!p.padIn){ p.padIn = true; if((p.gems || 0) > G.gems) showBanner(`Precisa de 💎 ${p.gems}: forme palavras no Desafio das Palavras (barraca ABC)!`, 3); }
     if((p.gems || 0) > G.gems) return;
     const left = p.cost - p.paid;
     if(left <= 0 || G.money <= 0) return;
@@ -744,7 +773,7 @@ function reward(r){
       else { G.money += 150; msg.push('+💰150'); }
     }else if(s === 'hat'){
       const h = MM.HATS.find(x => !G.hats.includes(x.id));
-      if(h){ G.hats.push(h.id); G.hat = h.id; msg.push(`🎩 Chapéu novo: ${h.name}!`); }
+      if(h){ G.hats.push(h.id); G.hat = h.id; msg.push(`🎁 Acessório novo: ${h.name}!`); }
       else { G.gems += 2; msg.push('+💎2'); }
     }else if(s === 'unlock'){
       // abre de graça a próxima placa que estiver à mostra
@@ -772,7 +801,26 @@ function paintHud(){
   paintMission();
   if(currentPanel) renderPanel(currentPanel);
 }
+// tutorial: o Chico explica cada passo das primeiras missões num balãozinho
+const TUT = [
+  'Bem-vindo ao seu mercadinho! Siga a seta verde até a bananeira e colha as bananas.',
+  'Agora leve as bananas até a prateleira. É só chegar perto que eu abasteço!',
+  'Os clientes pegam as frutas e vão ao caixa. Fique no caixa para cobrar!',
+  'O dinheiro fica em cima do caixa. Passe perto para pegar as notas!',
+  'Letras aparecem pelo mercado. Pegue as letras para formar palavras!',
+  'Vá até a barraca ABC e forme uma palavra. Você ganha 💎 e moedas!',
+  'O milho também vende! Colha no milharal e encha a outra prateleira.',
+  'Pise nas placas com preço para comprar coisas novas e o mercado crescer!',
+  'Toque no botão Equipe e contrate um ajudante para trabalhar com você!',
+];
+function paintTut(){
+  const el = $('mmTut'); if(!el) return;
+  const t = !G.tutOff && !$('mmHud').hidden ? TUT[G.mis.i] : null;
+  el.classList.toggle('show', !!t);
+  if(t) $('mmTutTxt').innerHTML = t;
+}
 function paintMission(){
+  paintTut();
   const m = MM.MISSIONS[G.mis.i];
   if(!m){ hud.misTxt.textContent = '🏆 Todas as missões cumpridas!'; hud.misBar.style.width = '100%'; return; }
   const c = m.ev === 'staff' ? workers.length : G.mis.c;
@@ -795,6 +843,13 @@ function closePanel(){
 }
 $('mmPanelClose').addEventListener('click', closePanel);
 panel.addEventListener('pointerdown', e => { if(e.target === panel) closePanel(); });
+// rostinho do personagem (do atlas) para os painéis
+function drawFace(cv2, id){
+  const f = MM.SPRITES[id], k = cv2.getContext('2d');
+  const paint = () => { const h = f[3] * .62, s = Math.min(cv2.width / f[2], cv2.height / h); k.clearRect(0, 0, cv2.width, cv2.height);
+    k.drawImage(ART.SPR.img, f[0], f[1], f[2], h, (cv2.width - f[2] * s) / 2, cv2.height - h * s, f[2] * s, h * s); };
+  if(ART.SPR.ok) paint(); else setTimeout(() => drawFace(cv2, id), 300);
+}
 function renderPanel(kind){
   if(kind === 'edu') return;
   let h = '';
@@ -812,7 +867,8 @@ function renderPanel(kind){
     h = '<div class="mm-list">' + Object.keys(MM.ROLES).map(k => {
       const R2 = MM.ROLES[k], n = workers.filter(w => w.role === k).length, why = canHire(k), c = hireCost(k);
       const team = workers.filter(w => w.role === k).map(w => `<span class="mm-wk">${w.sleep ? '😴' : '⭐'.repeat(w.data.lvl)}</span>`).join('');
-      return `<div class="mm-row"><span class="mm-ic" style="background:${R2.color}22">${R2.icon}</span><div class="mm-info"><b>${R2.name} <em>(${n})</em></b><small>${R2.desc}</small>${team ? `<span class="mm-team">${team}</span>` : ''}</div>
+      const who = R2.who.map((id, i) => `<canvas class="mm-face" width="56" height="56" data-who="${id}" title="${R2.whoName[i]}"></canvas>`).join('');
+      return `<div class="mm-row"><span class="mm-ic mm-ic-who" style="background:${R2.color}22">${who}</span><div class="mm-info"><b>${R2.whoName.join(' e ')} · ${R2.name} <em>(${n})</em></b><small>${R2.desc}</small>${team ? `<span class="mm-team">${team}</span>` : ''}</div>
         ${why ? `<span class="mm-lock">🔒 ${why}</span>` : `<button class="mm-buy" data-hire="${k}" ${G.money < c.m || G.gems < c.g ? 'disabled' : ''}>💰 ${c.m}${c.g ? ` · 💎 ${c.g}` : ''}</button>`}</div>`;
     }).join('') + '<p class="mm-tip">⭐ A equipe sobe de nível trabalhando (mais rápida e carrega mais). 😴 Quem cochila acorda quando o Chico passa perto!</p></div>';
   }else if(kind === 'mis'){
@@ -825,8 +881,14 @@ function renderPanel(kind){
     }).join('') + `</div><div class="mm-stats"><span>🛒 Vendidos: <b>${G.stats.sold}</b></span><span>💰 Ganho: <b>${G.stats.earned}</b></span><span>👥 Equipe: <b>${workers.length}</b></span><span>🏪 Lugares: <b>${G.owned.length}</b></span></div>`;
   }else if(kind === 'menu'){
     panelTitle.textContent = '⏸ Pausa';
+    const somOn = !$('soundBtn').classList.contains('muted');
     h = `<div class="mm-menu">
-      <div class="mm-hats"><b>Chapéu do Chico</b><div>${MM.HATS.map(x => `<button class="mm-hat ${G.hat === x.id ? 'on' : ''} ${G.hats.includes(x.id) ? '' : 'lockd'}" data-hat="${x.id}" title="${x.name}">${G.hats.includes(x.id) ? '' : '🔒'}<canvas width="56" height="44" data-hatc="${x.id}"></canvas></button>`).join('')}</div><small>Ganhe chapéus formando palavras grandes!</small></div>
+      <div class="mm-hats mm-config"><b>⚙️ Configurações</b>
+        <div class="mm-cfg"><span>🔊 Som e voz</span><button class="mm-tog ${somOn ? 'on' : ''}" id="mmCfgSom">${somOn ? 'Ligado' : 'Desligado'}</button></div>
+        <div class="mm-cfg"><span>🖼️ Gráficos</span><button class="mm-tog ${G.gfx === 'leve' ? '' : 'on'}" id="mmCfgGfx">${G.gfx === 'leve' ? 'Leve (aparelho simples)' : 'Bonito'}</button></div>
+        <div class="mm-cfg"><span>🐵 Dicas do Chico</span><button class="mm-tog ${G.tutOff ? '' : 'on'}" id="mmCfgTut">${G.tutOff ? 'Escondidas' : 'Aparecendo'}</button></div>
+      </div>
+      <div class="mm-hats"><b>Acessórios do Chico</b><div>${MM.HATS.map(x => `<button class="mm-hat ${G.hat === x.id ? 'on' : ''} ${G.hats.includes(x.id) ? '' : 'lockd'}" data-hat="${x.id}" title="${x.name}">${G.hats.includes(x.id) ? '' : '🔒'}<canvas width="56" height="44" data-hatc="${x.id}"></canvas></button>`).join('')}</div><small>Ganhe acessórios formando palavras grandes!</small></div>
       <button class="mm-big mm-play" id="mmResume">▶ Continuar</button>
       <button class="mm-big mm-alt" id="mmExit">✕ Sair do jogo</button>
       <button class="mm-small" id="mmReset">Começar o mercado do zero</button>
@@ -839,8 +901,12 @@ function renderPanel(kind){
     G.money -= cost; G.upg[u.id] = l + 1; sfx('buy'); confettiAt(player.x, player.y, 16); emit('upgrade'); dirty = true; paintHud();
   }));
   panelBody.querySelectorAll('[data-hire]').forEach(b => b.addEventListener('click', () => hire(b.dataset.hire)));
-  panelBody.querySelectorAll('[data-hatc]').forEach(c2 => { const k = c2.getContext('2d'); ART.hat(k, c2.dataset.hatc, 28, 36, 1.3); });
+  panelBody.querySelectorAll('[data-hatc]').forEach(c2 => { const k = c2.getContext('2d'); ART.hat(k, c2.dataset.hatc, 28, 22, 1.2); });
   panelBody.querySelectorAll('[data-hat]').forEach(b => b.addEventListener('click', () => { if(G.hats.includes(b.dataset.hat)){ G.hat = b.dataset.hat; dirty = true; renderPanel('menu'); } }));
+  panelBody.querySelectorAll('[data-who]').forEach(c2 => drawFace(c2, c2.dataset.who));
+  const cs = $('mmCfgSom'); if(cs) cs.addEventListener('click', () => { $('soundBtn').click(); renderPanel('menu'); });
+  const cg = $('mmCfgGfx'); if(cg) cg.addEventListener('click', () => { G.gfx = G.gfx === 'leve' ? 'bonito' : 'leve'; dirty = true; resize(); renderPanel('menu'); });
+  const ct = $('mmCfgTut'); if(ct) ct.addEventListener('click', () => { G.tutOff = !G.tutOff; dirty = true; renderPanel('menu'); paintTut(); });
   const rb = $('mmResume'); if(rb) rb.addEventListener('click', closePanel);
   const eb = $('mmExit'); if(eb) eb.addEventListener('click', () => { closePanel(); exitPlay(); });
   const zb = $('mmReset'); if(zb) zb.addEventListener('click', () => {
@@ -848,6 +914,8 @@ function renderPanel(kind){
     zb.dataset.sure = 1; zb.textContent = 'Tem certeza? Toque de novo para apagar tudo'; zb.classList.add('danger');
   });
 }
+$('mmTutClose').addEventListener('click', e => { e.stopPropagation(); G.tutOff = true; dirty = true; paintTut(); showBanner('Para ver as dicas de novo: Pausa ⏸ → Dicas do Chico', 3); });
+$('mmTut').addEventListener('pointerdown', e => e.stopPropagation());
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); unlockSound(); openPanel(b.dataset.open); }));
 
 // ============================================================
@@ -858,7 +926,7 @@ const cam = {x:0, y:0};
 function resize(){
   const r = stage.getBoundingClientRect();
   W = Math.max(1, r.width); H = Math.max(1, r.height);
-  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  dpr = Math.min(window.devicePixelRatio || 1, G.gfx === 'leve' ? 1 : 1.5);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   scale = clamp(Math.min(W / 760, H / 520) * 1.05, .62, 1.7);
 }
@@ -870,7 +938,7 @@ const GROUND = {grass:['#8BD45E', '#82CC56'], floor:['#FFF4DE', '#F6E6C8'], road
 let groundCv = null, groundK = 0, groundVer = -1, mapVer = 0;
 const GX0 = (-3 - (MM.GH + 3)) * ART.HW, GY0 = -3 * ART.HH, GWpx = (MM.GW + MM.GH + 9) * ART.HW, GHpx = (MM.GW + MM.GH + 9) * ART.HH;
 function drawGroundCached(){
-  const k = Math.min(1.5, Math.max(.75, dpr * scale));
+  const k = Math.min(G.gfx === 'leve' ? 1 : 1.5, Math.max(.75, dpr * scale));
   if(!groundCv || Math.abs(k - groundK) > .05 || groundVer !== mapVer){
     groundCv = groundCv || document.createElement('canvas');
     groundCv.width = Math.ceil(GWpx * k); groundCv.height = Math.ceil(GHpx * k);
@@ -932,14 +1000,18 @@ function drawScene(){
   wletters.forEach(Lt => list.push({d:Lt.x + Lt.y + .1, f:() => ART.letter(c, Lt, time)}));
   customers.forEach(cu => { if(vis(cu.x, cu.y)) list.push({d:cu.x + cu.y, f:() => {
     const [sx, sy] = P(cu.x, cu.y);
-    ART.critter(c, sx, sy, {look:cu.look, shirt:cu.shirt, t:cu.t, walk:cu.walk, dir:cu.dir, back:cu.back, basket:cu.basket.length ? cu.basket : null});
+    const bk = cu.basket.length ? cu.basket : null;
+    if(!ART.sprite(c, cu.look, sx, sy, {t:cu.t, mode:cu.walk ? 'walk' : 'idle', dir:cu.dir, h:sprH(cu.look, .45), seed:cu.seed || 0, basket:bk}))
+      ART.critter(c, sx, sy, {look:'urso', shirt:cu.shirt, t:cu.t, walk:cu.walk, dir:cu.dir, back:cu.back, basket:bk});
     if(cu.mood) ART.bubble(c, sx, sy, null, cu.mood, time);
     else if(cu.state === 'shelf' && cu.wait > .6){ ART.bubble(c, sx, sy, cu.list[cu.li].item, null, time); }
   }}); });
   workers.forEach(w => list.push({d:w.x + w.y, f:() => {
     const [sx, sy] = P(w.x, w.y);
     const mode = w.sleep ? 'idle' : w.walk ? 'walk' : w.mode || (w.role === 'caixa' && w.reg && w.reg.prog > 0 ? 'cash' : 'idle');
-    ART.monkey(c, sx, sy, {t:w.t, dir:w.dir, back:w.back && !w.sleep, mode, carry:w.carry, hat:w.role === 'caixa' ? 'chef' : w.role === 'agricultor' ? 'palha' : w.role === 'repositor' ? 'capacete' : 'bone', uniform:MM.ROLES[w.role].color, fur:'#B07A45', sleep:w.sleep, s:.92, seed:w.seed});
+    const who = workerWho(w);
+    if(!ART.sprite(c, who, sx, sy, {t:w.t, dir:w.dir, mode, carry:w.carry, sleep:w.sleep, h:sprH(who, .4), seed:w.seed}))
+      ART.monkey(c, sx, sy, {t:w.t, dir:w.dir, back:w.back && !w.sleep, mode, carry:w.carry, uniform:MM.ROLES[w.role].color, fur:'#B07A45', sleep:w.sleep, s:.92, seed:w.seed});
     const lv = w.data.lvl;
     c.font = '800 10px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = ART.OUT; c.lineWidth = 3;
     c.strokeText(MM.ROLES[w.role].icon + ' ' + lv, sx, sy + 13); c.fillText(MM.ROLES[w.role].icon + ' ' + lv, sx, sy + 13);
@@ -949,8 +1021,9 @@ function drawScene(){
     // anel embaixo do jogador
     ART.ell(c, sx, sy, 20, 9, null, 'rgba(255,255,255,.75)', 2.5);
     const mode = player.actT > 0 ? player.act : player.moving ? (mm.speed() > 4.4 ? 'run' : 'walk') : 'idle';
-    ART.monkey(c, sx, sy, {t:time, dir:player.dir, back:player.back && player.actT <= 0, mode, carry:player.carry, hat:G.hat, uniform:'#F97316'});
-    if(player.carry.length >= mm.cap()){ c.font = '800 12px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#B91C1C'; c.lineWidth = 4; const yy = sy - 70 - player.carry.length * 8.5; c.strokeText('CHEIO', sx, yy); c.fillText('CHEIO', sx, yy); }
+    if(!ART.sprite(c, 'macaco', sx, sy, {t:time, dir:player.dir, mode, carry:player.carry, h:sprH('macaco', .4), acc:G.hat}))
+      ART.monkey(c, sx, sy, {t:time, dir:player.dir, back:player.back && player.actT <= 0, mode, carry:player.carry, hat:G.hat, uniform:'#F97316'});
+    if(player.carry.length >= mm.cap()){ c.font = '800 12px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#B91C1C'; c.lineWidth = 4; const yy = sy - 84 - player.carry.length * 8.5; c.strokeText('CHEIO', sx, yy); c.fillText('CHEIO', sx, yy); }
   }});
   list.sort((a, b) => a.d - b.d).forEach(o => o.f());
   // seta do objetivo
@@ -1109,7 +1182,7 @@ function enterPlay(){
   $('mmStart').classList.remove('show');
   $('mmHud').hidden = false;
   state = 'play';
-  if(!G.intro){ G.intro = true; $('mmTouchTip').classList.add('show'); setTimeout(() => $('mmTouchTip').classList.remove('show'), 6000); showBanner('Oi! Eu sou o Chico. Vamos colher bananas? Siga a seta verde!', 4.5, 'good'); }
+  if(!G.intro){ G.intro = true; $('mmTouchTip').classList.add('show'); setTimeout(() => $('mmTouchTip').classList.remove('show'), 6000); }
   setTimeout(() => { resize(); snapCam(); }, 80);
   paintHud();
 }
@@ -1118,6 +1191,7 @@ function exitPlay(){
   state = 'menu';
   gw.classList.remove('mm-playing');
   $('mmHud').hidden = true;
+  paintTut();
   const b = $('fsBtn');
   if(b && gw.classList.contains('is-fs')) b.click();
   $('mmStart').classList.add('show');
@@ -1135,7 +1209,7 @@ addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if(document.hidden) save(); });
 function paintStart(){
   const has = G.playT > 5;
-  $('mmPlayBtn').textContent = has ? '▶ Continuar o mercado' : '▶ Abrir o mercado';
+  $('mmPlayBtn').textContent = has ? '▶ CONTINUAR' : '▶ JOGAR';
   $('mmStartInfo').innerHTML = has ? `💰 ${Math.floor(G.money)} · 💎 ${G.gems} · 🏪 ${G.owned.length} lugares · 📚 ${(G.edu.words || 0)} palavras` : 'Colha, abasteça, venda e forme palavras para o mercado crescer!';
   const pill = $('mmWordsPill'); if(pill){ const n = G.edu.words || 0; pill.textContent = `🐵 ${n} ${n === 1 ? 'palavra' : 'palavras'}`; }
 }

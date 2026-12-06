@@ -1,5 +1,5 @@
 // ============================================================
-// Macaco Market — Alfabeto do Mercado (o desafio das palavras)
+// Mercadinho do Macaco — Alfabeto do Mercado (o desafio das palavras)
 // As letras pegas pelo mercado vão para a mochila de letras. Na barraquinha,
 // a criança forma palavras com elas, monta sílabas, acha vogais e consoantes
 // e lê palavras. Cada acerto dá dinheiro 💰, gemas 💎 e prêmios para o mercado.
@@ -118,16 +118,16 @@ function sayChallenge(){
 // ---------- desenhar o painel ----------
 function render(){
   if(!isOpen || !body) return;
-  title.textContent = '🔤 Alfabeto do Mercado';
+  title.textContent = '🔤 Desafio das Palavras';
   const tabs = `<div class="mme-tabs">
     <button class="${tab === 'pal' ? 'on' : ''}" data-tab="pal">🔤 Palavras</button>
     <button class="${tab === 'syl' ? 'on' : ''}" data-tab="syl">🧩 Monte as sílabas</button>
     <button class="${tab === 'stats' ? 'on' : ''}" data-tab="stats">📊 Painel</button></div>`;
   let h = '';
   if(celebrating) h = celebrateHTML();
-  else if(tab === 'pal') h = levelsHTML() + challengeHTML(ch);
-  else if(tab === 'syl') h = `<p class="mme-lead">Toque nas sílabas na ordem certa para montar a palavra da figura.</p>` + challengeHTML(chS);
-  else h = statsHTML();
+  else if(tab === 'pal') h = levelsHTML() + tutor(ch) + challengeHTML(ch);
+  else if(tab === 'syl') h = tutor(chS) + challengeHTML(chS);
+  else h = tutor(null) + statsHTML();
   body.innerHTML = tabs + `<div class="mme-body">${h}</div>`;
   wire();
 }
@@ -140,6 +140,18 @@ function levelsHTML(){
   const L = LEVELS[Math.min(cur, LEVELS.length - 1)];
   const prog = E.lvl >= LEVELS.length ? '<b>🏆 Todos os níveis completos! Modo livre</b>' : cur === E.lvl ? `Nível ${cur + 1}: <b>${L.name}</b> · ${E.done}/${L.goal}` : `Treinando o nível ${cur + 1}: <b>${L.name}</b>`;
   return `<div class="mme-levels">${chips}</div><div class="mme-lvinfo">${prog}</div>`;
+}
+// Robô tutor: uma dica curta, de acordo com o desafio
+function tutor(c){
+  let t;
+  if(!c) t = 'Aqui está tudo o que você já aprendeu. Continue assim!';
+  else if(c.type === 'vowel') t = 'Olhe a figura e escute a palavra. Qual <b>vogal</b> vem primeiro?';
+  else if(c.type === 'cons') t = 'Escute o primeiro som da palavra. Qual é a <b>letra</b>?';
+  else if(c.type === 'vocab') t = 'Leia as palavras com calma e escolha o nome da figura.';
+  else if(c.type === 'syl') t = `Junte as sílabas na ordem: <b>${c.syl.join(' + ')}</b> forma uma palavra!`;
+  else if(missing(c.word).length) t = 'Faltam letras! Procure as letras com ⭐ pelo mercado.';
+  else t = 'Toque nas letras na ordem certa para montar a palavra.';
+  return `<div class="mme-tutor"><img src="assets/images/mercadinho/robo.webp" alt="Robô tutor"><p>${t}</p></div>`;
 }
 function hints(c){
   const b = [`<button class="mme-hint" data-h="say">🔊 Ouvir</button>`];
@@ -214,7 +226,10 @@ function statsHTML(){
 function celebrateHTML(){
   const c = celebrating;
   const letters = (c.type === 'syl' ? c.syl : c.word.split('')).map((x, i) => `<span style="animation-delay:${i * .08}s">${x}</span>`).join('');
-  return `<div class="mme-win"><div class="mme-wintitle">${c.levelUp ? '🏆 ' + c.levelUp : 'Muito bem! 🎉'}</div>
+  const head = c.levelUp ? '🏆 ' + c.levelUp : c.type === 'form' || c.type === 'syl' ? 'PALAVRA COMPLETA!' : 'Muito bem! 🎉';
+  return `<div class="mme-win"><div class="mme-confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
+    <img class="mme-winchico" src="assets/images/mercadinho/chico.webp" alt="">
+    <div class="mme-wintitle ribbon">${head}</div>
     <img class="mme-winpic" src="${c.art}" alt=""><div class="mme-winword ${c.type === 'syl' ? 'syl' : ''}">${letters}</div>
     <div class="mme-prize">${c.prize}</div>
     <button class="mm-big mm-play mme-nextb">▶ Próximo desafio</button>

@@ -1,5 +1,5 @@
 // ============================================================
-// Macaco Market — dados do jogo (produtos, mapa, melhorias, equipe, missões)
+// Mercadinho do Macaco — dados do jogo (produtos, mapa, melhorias, equipe, missões)
 // Tudo o que é "número de balanceamento" mora aqui, para ajustar sem mexer no motor.
 // Mapa em quadradinhos (x para a direita, y para baixo); o jogo desenha em isométrico.
 // ============================================================
@@ -35,12 +35,12 @@ MM.PLACES = [
   {id:'reg1', kind:'register', name:'Caixa', x:16, y:17, w:1, h:1, cashier:[17, 17], pay:[15, 17], q:[-1, 0], start:true},
   {id:'banana1', kind:'field', item:'banana', look:'tree', name:'Bananeira', x:6, y:13, w:1, h:1, max:4, grow:2.6, start:true},
   {id:'sh_banana', kind:'shelf', item:'banana', name:'Prateleira de banana', x:11, y:12, w:2, h:1, start:true},
-  {id:'booth', kind:'booth', name:'Alfabeto do Mercado', x:17, y:11, w:1, h:1, start:true},
+  {id:'booth', kind:'booth', name:'Desafio das Palavras', x:17, y:11, w:1, h:1, start:true},
   {id:'trash', kind:'trash', name:'Lixeira', x:10, y:18, w:1, h:1, start:true},
 
   {id:'banana2', kind:'field', item:'banana', look:'tree', name:'Bananeira', x:6, y:16, w:1, h:1, max:4, grow:2.6, cost:25, req:['banana1']},
-  {id:'sh_milho', kind:'shelf', item:'milho', name:'Prateleira de milho', x:14, y:12, w:2, h:1, cost:40, req:['banana1']},
-  {id:'milho1', kind:'field', item:'milho', look:'corn', name:'Milharal', x:2, y:13, w:2, h:2, max:6, grow:3, cost:60, req:['sh_milho']},
+  {id:'sh_milho', kind:'shelf', item:'milho', name:'Prateleira de milho', x:14, y:12, w:2, h:1, start:true},
+  {id:'milho1', kind:'field', item:'milho', look:'corn', name:'Milharal', x:2, y:13, w:2, h:2, max:6, grow:3, start:true},
   {id:'sh_maca', kind:'shelf', item:'maca', name:'Prateleira de maçã', x:11, y:15, w:2, h:1, cost:120, req:['milho1']},
   {id:'maca1', kind:'field', item:'maca', look:'appletree', name:'Macieira', x:6, y:9, w:1, h:1, max:5, grow:3, cost:150, req:['sh_maca']},
   {id:'depot', kind:'depot', name:'Depósito', x:8, y:18, w:1, h:1, cost:220, req:['maca1']},
@@ -97,16 +97,22 @@ MM.upg = {
 };
 
 // ---------- equipe ----------
+// who: personagem de cada função (o 2º caixa em diante é a Coelha atendente)
 MM.ROLES = {
-  caixa:     {name:'Caixa', icon:'🧾', desc:'Fica no caixa e cobra os clientes', cost:[120, 450, 1200], gems:[1, 2, 3], color:'#2563EB'},
-  agricultor:{name:'Agricultor', icon:'🌾', desc:'Colhe nas plantações', cost:[150, 450, 1000, 2000], gems:[1, 2, 3, 4], color:'#16A34A', cap:3},
-  repositor: {name:'Repositor', icon:'📦', desc:'Leva do depósito para as prateleiras', cost:[300, 900, 2000], gems:[1, 2, 3], color:'#EA580C', cap:5, need:'depot'},
-  auxiliar:  {name:'Auxiliar', icon:'🛒', desc:'Abastece as máquinas e leva o que elas fazem', cost:[400, 1200, 2600], gems:[2, 3, 4], color:'#9333EA', cap:4, need:'machine'},
+  caixa:     {name:'Caixa', icon:'🧾', who:['cachorro', 'coelha'], whoName:['Cachorro', 'Coelha'], desc:'Fica no caixa e cobra os clientes', cost:[120, 450, 1200], gems:[1, 2, 3], color:'#2563EB'},
+  agricultor:{name:'Agricultora', icon:'🌾', who:['macaca'], whoName:['Macaca'], desc:'Colhe nas plantações', cost:[150, 450, 1000, 2000], gems:[1, 2, 3, 4], color:'#16A34A', cap:3},
+  repositor: {name:'Repositor', icon:'📦', who:['gato'], whoName:['Gato'], desc:'Leva do depósito para as prateleiras', cost:[300, 900, 2000], gems:[1, 2, 3], color:'#EA580C', cap:5, need:'depot'},
+  auxiliar:  {name:'Auxiliar', icon:'🛒', who:['capivara'], whoName:['Capivara'], desc:'Abastece as máquinas e leva o que elas fazem', cost:[400, 1200, 2600], gems:[2, 3, 4], color:'#9333EA', cap:4, need:'machine'},
 };
 MM.WORKER_LEVELS = [0, 10, 25, 50, 90]; // viagens para subir de nível (nível 1..5)
 
 // ---------- clientes ----------
-MM.CUSTOMER_LOOKS = ['urso', 'coelho', 'gato', 'porco', 'sapo', 'pato', 'raposa', 'panda'];
+MM.CUSTOMER_LOOKS = ['menino', 'menina', 'menino2', 'menina2', 'tartaruga', 'guaxinim', 'pinguim', 'papagaio'];
+
+// ---------- personagens (atlas assets/images/mercadinho/personagens.webp; pés no meio da base) ----------
+// [x, y, largura, altura] no atlas · ver personagens.json
+MM.SPRITES = {macaco:[0,0,160,189],coelha:[162,0,104,175],macaca:[268,0,139,164],cachorro:[409,0,123,159],gato:[534,0,117,157],capivara:[653,0,97,138],menino:[752,0,82,120],robo:[836,0,102,119],menino2:[940,0,68,117],menina:[0,191,73,116],menina2:[75,191,80,112],tartaruga:[157,191,82,101],papagaio:[241,191,78,99],guaxinim:[321,191,84,98],pinguim:[407,191,78,94]};
+MM.SPRITE_SRC = 'assets/images/mercadinho/personagens.webp';
 
 // ---------- missões ----------
 // ev: o que conta · n: quanto precisa · go: para onde a seta aponta
@@ -116,8 +122,8 @@ MM.MISSIONS = [
   {t:'Venda 5 bananas no caixa', ev:'sell:banana', n:5, r:{m:20}, go:'register'},
   {t:'Ganhe 💰 40', ev:'earn', n:40, r:{m:20}, go:'register'},
   {t:'Pegue 3 letras pelo caminho', ev:'letter', n:3, r:{m:15}, go:'letter'},
-  {t:'Forme 1 palavra no Alfabeto do Mercado', ev:'word', n:1, r:{m:30, g:1}, go:'booth'},
-  {t:'Compre a prateleira de milho', ev:'unlock:sh_milho', n:1, r:{m:25}, go:'pad:sh_milho'},
+  {t:'Forme 1 palavra na barraca ABC', ev:'word', n:1, r:{m:30, g:1}, go:'booth'},
+  {t:'Colha 6 espigas de milho', ev:'harvest:milho', n:6, r:{m:25}, go:'field:milho'},
   {t:'Venda 20 bananas', ev:'sell:banana', n:20, r:{m:40}, go:'register'},
   {t:'Contrate um funcionário', ev:'hire', n:1, r:{m:60, g:1}, go:'team'},
   {t:'Expanda o mercado', ev:'unlock:zoneB', n:1, r:{m:100, g:1}, go:'pad:zoneB'},
@@ -137,13 +143,14 @@ MM.MISSIONS = [
   {t:'Desbloqueie o chocolate', ev:'unlock:sh_chocolate', n:1, r:{m:3000, g:10}, go:'pad:sh_chocolate'},
 ];
 
-// ---------- chapéus (recompensa das palavras difíceis) ----------
+// ---------- acessórios do Chico (recompensa das palavras difíceis) ----------
+// (o campo continua se chamando "hat" no salvamento)
 MM.HATS = [
-  {id:'bone', name:'Boné verde'},
-  {id:'palha', name:'Chapéu de palha'},
-  {id:'chef', name:'Chapéu de cozinheiro'},
+  {id:'bone', name:'Só o boné'},
+  {id:'oculos', name:'Óculos de sol'},
   {id:'coroa', name:'Coroa'},
-  {id:'cartola', name:'Cartola'},
-  {id:'flor', name:'Flor'},
-  {id:'capacete', name:'Capacete'},
+  {id:'flor', name:'Flor no boné'},
+  {id:'capa', name:'Capa de herói'},
+  {id:'estrela', name:'Estrela brilhante'},
+  {id:'gravata', name:'Gravata-borboleta'},
 ];
