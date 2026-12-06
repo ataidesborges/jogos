@@ -57,6 +57,18 @@ window.SOBRE_JOGOS = {
       ['EF01LP02', 'Escrever palavras de forma alfabética.'],
     ],
   },
+  'macaco-market': {
+    ano: 'Educação Infantil, 1º e 2º ano',
+    bom: 'A criança cuida do mercado do macaquinho Chico: colhe, abastece as prateleiras, atende os clientes no caixa e faz o mercado crescer. As letras que ela pega pelo caminho servem para formar palavras na barraquinha Alfabeto do Mercado, e cada palavra dá gemas e prêmios que ajudam o mercado. Treina o reconhecimento das letras, das vogais e consoantes, a formação de palavras, as sílabas e a leitura de palavras com figura.',
+    niveis: '7 níveis no Alfabeto do Mercado, um de cada vez: vogais, consoantes, palavras curtas, palavras de 4 e 5 letras, palavras maiores, sílabas e vocabulário (ler o nome da figura). Também tem o Monte as Sílabas, à parte. Há dicas (ouvir a palavra, primeira letra, próxima letra, ver a figura grande), errar não tira nada e dá para trocar de palavra. O painel mostra as palavras formadas, as letras coletadas, as vogais e consoantes já vistas e as palavras aprendidas. O jogo salva sozinho neste aparelho.',
+    bncc: [
+      ['EF01LP04', 'Distinguir as letras do alfabeto de outros sinais gráficos.'],
+      ['EF01LP07', 'Identificar fonemas e sua representação por letras.'],
+      ['EF01LP02', 'Escrever palavras de forma alfabética.'],
+      ['EF01LP08', 'Relacionar elementos sonoros (sílabas, fonemas, partes de palavras) com sua representação escrita.'],
+      ['EI03EF09', 'Levantar hipóteses em relação à linguagem escrita, realizando registros de palavras.'],
+    ],
+  },
   'moto-letras': {
     ano: 'Educação Infantil, 1º e 2º ano',
     bom: 'A criança pilota uma moto pela praia, pula rampas e pega as letras da palavra da figura, em qualquer ordem. Treina o reconhecimento das letras, a formação de palavras e a coordenação.',

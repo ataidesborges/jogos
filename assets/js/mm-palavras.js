@@ -1,0 +1,338 @@
+// ============================================================
+// Macaco Market — Alfabeto do Mercado (o desafio das palavras)
+// As letras pegas pelo mercado vão para a mochila de letras. Na barraquinha,
+// a criança forma palavras com elas, monta sílabas, acha vogais e consoantes
+// e lê palavras. Cada acerto dá dinheiro 💰, gemas 💎 e prêmios para o mercado.
+// Níveis: 1 vogais · 2 consoantes · 3 palavras curtas · 4 palavras de 4 e 5 letras
+//         5 palavras maiores · 6 sílabas · 7 vocabulário (depois: modo livre)
+// ============================================================
+const MMEdu = (function(){
+const LEVELS = [
+  {name:'Vogais', icon:'🅰️', type:'vowel', goal:4},
+  {name:'Consoantes', icon:'🅱️', type:'cons', goal:4},
+  {name:'Palavras curtas', icon:'🔤', type:'form', min:3, max:3, goal:3},
+  {name:'4 e 5 letras', icon:'📝', type:'form', min:4, max:5, goal:4},
+  {name:'Palavras maiores', icon:'📚', type:'form', min:6, max:9, goal:4},
+  {name:'Sílabas', icon:'🧩', type:'syl', goal:4},
+  {name:'Vocabulário', icon:'🖼️', type:'vocab', goal:5},
+];
+const VOW = 'AEIOU';
+const plain = w => /^[A-Z]+$/.test(w.word);
+const base = ch => ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const shuffle2 = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let G = null, E = null, H = null, body = null, title = null, isOpen = false, tab = 'pal';
+let ch = null, chS = null; // desafio atual (palavras) e o das sílabas
+let hintNext = false, celebrating = null;
+
+function init(g, hooks){
+  G = g; H = hooks;
+  E = G.edu = Object.assign({lvl:0, done:0, words:0, syl:0, quiz:0, learned:[], vowels:[], cons:[], recent:[], hats:0}, G.edu || {});
+  ch = E.cur || null; chS = E.curS || null;
+}
+const words = () => (typeof ALL_WORDS !== 'undefined' ? ALL_WORDS : []);
+function fresh(list){
+  let o = list.filter(w => !E.recent.includes(w.word));
+  if(!o.length) o = list;
+  const w = pick(o);
+  E.recent.push(w.word); if(E.recent.length > 12) E.recent.shift();
+  return w;
+}
+// nível em que está o desafio (depois do 7, sorteia entre os mais legais)
+function levelFor(){
+  if(E.play !== undefined && E.play !== null && E.play <= E.lvl) return E.play;
+  return Math.min(E.lvl, LEVELS.length - 1);
+}
+function makeChallenge(li){
+  if(li === undefined) li = levelFor();
+  let L = LEVELS[li];
+  if(E.lvl >= LEVELS.length) L = LEVELS[pick([3, 4, 5, 6])];
+  const W = words();
+  if(L.type === 'vowel'){
+    const w = fresh(W.filter(x => VOW.includes(base(x.word[0])) && x.word.length <= 7));
+    return {type:'vowel', li, word:w.word, art:w.art, ans:base(w.word[0]), opts:VOW.split('')};
+  }
+  if(L.type === 'cons'){
+    const w = fresh(W.filter(x => plain(x) && !VOW.includes(x.word[0]) && x.word.length <= 6));
+    const others = shuffle2('BCDFGLMNPRSTVZ'.split('').filter(c => c !== w.word[0])).slice(0, 3);
+    return {type:'cons', li, word:w.word, art:w.art, ans:w.word[0], opts:shuffle2([w.word[0], ...others])};
+  }
+  if(L.type === 'form'){
+    let list = W.filter(x => plain(x) && x.word.length >= L.min && x.word.length <= L.max);
+    if(list.length < 4) list = W.filter(x => plain(x) && x.word.length >= L.min && x.word.length <= L.max + 1);
+    const w = fresh(list);
+    return {type:'form', li, word:w.word, art:w.art, placed:0, extra:extraLetters(w.word)};
+  }
+  if(L.type === 'syl') return makeSyl(li);
+  if(L.type === 'vocab'){
+    const w = fresh(W.filter(x => x.word.length <= 8));
+    const same = shuffle2(W.filter(x => x.word !== w.word && Math.abs(x.word.length - w.word.length) <= 1 && x.word[0] !== w.word[0]));
+    const opts = shuffle2([w.word, ...same.slice(0, 2).map(x => x.word)]);
+    return {type:'vocab', li, word:w.word, art:w.art, ans:w.word, opts};
+  }
+}
+function makeSyl(li){
+  const n = E.syl;
+  const W = words().filter(x => x.syl && x.syl.length >= 2 && x.syl.length <= (n < 3 ? 2 : n < 8 ? 3 : 4));
+  const w = fresh(W);
+  return {type:'syl', li, word:w.word, art:w.art, syl:w.syl.slice(), order:shuffle2(w.syl.map((s, i) => ({s, i}))), placed:0, free:li === undefined};
+}
+function extraLetters(word){ // até 2 letras a mais da mochila para a criança escolher
+  const have = Object.keys(G.letters).filter(k => G.letters[k] > 0 && !word.includes(k));
+  return shuffle2(have).slice(0, 2);
+}
+// quantas de cada letra a palavra precisa e quantas faltam
+function needMap(word){ const m = {}; for(const c of word) m[c] = (m[c] || 0) + 1; return m; }
+function missing(word){
+  const m = needMap(word), out = [];
+  for(const c in m){ const f = m[c] - (G.letters[c] || 0); for(let i = 0; i < f; i++) out.push(c); }
+  return out;
+}
+function neededLetters(){
+  if(!ch) ch = E.cur = makeChallenge();
+  return ch && ch.type === 'form' ? [...new Set(missing(ch.word))].join('') : '';
+}
+
+// ---------- abrir / fechar ----------
+function open(b, t){
+  body = b; title = t; isOpen = true;
+  if(!ch) ch = E.cur = makeChallenge();
+  if(!chS) chS = E.curS = makeSyl();
+  celebrating = null; hintNext = false;
+  render();
+  setTimeout(sayChallenge, 250);
+}
+function close(){
+  isOpen = false; celebrating = null;
+  // letras que faltam aparecem pelo mercado (estrelinha amarela)
+  if(ch && ch.type === 'form'){ const m = [...new Set(missing(ch.word))]; m.slice(0, 3).forEach(c => H.spawnLetter(c)); }
+}
+function sayChallenge(){
+  if(!isOpen) return;
+  const c = tab === 'syl' ? chS : ch;
+  if(!c) return;
+  if(c.type === 'vowel') say('Com que vogal começa ' + c.word.toLowerCase() + '?');
+  else if(c.type === 'cons' || c.type === 'form' || c.type === 'syl') say(c.word.toLowerCase());
+}
+
+// ---------- desenhar o painel ----------
+function render(){
+  if(!isOpen || !body) return;
+  title.textContent = '🔤 Alfabeto do Mercado';
+  const tabs = `<div class="mme-tabs">
+    <button class="${tab === 'pal' ? 'on' : ''}" data-tab="pal">🔤 Palavras</button>
+    <button class="${tab === 'syl' ? 'on' : ''}" data-tab="syl">🧩 Monte as sílabas</button>
+    <button class="${tab === 'stats' ? 'on' : ''}" data-tab="stats">📊 Painel</button></div>`;
+  let h = '';
+  if(celebrating) h = celebrateHTML();
+  else if(tab === 'pal') h = levelsHTML() + challengeHTML(ch);
+  else if(tab === 'syl') h = `<p class="mme-lead">Toque nas sílabas na ordem certa para montar a palavra da figura.</p>` + challengeHTML(chS);
+  else h = statsHTML();
+  body.innerHTML = tabs + `<div class="mme-body">${h}</div>`;
+  wire();
+}
+function levelsHTML(){
+  const cur = levelFor();
+  const chips = LEVELS.map((L, i) => {
+    const st = i < E.lvl ? 'done' : i === E.lvl ? 'now' : 'lock';
+    return `<button class="mme-lv ${st} ${i === cur ? 'sel' : ''}" data-lv="${i}" ${st === 'lock' ? 'disabled' : ''} title="${L.name}"><span>${st === 'lock' ? '🔒' : st === 'done' ? '✅' : L.icon}</span><small>${i + 1}</small></button>`;
+  }).join('');
+  const L = LEVELS[Math.min(cur, LEVELS.length - 1)];
+  const prog = E.lvl >= LEVELS.length ? '<b>🏆 Todos os níveis completos! Modo livre</b>' : cur === E.lvl ? `Nível ${cur + 1}: <b>${L.name}</b> · ${E.done}/${L.goal}` : `Treinando o nível ${cur + 1}: <b>${L.name}</b>`;
+  return `<div class="mme-levels">${chips}</div><div class="mme-lvinfo">${prog}</div>`;
+}
+function hints(c){
+  const b = [`<button class="mme-hint" data-h="say">🔊 Ouvir</button>`];
+  if((c.type === 'form' && !missing(c.word).length) || c.type === 'syl'){ b.push(`<button class="mme-hint" data-h="first">1️⃣ ${c.type === 'syl' ? '1ª sílaba' : '1ª letra'}</button>`, `<button class="mme-hint" data-h="next">✨ Próxima</button>`); }
+  b.push(`<button class="mme-hint" data-h="pic">🖼️ Figura</button>`, `<button class="mme-hint mme-skip" data-h="skip">↻ Outra</button>`);
+  return `<div class="mme-hints">${b.join('')}</div>`;
+}
+function challengeHTML(c){
+  if(!c) return '';
+  const pic = `<img class="mme-pic" src="${c.art}" alt="" data-h="pic">`;
+  if(c.type === 'vowel' || c.type === 'cons'){
+    const shown = '_' + c.word.slice(1);
+    return `<div class="mme-q"><div class="mme-ask">${c.type === 'vowel' ? 'Com que <b>vogal</b> começa?' : 'Com que <b>letra</b> começa?'}</div>
+      ${pic}<div class="mme-word">${shown.split('').map((x, i) => `<span class="${i ? '' : 'gap'}">${x === '_' ? '?' : x}</span>`).join('')}</div>
+      <div class="mme-opts">${c.opts.map(o => `<button class="mme-opt" data-o="${o}">${o}</button>`).join('')}</div>${hints(c)}</div>`;
+  }
+  if(c.type === 'vocab'){
+    return `<div class="mme-q"><div class="mme-ask">Qual é o nome desta figura?</div>${pic}
+      <div class="mme-opts words">${c.opts.map(o => `<button class="mme-opt" data-o="${o}">${o}</button>`).join('')}</div>${hints(c)}</div>`;
+  }
+  if(c.type === 'form'){
+    const miss = missing(c.word), m = needMap(c.word), used = {};
+    const target = c.word.split('').map((x, i) => {
+      used[x] = (used[x] || 0) + 1;
+      const have = (G.letters[x] || 0) >= used[x];
+      return `<span class="${i < c.placed ? 'ok' : have ? 'have' : 'miss'}">${x}</span>`;
+    }).join('');
+    const slots = c.word.split('').map((x, i) => `<span class="mme-slot ${i < c.placed ? 'on' : ''}">${i < c.placed ? x : ''}</span>`).join('');
+    let tray;
+    if(miss.length){
+      const mu = [...new Set(miss)];
+      tray = `<div class="mme-missing"><p>Faltam ${miss.length === 1 ? 'a letra' : 'as letras'} <b>${miss.join(', ')}</b>. Procure as letras com ⭐ pelo mercado!</p>
+        <div class="mme-buyrow">${mu.map(x => `<button class="mme-buyl" data-buy="${x}" ${G.money < 5 ? 'disabled' : ''}>Comprar ${x} · 💰5</button>`).join('')}</div>
+        <button class="mm-big mm-play mme-go">🔍 Procurar letras</button></div>`;
+    }else{
+      // as letras da palavra (que já estão na mochila) + 2 a mais, embaralhadas
+      if(!c.tray){ c.tray = shuffle2([...c.word.split(''), ...c.extra].map((x, i) => ({x, i, used:false}))); }
+      const next = c.word[c.placed];
+      tray = `<div class="mme-tray">${c.tray.map((t, k) => `<button class="mme-tile ${t.used ? 'used' : ''} ${hintNext && !t.used && t.x === next ? 'glow' : ''}" data-t="${k}" ${t.used ? 'disabled' : ''}>${t.x}</button>`).join('')}</div>`;
+    }
+    return `<div class="mme-q"><div class="mme-ask">Forme a palavra <b>${c.word}</b> <small>(${c.word.length} letras)</small></div>
+      <div class="mme-formtop">${pic}<div><div class="mme-target">${target}</div><div class="mme-legend"><i class="have"></i> tenho <i class="miss"></i> falta</div></div></div>
+      <div class="mme-slots">${slots}</div>${tray}${hints(c)}</div>`;
+  }
+  if(c.type === 'syl'){
+    const slots = c.syl.map((s, i) => `<span class="mme-slot syl ${i < c.placed ? 'on' : ''}">${i < c.placed ? s : ''}</span>`).join('<i class="plus">+</i>');
+    const next = c.syl[c.placed];
+    const tray = `<div class="mme-tray">${c.order.map((t, k) => `<button class="mme-tile syl ${t.used ? 'used' : ''} ${hintNext && !t.used && t.s === next ? 'glow' : ''}" data-s="${k}" ${t.used ? 'disabled' : ''}>${t.s}</button>`).join('')}</div>`;
+    return `<div class="mme-q"><div class="mme-ask">Monte as sílabas</div>${pic}
+      <div class="mme-slots">${slots}<i class="plus">=</i><span class="mme-eq">${c.placed >= c.syl.length ? c.word : '?'}</span></div>${tray}${hints(c)}</div>`;
+  }
+  return '';
+}
+function statsHTML(){
+  const vow = VOW.split('').map(v => `<span class="${E.vowels.includes(v) ? 'on' : ''}">${v}</span>`).join('');
+  const cons = 'BCDFGHJLMNPQRSTVXZ'.split('').map(v => `<span class="${E.cons.includes(v) ? 'on' : ''}">${v}</span>`).join('');
+  const bag = 'ABCDEFGHIJLMNOPQRSTUVXZ'.split('').map(v => `<span class="${G.letters[v] ? 'on' : ''}">${v}<small>${G.letters[v] || 0}</small></span>`).join('');
+  const learned = E.learned.slice(-40).map(w => `<span>${w}</span>`).join('') || '<em>Ainda nenhuma: forme a primeira!</em>';
+  return `<div class="mme-stats">
+    <div class="mme-cards">
+      <div><b>${E.words}</b><small>palavras formadas</small></div>
+      <div><b>${G.stats.letters || 0}</b><small>letras coletadas</small></div>
+      <div><b>${E.syl}</b><small>sílabas montadas</small></div>
+      <div><b>${E.quiz}</b><small>acertos de letras e leitura</small></div>
+    </div>
+    <h4>Vogais identificadas</h4><div class="mme-abc">${vow}</div>
+    <h4>Consoantes identificadas</h4><div class="mme-abc">${cons}</div>
+    <h4>Mochila de letras</h4><div class="mme-abc bag">${bag}</div>
+    <h4>Palavras aprendidas (${E.learned.length})</h4><div class="mme-learned">${learned}</div>
+  </div>`;
+}
+function celebrateHTML(){
+  const c = celebrating;
+  const letters = (c.type === 'syl' ? c.syl : c.word.split('')).map((x, i) => `<span style="animation-delay:${i * .08}s">${x}</span>`).join('');
+  return `<div class="mme-win"><div class="mme-wintitle">${c.levelUp ? '🏆 ' + c.levelUp : 'Muito bem! 🎉'}</div>
+    <img class="mme-winpic" src="${c.art}" alt=""><div class="mme-winword ${c.type === 'syl' ? 'syl' : ''}">${letters}</div>
+    <div class="mme-prize">${c.prize}</div>
+    <button class="mm-big mm-play mme-nextb">▶ Próximo desafio</button>
+    <button class="mm-big mm-alt mme-back">🐵 Voltar ao mercado</button></div>`;
+}
+
+// ---------- toques ----------
+function wire(){
+  body.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; celebrating = null; hintNext = false; render(); sayChallenge(); }));
+  body.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.lv; if(i > E.lvl) return;
+    E.play = i === E.lvl ? null : i; ch = E.cur = makeChallenge(i); hintNext = false; render(); sayChallenge(); H.save();
+  }));
+  const c = tab === 'syl' ? chS : ch;
+  body.querySelectorAll('.mme-opt').forEach(b => b.addEventListener('click', () => answerOpt(b, c)));
+  body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => tapLetter(b, c)));
+  body.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => tapSyl(b, c)));
+  body.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => hint(b.dataset.h, c)));
+  body.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
+    if(G.money < 5) return;
+    G.money -= 5; G.letters[b.dataset.buy] = (G.letters[b.dataset.buy] || 0) + 1; H.sfx('letter'); H.paint(); H.save(); render();
+  }));
+  const go = body.querySelector('.mme-go'); if(go) go.addEventListener('click', () => H.close());
+  const nx = body.querySelector('.mme-nextb'); if(nx) nx.addEventListener('click', () => { celebrating = null; render(); sayChallenge(); });
+  const bk = body.querySelector('.mme-back'); if(bk) bk.addEventListener('click', () => { celebrating = null; H.close(); });
+}
+function shake(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); H.sfx('bad'); }
+function answerOpt(b, c){
+  if(b.dataset.o === c.ans){
+    b.classList.add('right');
+    if(c.type === 'vowel' && !E.vowels.includes(c.ans)) E.vowels.push(c.ans);
+    if(c.type === 'cons' && !E.cons.includes(c.ans)) E.cons.push(c.ans);
+    E.quiz++;
+    setTimeout(() => win(c), 350);
+  }else{
+    shake(b); b.disabled = true;
+    if(c.type !== 'vocab') say(b.dataset.o.toLowerCase());
+  }
+}
+function tapLetter(b, c){
+  const t = c.tray[+b.dataset.t], next = c.word[c.placed];
+  if(t.x !== next){ shake(b); say(t.x.toLowerCase()); return; }
+  t.used = true; c.placed++; hintNext = false; H.sfx('pick');
+  if(VOW.includes(t.x)){ if(!E.vowels.includes(t.x)) E.vowels.push(t.x); } else if(!E.cons.includes(t.x)) E.cons.push(t.x);
+  if(c.placed >= c.word.length){
+    // usa as letras da mochila
+    for(const x of c.word) G.letters[x] = Math.max(0, (G.letters[x] || 0) - 1);
+    render(); setTimeout(() => win(c), 300);
+  }else render();
+}
+function tapSyl(b, c){
+  const t = c.order[+b.dataset.s], next = c.syl[c.placed];
+  if(t.s !== next){ shake(b); speakS(t.s); return; }
+  t.used = true; c.placed++; hintNext = false; H.sfx('pick'); speakS(t.s);
+  if(c.placed >= c.syl.length){ render(); setTimeout(() => win(c), 450); }
+  else render();
+}
+function speakS(s){ if(typeof speakSyllable === 'function') speakSyllable(s); else say(s.toLowerCase()); }
+function hint(h, c){
+  if(h === 'say'){ say(c.word.toLowerCase(), undefined, true); return; }
+  if(h === 'pic'){ const im = body.querySelector('.mme-pic'); if(im) im.classList.toggle('big'); return; }
+  if(h === 'skip'){
+    if(tab === 'syl') chS = E.curS = makeSyl(); else ch = E.cur = makeChallenge();
+    hintNext = false; render(); sayChallenge(); H.save(); return;
+  }
+  if(h === 'first'){
+    if(c.type === 'form' && c.tray && c.placed === 0){ const t = c.tray.find(t => !t.used && t.x === c.word[0]); if(t){ t.used = true; c.placed = 1; render(); say(c.word[0].toLowerCase()); } }
+    else if(c.type === 'syl' && c.placed === 0){ const t = c.order.find(t => !t.used && t.s === c.syl[0]); if(t){ t.used = true; c.placed = 1; render(); speakS(t.s); } }
+    else { hintNext = true; render(); }
+    return;
+  }
+  if(h === 'next'){ hintNext = true; render(); }
+}
+
+// ---------- acertou! ----------
+function rewardFor(c){
+  if(c.type === 'vowel' || c.type === 'cons') return {m:12, g:1};
+  if(c.type === 'vocab') return {m:20, g:1};
+  if(c.type === 'syl') return {m:30, g:1, bonus:30};
+  const n = c.word.length;
+  if(n <= 3) return {m:20, g:1};
+  if(n <= 5) return {m:45, g:2, bonus:45};
+  E.hats++;
+  return {m:90, g:3, bonus:60, special:['worker', 'hat', 'unlock'][E.hats % 3]};
+}
+function win(c){
+  const r = rewardFor(c);
+  if(!E.learned.includes(c.word)) E.learned.push(c.word);
+  if(c.type === 'form'){ E.words++; H.emit('word'); }
+  else if(c.type === 'syl'){ E.syl++; H.emit('syl'); E.words++; H.emit('word'); }
+  else { H.emit('quiz'); }
+  let levelUp = null;
+  if(tab === 'pal' && !c.free){
+    if(c.li === E.lvl && E.lvl < LEVELS.length){
+      E.done++;
+      if(E.done >= LEVELS[E.lvl].goal){
+        E.lvl++; E.done = 0; E.play = null;
+        levelUp = E.lvl >= LEVELS.length ? 'Todos os níveis completos!' : `Nível ${E.lvl + 1} liberado: ${LEVELS[E.lvl].name}!`;
+        r.g += 2; r.m += 50;
+      }
+    }
+    ch = E.cur = makeChallenge();
+  }else{
+    chS = E.curS = makeSyl();
+  }
+  const prize = H.reward(r);
+  celebrating = {type:c.type, word:c.word, syl:c.syl, art:c.art, prize, levelUp};
+  H.sfx('win');
+  say('Muito bem! ' + c.word.toLowerCase());
+  H.save();
+  render();
+}
+
+function onLetter(ch2){
+  if(VOW.includes(ch2)){ if(!E.vowels.includes(ch2)) E.vowels.push(ch2); }
+  else if(!E.cons.includes(ch2)) E.cons.push(ch2);
+  if(isOpen && !celebrating) render();
+}
+function onEvent(){}
+return {init, open, close, neededLetters, onLetter, onEvent, get isOpen(){ return isOpen; }, LEVELS, get state(){ return E; }, get cur(){ return ch; }, get curS(){ return chS; }, render};
+})();
