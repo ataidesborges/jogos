@@ -1,7 +1,10 @@
 // ============================================================
 // Ache as Diferenças — atenção e percepção visual
-// Duas cenas SVG lado a lado; a segunda é gerada pelo código a
-// partir da primeira, com diferenças exatas e determinísticas.
+// Cenas SVG desenhadas pelo código (Praia, Fazenda, Espaço) e
+// cena por IMAGEM (Casa na Árvore, enviada pelo usuário): a
+// segunda imagem é a versão com as diferenças, e o jogo confere
+// os acertos por coordenadas na imagem, com o mesmo raio
+// generoso das cenas SVG.
 // (depende de shared-utils.js, ta-personagens.js e turma.js)
 //
 // Correções (2026-12-04):
@@ -11,6 +14,13 @@
 //    estavam na lista de exceções dele. Ver a guarda em "botões".
 //  - As diferenças da cena B agora dependem do nível: no Fácil
 //    só as 5 primeiras valem (as 2 últimas ficam idênticas).
+// Cena Casa na Árvore (2026-12-06):
+//  - A imagem enviada tinha 10 diferenças visíveis; a cena B
+//    foi editada para ter 7 (B7) e 5 (B5), como as cenas SVG,
+//    para o Fácil não mostrar diferença visível que não vale.
+//  - Revertidas em B7 e B5: medalha do cachorro, cogumelo e
+//    margarida (iguais à cena A). Revertidas só em B5: estrela
+//    do boné e vaso de planta (só valem no Médio/Difícil).
 // ============================================================
 
 const dSvgA = document.getElementById('dSvgA');
@@ -34,10 +44,25 @@ const LEVELS = {
   medio:   { n: 7, time: 0,  label: 'Médio' },
   dificil: { n: 7, time: 90, label: 'Difícil' },
 };
-const SCENES = ['praia', 'fazenda', 'espaco'];
-const SCENE_NAMES = { praia: 'Praia', fazenda: 'Fazenda', espaco: 'Espaço' };
+const SCENES = ['praia', 'fazenda', 'espaco', 'casa-arvore'];
+const SCENE_NAMES = { praia: 'Praia', fazenda: 'Fazenda', espaco: 'Espaço', 'casa-arvore': 'Casa na Árvore' };
+
+// Cenas por imagem: a cena A é a imagem original e a cena B é a
+// imagem editada (b5 no Fácil, b7 no Médio/Difícil). w/h são as
+// dimensões em pixels das imagens — e o espaço de coordenadas
+// das diferenças desta cena (ver dVW/dVH em svgPoint).
+const IMG_SCENES = {
+  'casa-arvore': {
+    w: 582, h: 585,
+    a: 'assets/images/ache-diferencas/casa-arvore-a.jpg',
+    b5: 'assets/images/ache-diferencas/casa-arvore-b5.jpg',
+    b7: 'assets/images/ache-diferencas/casa-arvore-b7.jpg',
+  },
+};
 
 // Cada diferença: posição no viewBox 400x300, raio do toque e nome.
+// Na cena por imagem (Casa na Árvore) a posição é em pixels da
+// imagem (582x585), e o raio segue a mesma proporção.
 // A ORDEM IMPORTA: no Fácil só as 5 primeiras valem; as 2 últimas de cada
 // cena são as mais difíceis (miúdas, no alto ou isoladas) e só aparecem
 // no Médio e no Difícil.
@@ -47,6 +72,10 @@ const SCENE_NAMES = { praia: 'Praia', fazenda: 'Fazenda', espaco: 'Espaço' };
 //            Fora no Fácil = mancha da vaca (miúda) e maçã (miúda, no alto).
 //   Espaço:  Fácil = anel de Saturno, planetinha, janelinha, chama, estrela cadente.
 //            Fora no Fácil = estrelinha (miúda, no alto) e cratera da Lua (miúda, no alto).
+//   Casa na Árvore: Fácil = arara, balanço de pneu, tênis, estrela da camiseta, janela.
+//            Fora no Fácil = estrela do boné (miúda, no alto) e vaso de planta (miúdo, no alto).
+//            (A imagem enviada tinha ainda medalha, cogumelo e margarida —
+//            revertidas nas imagens B5 e B7 para não virarem diferenças que não valem.)
 const DIFFS = {
   praia: [
     { x: 196, y: 30,  r: 26, label: 'a nuvem' },
@@ -75,10 +104,22 @@ const DIFFS = {
     { x: 300, y: 30,  r: 12, label: 'a estrelinha' },
     { x: 54,  y: 54,  r: 10, label: 'a cratera da Lua' },
   ],
+  // Coordenadas em pixels da imagem 582x585 (medidas na imagem B7).
+  // O balanço de pneu só existe na cena A: a coordenada é a dele na A.
+  'casa-arvore': [
+    { x: 109, y: 91,  r: 42, label: 'a cor da arara' },
+    { x: 69,  y: 342, r: 40, label: 'o balanço de pneu' },
+    { x: 258, y: 512, r: 42, label: 'a cor dos tênis' },
+    { x: 232, y: 352, r: 26, label: 'a estrela da camiseta' },
+    { x: 417, y: 168, r: 34, label: 'a janela da casa na árvore' },
+    { x: 174, y: 176, r: 24, label: 'a estrela do boné' },
+    { x: 500, y: 192, r: 28, label: 'o vaso de planta da varanda' },
+  ],
 };
 
 let dLevel = 'facil';
 let dScene = 'praia';
+let dVW = 400, dVH = 300; // espaço de coordenadas do toque: 400x300 nas cenas SVG, 582x585 na imagem
 let dTarget = [];      // diferenças ativas da rodada
 let dFound = [];       // índices já achados
 let dHintsLeft = 3;
@@ -271,8 +312,26 @@ function startRound(){
 }
 
 function renderScenes(){
-  const build = SCENE_BUILDERS[dScene];
   const n = dTarget.length; // quantas diferenças valem nesta rodada (5 ou 7)
+  const img = IMG_SCENES[dScene];
+  if(img){
+    // Cena por imagem: as duas imagens dentro do SVG (mesmo 400x300
+    // das cenas SVG não caberia sem cortar — a imagem é 582x585).
+    // O viewBox muda para o tamanho da imagem e as marcas de acerto,
+    // dica e erro continuam sendo círculos SVG nas mesmas coordenadas.
+    // A cena B é a versão com 5 diferenças no Fácil (b5) e 7 no resto (b7).
+    dVW = img.w; dVH = img.h;
+    dSvgA.setAttribute('viewBox', `0 0 ${img.w} ${img.h}`);
+    dSvgB.setAttribute('viewBox', `0 0 ${img.w} ${img.h}`);
+    const bSrc = n <= 5 ? img.b5 : img.b7;
+    dSvgA.innerHTML = `<image href="${img.a}" x="0" y="0" width="${img.w}" height="${img.h}"/>` + '<g class="marks"></g><g class="hint-layer"></g>';
+    dSvgB.innerHTML = `<image href="${bSrc}" x="0" y="0" width="${img.w}" height="${img.h}"/>` + '<g class="marks"></g><g class="hint-layer"></g>';
+    return;
+  }
+  dVW = 400; dVH = 300;
+  dSvgA.setAttribute('viewBox', '0 0 400 300');
+  dSvgB.setAttribute('viewBox', '0 0 400 300');
+  const build = SCENE_BUILDERS[dScene];
   dSvgA.innerHTML = build('A', 'A', n) + '<g class="marks"></g><g class="hint-layer"></g>';
   dSvgB.innerHTML = build('B', 'B', n) + '<g class="marks"></g><g class="hint-layer"></g>';
 }
@@ -280,8 +339,8 @@ function renderScenes(){
 function svgPoint(svg, evt){
   const r = svg.getBoundingClientRect();
   return {
-    x: (evt.clientX - r.left) / r.width * 400,
-    y: (evt.clientY - r.top) / r.height * 300,
+    x: (evt.clientX - r.left) / r.width * dVW,
+    y: (evt.clientY - r.top) / r.height * dVH,
   };
 }
 
