@@ -836,6 +836,8 @@ function queueSpot(r, i){
   const a = k * 2.4, rr = .35 + .12 * (k % 3), q = [x + Math.cos(a) * rr, y + Math.sin(a) * rr];
   return isBlocked(q[0] | 0, q[1] | 0) || doorNear.has((q[0] | 0) + ',' + (q[1] | 0)) ? [x, y] : q;
 }
+const PATIENCE = 30, PATIENCE_FROM = 3;   // segundos de espera no caixa · só depois da missão "Venda 5 bananas"
+let patMsgT = 0;
 function leave(c, mood){
   c.state = 'leave'; if(mood){ c.mood = mood; c.moodT = 2.2; }
   const ex = Math.random() < .5 ? [.4, MM.ROAD_Y + .8] : [MM.GW - .4, MM.ROAD_Y + .8];
@@ -886,6 +888,12 @@ function updateCustomers(dt){
       if(qi !== c.qi){ c.qi = qi; const [qx, qy] = queueSpot(r, qi); if(Math.hypot(qx - c.x, qy - c.y) > 1.2) goTo(c, qx, qy); else c.path = [[qx, qy]]; }
       stepAgent(c, dt, c.sp);
       if(qi === 0 && !c.path.length && !(c.repath > 0)){ c.dir = 1; c.back = false; c.payWait = (c.payWait || 0) + dt; } else c.payWait = 0;
+      // paciência: o 1º da fila espera um tempo; se ninguém atende, vai embora tristinho (sem perder nada)
+      if(qi === 0 && c.payWait > 0 && !r.prog && G.mis.i >= PATIENCE_FROM) c.patT = (c.patT || 0) + dt;
+      if(c.patT >= PATIENCE){
+        r.queue.splice(qi, 1); c.reg = null; c.patT = 0; leave(c, 'sad');
+        if(!banner && (patMsgT || 0) < time){ patMsgT = time + 20; showBanner('😟 Um cliente cansou de esperar no caixa. Vá cobrar no caixa!', 3); }
+      }
     }else if(c.state === 'leave'){
       if(stepAgent(c, dt, c.sp * 1.1)){ customers.splice(i, 1); }
     }
@@ -1466,6 +1474,7 @@ function drawScene(){
     if(cu.mood) over.push(() => ART.bubble(c, sx, sy, null, cu.mood, time));
     else if(cu.state === 'shelf' && cu.wait > .6) over.push(() => ART.bubble(c, sx, sy, cu.list[cu.li].item, null, time));
     else if(cu.state === 'queue' && cu.payWait > 1 && cu.reg && !cu.reg.prog) over.push(() => ART.bubble(c, sx, sy, 'dinheiro', null, time));   // "quero pagar!"
+    if(cu.state === 'queue' && cu.patT > 3 && cu.reg && !cu.reg.prog) over.push(() => ART.patience(c, sx + 26, sy - 40, cu.patT / PATIENCE, time));
 
   }); });
   workers.forEach(w => pt(w.x, w.y, 90, () => {

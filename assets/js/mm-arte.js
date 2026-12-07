@@ -814,10 +814,20 @@ function cashSign(c, tx, ty, on, t){
   c.fillStyle = on ? '#14532D' : '#fff'; c.fillText(txt, cx, cy + 4);
 }
 // reloginho da plantação: quanto falta para nascer a próxima fruta
+// barrinha de paciência do cliente no caixa (enche de verde a vermelho)
+function patience(c, x, y, k, t){
+  k = Math.max(0, Math.min(1, k));
+  const col = k < .5 ? '#22C55E' : k < .8 ? '#F59E0B' : '#EF4444';
+  const shake = k > .8 ? Math.sin(t * 30) * 1.2 : 0;
+  rr(c, x - 7 + shake, y - 26, 14, 30, 7, '#fff', OUT, 2);
+  c.save(); rr(c, x - 4 + shake, y - 23, 8, 24, 4, '#E5E7EB');
+  const h = 24 * k; rr(c, x - 4 + shake, y + 1 - h, 8, h, 4, col); c.restore();
+  c.font = '13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⏳', x + shake, y - 34); c.textBaseline = 'alphabetic';
+}
 function growRing(c, x, y, k){
   ell(c, x, y, 11, 11, 'rgba(255,255,255,.92)', OUT, 2);
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, lockPad};
+return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, lockPad};
 })();
