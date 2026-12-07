@@ -431,3 +431,12 @@
 .mm-misttl{font-family:var(--font-display, 'Fredoka'); font-size:17px; color:#5A3A0A; margin:0 0 8px;}
 .mm-hb[data-open=mis]{position:relative;}
 .mm-hb[data-open=mis][data-daily]:not([data-daily=""])::after{content:attr(data-daily); position:absolute; top:-5px; right:-5px; min-width:19px; height:19px; padding:0 4px; border-radius:99px; background:#F97316; color:#fff; font:800 12px/19px var(--font-body, sans-serif); box-shadow:0 0 0 2px #fff;}
+
+/* painel Meu mercado */
+.mm-statgrid{display:grid; grid-template-columns:repeat(2, 1fr); gap:9px;}
+.mm-stat{background:#fff; border:2.5px solid #F1E3B8; border-radius:16px; padding:9px 10px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:1px;}
+.mm-stat span{font-size:24px; line-height:1.1;}
+.mm-stat b{font-family:var(--font-display, 'Fredoka'); font-size:24px; color:#1F2937; line-height:1.1;}
+.mm-stat small{font-size:12.5px; font-weight:800; color:#6B7280; line-height:1.2;}
+.mm-statbtn{margin:4px 0 10px; width:100%;}
+@media (min-width:700px){ .mm-statgrid{grid-template-columns:repeat(3, 1fr);} }

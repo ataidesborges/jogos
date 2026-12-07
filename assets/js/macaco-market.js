@@ -63,6 +63,9 @@ function save(){
   // o que estava na mão do Chico e da equipe volta para o depósito ou prateleira (para não sumir)
   // o que a equipe tem na mão é guardado junto (volta para as prateleiras/depósito ao abrir)
   workers.forEach(w => { w.data.carry = w.carry.slice(); });
+  // as letras do chão e a fila do caixa (para recarregar a página sem perder o que se via)
+  G.wl = wletters.map(L => [L.ch, +L.x.toFixed(2), +L.y.toFixed(2)]);
+  G.qs = places.filter(p => p.owned && p.kind === 'register').flatMap(r => r.queue.filter(c => c.state === 'queue').map(c => ({r:r.id, look:c.look, shirt:c.shirt, b:c.basket.slice(), sp:c.sp})));
   Store.save(Object.assign({}, G, {carry:player.carry, playT:Math.round(G.playT)}));
   dirty = false;
 }
@@ -344,7 +347,8 @@ function emit(ev, n = 1){
   const m = MM.MISSIONS[G.mis.i];
   if((typeof MMEdu !== "undefined") && MMEdu.onEvent) MMEdu.onEvent(ev, n);
   dailyEv(ev, n);
-  if(!m || m.abs) return;
+  if(!m){ freeEv(ev, n); return; }
+  if(m.abs) return;
   if(m.ev === ev){ G.mis.c += n; checkMission(); }
 }
 function checkMission(){
@@ -363,6 +367,79 @@ function checkMission(){
     checkMission();
   }
   paintMission();
+}
+
+// ---------- ao abrir: devolve as letras do chão e a fila do caixa que estavam lá ----------
+function restoreLive(){
+  (Array.isArray(G.wl) ? G.wl : []).slice(0, 8).forEach(a => {
+    if(!Array.isArray(a) || typeof a[0] !== 'string' || !inMap(a[1] | 0, a[2] | 0) || isBlocked(a[1] | 0, a[2] | 0)) return;
+    wletters.push({ch:a[0], x:a[1], y:a[2], ph:Math.random() * 6, pop:1, t:0});
+  });
+  (Array.isArray(G.qs) ? G.qs : []).slice(0, 12).forEach(q => {
+    const r = byId[q && q.r];
+    if(!r || !r.owned || r.kind !== 'register' || !Array.isArray(q.b)) return;
+    const basket = q.b.filter(k => MM.PRODUCTS[k] && MM.PRODUCTS[k].p);
+    if(!basket.length) return;
+    const [qx, qy] = queueSpot(r, r.queue.length);
+    const c = {x:qx, y:qy, look:MM.CUSTOMER_LOOKS.includes(q.look) ? q.look : pick(MM.CUSTOMER_LOOKS), shirt:q.shirt | 0,
+      list:[], li:0, state:'queue', path:[], wait:0, basket, t:Math.random() * 5, dir:1, sp:q.sp || 2.1, mood:null, moodT:0, paid:0, qi:r.queue.length, reg:r};
+    r.queue.push(c); customers.push(c);
+  });
+}
+
+// ---------- modo livre: depois da missão 24, objetivos que se repetem (cada rodada um pouco maior) ----------
+function freeGoal(){
+  if(G.mis.i < MM.MISSIONS.length) return null;
+  if(!G.free || typeof G.free.i !== 'number'){
+    const r = G.freeN || 0, d = MM.FREE[r % MM.FREE.length], k = 1 + .25 * Math.floor(r / MM.FREE.length);
+    const n = Math.round(d.n * k);
+    G.free = {i:r % MM.FREE.length, t:d.t.replace('{n}', n.toLocaleString('pt-BR')), n, c:0, r:{m:Math.round((d.r.m || 0) * k), g:d.r.g || 0}};
+    dirty = true;
+  }
+  return G.free;
+}
+function freeEv(ev, n){
+  const f = freeGoal(); if(!f || !n) return;
+  const d = MM.FREE[f.i];
+  if(!(ev === d.ev || (d.any && ev.startsWith(d.ev + ':')))) return;
+  f.c += n; dirty = true;
+  if(f.c >= f.n){
+    G.money += f.r.m; G.gems += f.r.g;
+    sfx('win'); confettiAt(player.x, player.y, 24);
+    showBanner(`🔁 Objetivo livre cumprido! +💰${f.r.m}${f.r.g ? ' +💎' + f.r.g : ''}`, 2.8, 'good');
+    pendingFx.push(() => flyTo(player.x, player.y, 'money', 'money', 5));
+    G.freeN = (G.freeN || 0) + 1; G.free = null; freeGoal();
+    paintHud();
+  }
+  paintMission();
+}
+
+// ---------- sujeirinha no chão: o Chico limpa ao passar por cima (+💰1) ----------
+let dirts = [], dirtT = 25;
+function updateDirt(dt){
+  if((dirtT -= dt) <= 0){
+    dirtT = rnd(22, 38);
+    if(dirts.length < 3 && G.mis.i >= 2){
+      for(let i = 0; i < 30; i++){
+        const x = Math.floor(rnd(0, MM.GW)), y = Math.floor(rnd(0, MM.GH));
+        if(!inMap(x, y) || !floor[y][x] || isBlocked(x, y)) continue;
+        if(places.some(p => p.owned && p.kind === 'register' && ((p.cashier[0] === x && p.cashier[1] === y) || (p.pay[0] === x && p.pay[1] === y)))) continue;
+        if(places.some(p => padVisible(p) && rectDist(padRect(p), x + .5, y + .5) < .3)) continue;
+        if(dirts.some(d => Math.abs(d.x - x - .5) + Math.abs(d.y - y - .5) < 2)) continue;
+        dirts.push({x:x + rnd(.3, .7), y:y + rnd(.3, .7), v:rnd(0, 2)});
+        break;
+      }
+    }
+  }
+  for(let i = dirts.length - 1; i >= 0; i--){
+    const d = dirts[i];
+    if(Math.hypot(d.x - player.x, d.y - player.y) < .55){
+      dirts.splice(i, 1);
+      G.money += 1; G.stats.earned += 1; G.stats.cleaned = (G.stats.cleaned || 0) + 1; emit('earn', 1);
+      sfx('pick'); puff(d.x, d.y, 10, '#E8D3A8'); floatText(d.x, d.y, '✨ +💰1', '#15803D', 50);
+      dirty = true; paintHud();
+    }
+  }
 }
 
 // ---------- Turma do site: moedas da loja e estrelas do jogo (sem mexer nas 💰/💎 do jogo) ----------
@@ -1211,7 +1288,11 @@ function paintTut(){
 function paintMission(){
   paintTut();
   const m = MM.MISSIONS[G.mis.i];
-  if(!m){ hud.misTxt.textContent = '🏆 Todas as missões cumpridas!'; hud.misBar.style.width = '100%'; return; }
+  if(!m){
+    const f = freeGoal();
+    if(!f){ hud.misTxt.textContent = '🏆 Todas as missões cumpridas!'; hud.misBar.style.width = '100%'; return; }
+    hud.misTxt.textContent = '🔁 ' + f.t + `  (${Math.min(f.c, f.n)}/${f.n})`; hud.misBar.style.width = Math.min(100, f.c / f.n * 100) + '%'; return;
+  }
   const c = m.ev === 'staff' ? workers.length : G.mis.c;
   document.querySelectorAll('.mm-hb[data-open=team]').forEach(b => b.classList.toggle('hint', m.go === 'team'));
   hud.misTxt.textContent = m.t + (m.n > 1 ? `  (${Math.min(c, m.n)}/${m.n})` : '');
@@ -1276,7 +1357,24 @@ function renderPanel(kind){
       if(i > G.mis.i + 3) return '';
       const c = i === G.mis.i ? (m.ev === 'staff' ? workers.length : G.mis.c) : i < G.mis.i ? m.n : 0;
       return `<div class="mm-row mm-mis ${st}"><span class="mm-ic">${st === 'done' ? '✅' : st === 'now' ? '🎯' : '🔒'}</span><div class="mm-info"><b>${m.t}</b><small>Prêmio: 💰${m.r.m || 0}${m.r.g ? ' · 💎' + m.r.g : ''}</small>${st === 'now' ? `<span class="mm-pbar"><i style="width:${Math.min(100, c / m.n * 100)}%"></i></span>` : ''}</div></div>`;
-    }).join('') + `</div>${GEMTIP}<div class="mm-stats"><span>🛒 Vendidos: <b>${G.stats.sold}</b></span><span>💰 Ganho: <b>${G.stats.earned}</b></span><span>👥 Equipe: <b>${workers.length}</b></span><span>🏪 Lugares: <b>${G.owned.length}</b></span></div>`;
+    }).join('') + (freeGoal() ? (f => `<div class="mm-row mm-mis now"><span class="mm-ic">🔁</span><div class="mm-info"><b>Modo livre: ${f.t}</b><small>Prêmio: 💰${f.r.m}${f.r.g ? ' · 💎' + f.r.g : ''} · objetivo nº ${(G.freeN || 0) + 1}</small><span class="mm-pbar"><i style="width:${Math.min(100, f.c / f.n * 100)}%"></i></span></div></div>`)(freeGoal()) : '') + `</div>${GEMTIP}<button type="button" class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button><div class="mm-stats"><span>🛒 Vendidos: <b>${G.stats.sold}</b></span><span>💰 Ganho: <b>${G.stats.earned}</b></span><span>👥 Equipe: <b>${workers.length}</b></span><span>🏪 Lugares: <b>${G.owned.length}</b></span></div>`;
+  }else if(kind === 'stats'){
+    panelTitle.textContent = '📊 Meu mercado';
+    const S = G.stats, E2 = G.edu || {}, mins = Math.round((G.playT || 0) / 60);
+    const top = Object.entries(S.soldBy || {}).sort((a, b) => b[1] - a[1])[0];
+    const card = (ic, n, t) => `<div class="mm-stat"><span>${ic}</span><b>${(n || 0).toLocaleString('pt-BR')}</b><small>${t}</small></div>`;
+    h = `<div class="mm-statgrid">
+      ${card('🛒', S.sold, 'produtos vendidos')}
+      ${card('💰', S.earned, 'dinheiro ganho')}
+      ${card('🧺', S.harvested, 'colheitas do Chico')}
+      ${card('🔤', S.letters, 'letras pegas')}
+      ${card('📖', E2.words, 'palavras formadas')}
+      ${card('🎯', Math.min(G.mis.i, MM.MISSIONS.length), 'missões cumpridas (de ' + MM.MISSIONS.length + ')')}
+      ${card('👥', workers.length, 'ajudantes')}
+      ${card('🏪', G.owned.length, 'lugares no mercado')}
+      ${card('🎀', G.hats.length - 1, 'acessórios ganhos')}
+      ${card('⏱️', mins, mins === 1 ? 'minuto jogando' : 'minutos jogando')}
+    </div>${top ? `<p class="mm-tip">⭐ O que mais vende: <b>${MM.PRODUCTS[top[0]] ? MM.PRODUCTS[top[0]].n : top[0]}</b> (${top[1].toLocaleString('pt-BR')} vendidos)</p>` : ''}`;
   }else if(kind === 'menu'){
     panelTitle.textContent = '⏸ Pausa';
     const somOn = !$('soundBtn').classList.contains('muted');
@@ -1287,6 +1385,7 @@ function renderPanel(kind){
         <div class="mm-cfg"><span>🐵 Dicas do Chico</span><button class="mm-tog ${G.tutOff ? '' : 'on'}" id="mmCfgTut">${G.tutOff ? 'Escondidas' : 'Aparecendo'}</button></div>
       </div>
       <div class="mm-hats"><b>Acessórios do Chico</b><div>${MM.HATS.map(x => `<button class="mm-hat ${G.hat === x.id ? 'on' : ''} ${G.hats.includes(x.id) ? '' : 'lockd'}" data-hat="${x.id}" title="${x.name}">${G.hats.includes(x.id) ? '' : '🔒'}<canvas width="56" height="44" data-hatc="${x.id}"></canvas></button>`).join('')}</div><small>Ganhe acessórios formando palavras grandes!</small></div>
+      <button class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button>
       <button class="mm-big mm-play" id="mmResume">▶ Continuar</button>
       <button class="mm-big mm-alt" id="mmExit">✕ Sair do jogo</button>
       <button class="mm-small" id="mmReset">Começar o mercado do zero</button>
@@ -1465,6 +1564,7 @@ function drawScene(){
       if(born < 1) c.restore();
     });
   });
+  dirts.forEach(d => { if(vis(d.x, d.y)) pt(d.x, d.y, 1, () => { const [sx, sy] = P(d.x, d.y); ART.dirt(c, sx, sy, d.v, time); }); });
   wletters.forEach(Lt => pt(Lt.x, Lt.y, 90, () => ART.letter(c, Lt, time)));
   customers.forEach(cu => { if(vis(cu.x, cu.y)) pt(cu.x, cu.y, 80, () => {
     const [sx, sy] = P(cu.x, cu.y);
@@ -1634,6 +1734,7 @@ function update(dt){
     playerInteract(dt);
     updatePads(dt);
     updateLetters(dt);
+    updateDirt(dt);
     updateProduction(dt);
     updateCustomers(dt);
     updateWorkers(dt);
@@ -1803,6 +1904,7 @@ function resetGame(){ resetting = true; Store.clear(); location.reload(); }
 // ============================================================
 makeDecor();
 syncPlaces();
+restoreLive();
 G.workers.forEach(d => addWorker(d, false));
 if(Array.isArray(G.carry)) player.carry = G.carry.filter(k => MM.PRODUCTS[k]).slice(0, 20);
 workers.forEach(w => { if(w.role !== 'caixa'){ const s = freeTileNear(13.5, 15.5, 0, 3); if(s){ w.x = s[0]; w.y = s[1]; } } });

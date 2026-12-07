@@ -749,6 +749,7 @@ function pad(c, p, t, price, gems, afford, fill){
     const yy = y0 + (y1 - y0) * (1 - fill);
     poly(c, [P(x0, yy), P(x1, yy), P(x1, y1), P(x0, y1)], 'rgba(105,196,66,.65)');
   }
+  brackets(c, x0, y0, x1, y1, t);
   c.setLineDash([9, 7]); c.lineDashOffset = -t * 20;
   poly(c, pts, null, '#fff', 3.5); c.setLineDash([]);
   const [cx, cy] = P(p.x + p.w / 2, p.y + p.h / 2);
@@ -804,6 +805,7 @@ function cashMat(c, tx, ty, on, t){
   const pts = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)];
   const glow = on ? .9 : .62 + Math.sin(t * 4) * .14;
   poly(c, pts, `rgba(22,163,74,${glow})`, on ? '#FFE45C' : '#fff', on ? 4.5 : 3.5);
+  if(!on) brackets(c, x0, y0, x1, y1, t);
 }
 // plaquinha "CAIXA" em pé sobre o tapete (por cima de tudo, para não sumir atrás da cerca)
 function cashSign(c, tx, ty, on, t){
@@ -824,10 +826,31 @@ function patience(c, x, y, k, t){
   const h = 24 * k; rr(c, x - 4 + shake, y + 1 - h, 8, h, 4, col); c.restore();
   c.font = '13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⏳', x + shake, y - 34); c.textBaseline = 'alphabetic';
 }
+// colchetes brancos nos cantos de um losango do chão: "fique aqui"
+function brackets(c, x0, y0, x1, y1, t){
+  const k = .26, g = .08 + Math.sin((t || 0) * 4) * .03;
+  const corners = [[x0 - g, y0 - g, 1, 1], [x1 + g, y0 - g, -1, 1], [x1 + g, y1 + g, -1, -1], [x0 - g, y1 + g, 1, -1]];
+  for(const lw of [7, 4]){
+    c.strokeStyle = lw === 7 ? 'rgba(40,30,20,.45)' : '#fff'; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
+    corners.forEach(([x, y, sx, sy]) => { const a = P(x + sx * k, y), b = P(x, y), d = P(x, y + sy * k); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.stroke(); });
+  }
+  c.lineCap = 'butt';
+}
+// sujeirinha no chão (folhas e poeira) para o Chico limpar
+function dirt(c, x, y, v, t){
+  c.save(); c.translate(x, y);
+  ell(c, 0, 0, 15, 7, 'rgba(120,85,45,.38)');
+  ell(c, -6, -1, 6, 3, 'rgba(110,75,40,.45)'); ell(c, 7, 1, 5, 2.5, 'rgba(110,75,40,.4)');
+  const leaf = (lx, ly, a, col) => { c.save(); c.translate(lx, ly); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 6, 3, 0, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.moveTo(-5, 0); c.lineTo(5, 0); c.strokeStyle = 'rgba(0,0,0,.25)'; c.stroke(); c.restore(); };
+  leaf(-5, -4, .5 + v, '#E8A23A'); leaf(6, -3, -.7 + v, '#C9822A');
+  if(v > 1) leaf(0, 2, 2.2, '#8DBB3E');
+  const k = (t * .7 + v) % 1; ell(c, 10, -10 - k * 8, 1.5 + k * 2, 1.5 + k * 2, `rgba(200,180,150,${.6 - k * .6})`);
+  c.restore();
+}
 function growRing(c, x, y, k){
   ell(c, x, y, 11, 11, 'rgba(255,255,255,.92)', OUT, 2);
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, lockPad};
+return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();

@@ -164,6 +164,15 @@ MM.DAILY = [
 MM.DAILY_ALL = {g:1};   // prêmio extra por cumprir as 5 do dia
 MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia'};
 
+// ---------- modo livre (depois da missão 24): objetivos que se repetem, cada vez um pouco maiores ----------
+MM.FREE = [
+  {t:'Venda {n} produtos', ev:'sell', n:60, r:{m:400}},
+  {t:'Ganhe 💰{n}', ev:'earn', n:1500, r:{m:300}},
+  {t:'Forme {n} palavras', ev:'word', n:3, r:{m:200, g:2}},
+  {t:'Colha {n} produtos', ev:'harvest', any:true, n:40, r:{m:250}},
+  {t:'Pegue {n} letras', ev:'letter', n:10, r:{m:150, g:1}},
+];
+
 // ---------- acessórios do Chico (recompensa das palavras difíceis) ----------
 // (o campo continua se chamando "hat" no salvamento)
 MM.HATS = [
