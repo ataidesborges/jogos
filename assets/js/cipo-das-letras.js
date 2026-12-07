@@ -94,7 +94,11 @@ function paintWord(){
 function updateHud(){
   cScoreText.textContent = `${score} pontos`;
   cLivesText.textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
-  document.getElementById('cHud').textContent = `${lives > 0 ? '❤️'.repeat(lives) : '💔'} ${score}`;
+  // estrelas desta partida: uma por palavra completada
+  const st = document.getElementById('cStarsText');
+  st.textContent = `⭐ ${wordsDone}`;
+  st.setAttribute('aria-label', `${wordsDone} ${wordsDone === 1 ? 'estrela' : 'estrelas'}`);
+  document.getElementById('cHud').textContent = `${lives > 0 ? '❤️'.repeat(lives) : '💔'} ⭐${wordsDone} · ${score}`;
 }
 
 // ---------- o caminho vai sendo criado à frente ----------
@@ -563,7 +567,7 @@ function wordComplete(){
 function gameOver(){
   phase = 'over';
   rope = null;
-  cOverOv.querySelector('.c-ov-msg').innerHTML = `Acabaram os corações!<br><small>${wordsDone} ${wordsDone === 1 ? 'palavra' : 'palavras'} · ${score} pontos</small>`;
+  cOverOv.querySelector('.c-ov-msg').innerHTML = `Acabaram os corações!<br><small>⭐ ${wordsDone} ${wordsDone === 1 ? 'estrela' : 'estrelas'} · ${score} pontos</small>`;
   cOverOv.classList.add('show');
   say('Acabaram os corações! Vamos jogar de novo?', 0.95);
 }
