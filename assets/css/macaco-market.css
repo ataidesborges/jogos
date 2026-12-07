@@ -415,3 +415,19 @@
 /* de onde vêm os diamantes (painéis Equipe e Missões) */
 .mm-gemtip{background:#EEF2FF; border:2px solid #C7D2FE; border-radius:14px; padding:8px 12px; margin:0 0 10px; color:#3730A3; line-height:1.4;}
 .mm-gembtn{display:inline-block; margin-left:6px; border:0; border-radius:99px; padding:4px 12px; background:linear-gradient(180deg, #8B5CF6, #6D28D9); color:#fff; font:800 13px Nunito, sans-serif; cursor:pointer;}
+
+/* missões diárias */
+.mm-daily{background:#FFF7ED; border:2.5px solid #FDBA74; border-radius:18px; padding:10px 12px; margin-bottom:12px;}
+.mm-daily-h{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px;}
+.mm-daily-h b{font-family:var(--font-display, 'Fredoka'); font-size:18px; color:#9A3412;}
+.mm-daily-h span{font-size:12px; font-weight:800; color:#C2410C;}
+.mm-drow{display:flex; align-items:center; gap:10px; padding:7px 4px; border-top:1.5px dashed #FED7AA;}
+.mm-drow > span{font-size:20px;}
+.mm-drow > div{flex:1; min-width:0;}
+.mm-drow b{font-size:15px; color:#1F2937;}
+.mm-drow small{font-weight:800; color:#92400E; white-space:nowrap; font-size:13px;}
+.mm-drow.done b{color:#16A34A; text-decoration:line-through; text-decoration-thickness:2px;}
+.mm-daily-all{margin:6px 0 0; font-size:13px; font-weight:800; color:#9A3412; text-align:center;}
+.mm-misttl{font-family:var(--font-display, 'Fredoka'); font-size:17px; color:#5A3A0A; margin:0 0 8px;}
+.mm-hb[data-open=mis]{position:relative;}
+.mm-hb[data-open=mis][data-daily]:not([data-daily=""])::after{content:attr(data-daily); position:absolute; top:-5px; right:-5px; min-width:19px; height:19px; padding:0 4px; border-radius:99px; background:#F97316; color:#fff; font:800 12px/19px var(--font-body, sans-serif); box-shadow:0 0 0 2px #fff;}

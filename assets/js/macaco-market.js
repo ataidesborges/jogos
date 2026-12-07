@@ -343,6 +343,7 @@ function updatePads(dt){
 function emit(ev, n = 1){
   const m = MM.MISSIONS[G.mis.i];
   if((typeof MMEdu !== "undefined") && MMEdu.onEvent) MMEdu.onEvent(ev, n);
+  dailyEv(ev, n);
   if(!m || m.abs) return;
   if(m.ev === ev){ G.mis.c += n; checkMission(); }
 }
@@ -361,6 +362,55 @@ function checkMission(){
     checkMission();
   }
   paintMission();
+}
+
+// ---------- missões diárias (à parte das 24; renovam todo dia) ----------
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function dailyRenew(){
+  const k = dayKey();
+  if(G.daily && G.daily.day === k && Array.isArray(G.daily.list)) return false;
+  const tier = Math.min(3, G.mis.i / 6 | 0);
+  let seed = [...k].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7);
+  const items = places.filter(p => p.owned && p.kind === 'shelf' && MM.PRODUCTS[p.item] && MM.PRODUCTS[p.item].p).map(p => p.item);
+  const item = items.length ? items[Math.abs(seed) % items.length] : 'banana';
+  G.daily = {day:k, all:false, list:MM.DAILY.map((d, i) => {
+    const n = d.n[tier], name = (MM.PLURAL && MM.PLURAL[item]) || MM.PRODUCTS[item].n.toLowerCase();
+    return {i, t:d.t.replace('{n}', n).replace('{item}', name), ev:d.ev ? d.ev.replace('{item}', item) : null, n, c:0, r:d.r[tier], done:false};
+  })};
+  dirty = true;
+  return true;
+}
+function dailyEv(ev, n){
+  if(!G.daily || !n) return;
+  G.daily.list.forEach(q => {
+    if(q.done) return;
+    const d = MM.DAILY[q.i];
+    const hit = d.evs ? d.evs.includes(ev) : d.any ? (ev === q.ev || ev.startsWith(q.ev + ':')) : ev === q.ev;
+    if(!hit) return;
+    q.c = Math.min(q.n, q.c + n); dirty = true;
+    if(q.c >= q.n){
+      q.done = true;
+      G.money += q.r.m || 0; G.gems += q.r.g || 0;
+      sfx('win'); confettiAt(player.x, player.y, 20);
+      pendingFx.push(() => { flyTo(player.x, player.y, 'money', 'money', 4); if(q.r.g) flyTo(player.x, player.y, 'gems', 'gem', q.r.g); });
+      let t = `📅 Diária cumprida! +💰${q.r.m || 0}${q.r.g ? ' +💎' + q.r.g : ''}`;
+      if(!G.daily.all && G.daily.list.every(x => x.done)){ G.daily.all = true; G.gems += MM.DAILY_ALL.g; t = `🌟 As 5 diárias de hoje! +💎${MM.DAILY_ALL.g} extra`; }
+      showBanner(t, 2.8, 'good');
+      paintHud();
+    }
+  });
+  paintDailyDot();
+}
+function paintDailyDot(){
+  const left = G.daily ? G.daily.list.filter(q => !q.done).length : 0;
+  document.querySelectorAll('.mm-hb[data-open=mis]').forEach(b => { b.dataset.daily = left ? left : ''; });
+}
+function dailyHTML(){
+  if(!G.daily) return '';
+  const done = G.daily.list.filter(q => q.done).length;
+  return `<div class="mm-daily"><div class="mm-daily-h"><b>📅 Diárias de hoje</b><span>${done}/5 · renovam amanhã</span></div>` + G.daily.list.map(q =>
+    `<div class="mm-drow${q.done ? ' done' : ''}"><span>${q.done ? '✅' : '⭐'}</span><div><b>${q.t}</b>${q.done ? '' : `<span class="mm-pbar"><i style="width:${q.c / q.n * 100}%"></i></span>`}</div><small>💰${q.r.m || 0}${q.r.g ? ' 💎' + q.r.g : ''}</small></div>`).join('') +
+    `<p class="mm-daily-all">${G.daily.all ? '🌟 Você fez as 5 de hoje!' : `Faça as 5 e ganhe +💎${MM.DAILY_ALL.g} extra`}</p></div>`;
 }
 
 // ============================================================
@@ -1106,6 +1156,7 @@ function paintWord(){
   }
 }
 function paintHud(){
+  paintDailyDot();
   paintMoney();
   paintWord();
   hud.lets.textContent = Object.values(G.letters).reduce((a, b) => a + b, 0);
@@ -1192,7 +1243,8 @@ function renderPanel(kind){
     }).join('') + '<p class="mm-tip">⭐ A equipe sobe de nível trabalhando (mais rápida e carrega mais). 😴 Quem cochila acorda quando o Chico passa perto!</p></div>';
   }else if(kind === 'mis'){
     panelTitle.textContent = '📋 Missões';
-    h = '<div class="mm-list">' + MM.MISSIONS.map((m, i) => {
+    dailyRenew();
+    h = dailyHTML() + '<div class="mm-misttl">🎯 Missões do mercado</div><div class="mm-list">' + MM.MISSIONS.map((m, i) => {
       const st = i < G.mis.i ? 'done' : i === G.mis.i ? 'now' : 'next';
       if(i > G.mis.i + 3) return '';
       const c = i === G.mis.i ? (m.ev === 'staff' ? workers.length : G.mis.c) : i < G.mis.i ? m.n : 0;
@@ -1532,6 +1584,7 @@ function update(dt){
     updateCustomers(dt);
     updateWorkers(dt);
     warnEmpty(dt);
+    if((dailyT -= dt) <= 0){ dailyT = 5; if(dailyRenew()) paintDailyDot(); }
   }
   if(player.actT > 0) player.actT -= dt;
   for(let i = flights.length - 1; i >= 0; i--){ const f = flights[i]; f.t += dt; if(f.t >= f.d){ flights.splice(i, 1); if(f.onLand) f.onLand(); } }
@@ -1574,6 +1627,7 @@ function warnEmpty(dt){
   showBanner(`📦 A ${s.name.toLowerCase()} está vazia! ${f ? 'Colha mais e abasteça a prateleira.' : m ? 'Faça mais na ' + m.name.toLowerCase() + '.' : 'Abasteça a prateleira.'}`, 3);
   emptyT = 12;
 }
+let dailyT = 0;
 let offer = null, lastOffer = '';
 const actBtn = $('mmAct');
 function paintAct(){
@@ -1705,5 +1759,5 @@ resize(); snapCam(); paintHud(); paintStart();
 requestAnimationFrame(frame);
 
 // para os testes
-window.MMG = {get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward};
+window.MMG = {get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
 })();

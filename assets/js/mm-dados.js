@@ -143,6 +143,19 @@ MM.MISSIONS = [
   {t:'Desbloqueie o chocolate', ev:'unlock:sh_chocolate', n:1, r:{m:3000, g:10}, go:'pad:sh_chocolate'},
 ];
 
+// ---------- missões diárias (um painel à parte; renovam todo dia) ----------
+// ev: evento (o mesmo das missões) · any: aceita qualquer "ev:algo" · evs: aceita vários eventos
+// n e r: um valor por nível (o nível sobe com as missões cumpridas) · {item}: um produto que o mercado já vende
+MM.DAILY = [
+  {t:'Venda {n} {item} hoje', ev:'sell:{item}', n:[10, 20, 40, 60], r:[{m:30}, {m:60}, {m:120}, {m:240}]},
+  {t:'Colha {n} produtos', ev:'harvest', any:true, n:[8, 15, 25, 40], r:[{m:25}, {m:50}, {m:100}, {m:200}]},
+  {t:'Forme {n} palavras', ev:'word', n:[2, 2, 3, 3], r:[{m:30, g:1}, {m:50, g:1}, {m:80, g:1}, {m:120, g:2}]},
+  {t:'Ganhe 💰{n}', ev:'earn', n:[50, 200, 800, 2500], r:[{m:20}, {m:50}, {m:150}, {m:400}]},
+  {t:'Contrate ou melhore 1 ajudante', evs:['hire', 'upgrade'], n:[1, 1, 1, 1], r:[{m:40}, {m:80}, {m:150}, {m:300}]},
+];
+MM.DAILY_ALL = {g:1};
+MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates'};   // prêmio extra por cumprir as 5 do dia
+
 // ---------- acessórios do Chico (recompensa das palavras difíceis) ----------
 // (o campo continua se chamando "hat" no salvamento)
 MM.HATS = [
