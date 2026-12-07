@@ -216,6 +216,30 @@ function accessory(c, id, x, y, s, part){
     poly(c, pts, '#FFD23F', OUT, 2);
   }else if(id === 'gravata' && (icon || part === 'front')){
     poly(c, [[0, 0], [-11, -7], [-11, 7]], '#E8343F', OUT, 2); poly(c, [[0, 0], [11, -7], [11, 7]], '#E8343F', OUT, 2); ell(c, 0, 0, 3, 3, '#B91C1C', OUT, 1.5);
+  }else if(id === 'fazendeiro' && (icon || part === 'front')){
+    ell(c, 0, 4, 19, 5.5, '#F2C14E', OUT, 2);
+    c.beginPath(); c.moveTo(-10, 4); c.quadraticCurveTo(-10, -10, 0, -10); c.quadraticCurveTo(10, -10, 10, 4); c.closePath(); c.fillStyle = '#F7D37A'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
+    rr(c, -10, -1, 20, 4, 1.5, '#22A447', OUT, 1.2);
+    c.strokeStyle = 'rgba(150,100,30,.5)'; c.lineWidth = 1; for(const x of [-13, -6, 6, 13]){ c.beginPath(); c.moveTo(x, 2); c.lineTo(x * 1.15, 7); c.stroke(); }
+  }else if(id === 'laco' && (icon || part === 'front')){
+    c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-6, -12, -16, -8, -13, 2); c.bezierCurveTo(-11, 9, -4, 6, 0, 0); c.fillStyle = '#F472B6'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(6, -12, 16, -8, 13, 2); c.bezierCurveTo(11, 9, 4, 6, 0, 0); c.fill(); c.stroke();
+    poly(c, [[-2, 2], [-6, 12], [-2, 10]], '#EC4899', OUT, 1.5); poly(c, [[2, 2], [6, 12], [2, 10]], '#EC4899', OUT, 1.5);
+    ell(c, 0, 0, 3.5, 3.5, '#DB2777', OUT, 1.5);
+  }else if(id === 'mochila' && (icon || part === 'back')){
+    rr(c, -11, -13, 22, 26, 7, '#FFC928', OUT, 2);
+    rr(c, -8, 1, 16, 9, 3, '#F59E0B', OUT, 1.5);
+    rr(c, -7, -16, 14, 6, 3, null, OUT, 2);
+    ell(c, 0, -6, 2, 2, '#fff', OUT, 1);
+  }else if(id === 'coracao' && (icon || part === 'front')){
+    for(const k of [-1, 1]){
+      c.save(); c.translate(k * 9, 0);
+      c.beginPath(); c.moveTo(0, 6); c.bezierCurveTo(-10, -1, -7, -9, 0, -4); c.bezierCurveTo(7, -9, 10, -1, 0, 6); c.closePath();
+      c.fillStyle = '#FF5C93'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke();
+      ell(c, -3, -3, 1.6, 1.2, 'rgba(255,255,255,.75)');
+      c.restore();
+    }
+    c.strokeStyle = OUT; c.lineWidth = 2; c.beginPath(); c.moveTo(-2, -1); c.lineTo(2, -1); c.stroke();
   }
   c.restore();
 }
@@ -266,15 +290,19 @@ function sprite(c, id, x, y, o){
   shadow(c, x, y, Math.max(11, w * .34) * (1 + bob / H), Math.max(4.5, w * .13) * (1 + bob / H));
   c.save(); c.translate(x, y + bob); c.rotate((rot + lean) * dir); c.scale(dir * sx, sy);
   const L = -w / 2, T = -H, at = (p) => [L + p[0] * w, T + p[1] * H];
+  if(o.acc === 'mochila'){ const [bx, by] = at([.12, .5]); c.save(); c.translate(bx, by); c.rotate(-.15); accessory(c, 'mochila', 0, 0, H / 70, 'back'); c.restore(); }
   if(o.acc === 'capa'){ const [bx, by] = at([.3, .38]); c.save(); c.translate(bx, by); c.rotate(.35 + (moving ? Math.sin(ph) * .08 : 0)); accessory(c, 'capa', 0, 0, H / 52, 'back'); c.restore(); }
   c.drawImage(SPR.img, f[0], f[1], f[2], f[3], L, T, w, H);
-  if(o.acc && o.acc !== 'bone' && o.acc !== 'capa'){
+  if(o.acc && o.acc !== 'bone' && o.acc !== 'capa' && o.acc !== 'mochila'){
     const k = H / 75;
     if(o.acc === 'oculos'){ const [ex, ey] = at(CHICO.eyes); accessory(c, 'oculos', ex, ey, k * 1.25, 'front'); }
     else if(o.acc === 'coroa'){ const [ex, ey] = at(CHICO.top); accessory(c, 'coroa', ex, ey - 2 * k, k * 1.45, 'front'); }
     else if(o.acc === 'flor'){ const [ex, ey] = at(CHICO.cap); accessory(c, 'flor', ex + 10 * k, ey + 2 * k, k * .9, 'front'); }
     else if(o.acc === 'estrela'){ const [ex, ey] = at(CHICO.top); accessory(c, 'estrela', ex, ey - 14 * k + Math.sin(t * 3) * 2, k * (1 + Math.sin(t * 5) * .08), 'front'); }
     else if(o.acc === 'gravata'){ const [ex, ey] = at([.56, .56]); accessory(c, 'gravata', ex, ey, k * .8, 'front'); }
+    else if(o.acc === 'fazendeiro'){ const [ex, ey] = at(CHICO.top); accessory(c, 'fazendeiro', ex + 4 * k, ey + 3 * k, k * 1.6, 'front'); }
+    else if(o.acc === 'laco'){ const [ex, ey] = at(CHICO.cap); accessory(c, 'laco', ex - 14 * k, ey - 3 * k, k * 1.0, 'front'); }
+    else if(o.acc === 'coracao'){ const [ex, ey] = at(CHICO.eyes); accessory(c, 'coracao', ex, ey, k * 1.25, 'front'); }
   }
   c.restore();
   // pilha de produtos na frente do peito

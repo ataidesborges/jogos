@@ -174,4 +174,9 @@ MM.HATS = [
   {id:'capa', name:'Capa de herói'},
   {id:'estrela', name:'Estrela brilhante'},
   {id:'gravata', name:'Gravata-borboleta'},
+  // novos (auditoria v2): continuam vindo das palavras grandes
+  {id:'fazendeiro', name:'Chapéu de fazendeiro'},
+  {id:'laco', name:'Laço de fita'},
+  {id:'mochila', name:'Mochila'},
+  {id:'coracao', name:'Óculos de coração'},
 ];

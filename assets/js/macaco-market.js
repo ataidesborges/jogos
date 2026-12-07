@@ -358,11 +358,30 @@ function checkMission(){
     showBanner(`✅ Missão cumprida! +💰${m.r.m || 0}${m.r.g ? ' +💎' + m.r.g : ''}`, 2.8, 'good');
     flyTo(player.x, player.y, 'money', 'money', 5); if(m.r.g) flyTo(player.x, player.y, 'gems', 'gem', m.r.g);
     G.mis.i++; G.mis.c = 0; dirty = true;
+    turmaMission();
     paintHud();
     checkMission();
   }
   paintMission();
 }
+
+// ---------- Turma do site: moedas da loja e estrelas do jogo (sem mexer nas 💰/💎 do jogo) ----------
+const TURMA_COINS = 5;                       // moedas da Turma por missão cumprida
+const TURMA_STARS = [8, 16, 24];             // estrela 1, 2 e 3: ao cumprir a missão 8, 16 e 24
+function turmaStars(){
+  if(typeof starsAll !== 'function') return 0;
+  const all = starsAll(), s = all[PAGE_ID] = all[PAGE_ID] || {got:{}};
+  s.got = s.got || {}; s.total = TURMA_STARS.length;
+  let nova = 0;
+  TURMA_STARS.forEach(n => { if(G.mis.i >= n && !s.got['m' + n]){ s.got['m' + n] = true; nova++; } });
+  starsSave(all);
+  return nova;
+}
+function turmaMission(){
+  if(window.Turma) Turma.addCoins(TURMA_COINS);
+  if(turmaStars()) setTimeout(() => showBanner(`⭐ Estrela nova do Mercadinho! Veja na página dos jogos.`, 3, 'good'), 3000);
+}
+turmaStars();   // quem já tinha cumprido missões antes ganha as estrelas agora
 
 // ---------- missões diárias (à parte das 24; renovam todo dia) ----------
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
