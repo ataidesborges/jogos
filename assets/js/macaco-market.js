@@ -270,6 +270,8 @@ function flyFromStack(a, id, H, item, p, onLand){
 }
 function say2(text){ if(typeof say === 'function') say(text); }
 function showBanner(text, t = 2.4, kind){ banner = {text, t, kind}; }
+// aviso que continua na tela enquanto a situação durar
+function hint(text){ if(banner && banner.kind === 'hint' && banner.text === text) banner.t = .6; else if(!banner || banner.kind === 'hint' || banner.t < 1.4) showBanner(text, .6, 'hint'); }
 
 // ============================================================
 // placas de compra
@@ -304,12 +306,13 @@ function updatePads(dt){
     const r = padRect(p);
     const inside = player.x > r.x && player.x < r.x + r.w && player.y > r.y && player.y < r.y + r.h;
     p.paid = p.paid || 0;
-    if(!inside){ p.padIn = false; return; }
+    if(!inside){ p.padIn = false; p.go = false; return; }
     on = p;
-    if(!p.padIn){ p.padIn = true; if((p.gems || 0) > G.gems) showBanner(`Precisa de 💎 ${p.gems}: forme palavras no Desafio das Palavras (barraca ABC)!`, 3); }
+    if(!p.padIn){ p.padIn = true; p.go = false; if((p.gems || 0) > G.gems) showBanner(`Precisa de 💎 ${p.gems}: forme palavras no Desafio das Palavras (barraca ABC)!`, 3); }
     if((p.gems || 0) > G.gems) return;
     const left = p.cost - p.paid;
-    if(left <= 0 || G.money <= 0) return;
+    if(left <= 0) return;
+    if(!p.go || G.money <= 0){ offer = {kind:'pad', p, left}; return; }
     const rate = Math.max(30, p.cost * 1.1);
     const take = Math.min(left, G.money, Math.max(1, Math.round(rate * dt)));
     G.money -= take; p.paid += take; G.paid[p.id] = p.paid;
@@ -439,9 +442,32 @@ function free(x, y){
   for(const [dx, dy] of [[-R, -R], [R, -R], [R, R], [-R, R]]) if(isBlocked(Math.floor(x + dx), Math.floor(y + dy))) return false;
   return true;
 }
+// toque simples num lugar: o Chico vai andando até lá pelo caminho livre
+function tapTo(px, py){
+  const X = (px - W / 2) / scale + cam.x, Y = (py - H / 2) / scale + cam.y;
+  let x = (X / ART.HW + Y / ART.HH) / 2, y = (Y / ART.HH - X / ART.HW) / 2;
+  x = clamp(x, .5, MM.GW - .5); y = clamp(y, .5, MM.ROAD_Y - .5);
+  const path = findPath(player.x, player.y, x, y);
+  if(!path || !path.length){ player.walk = null; return; }
+  if(!isBlocked(x | 0, y | 0)) path[path.length - 1] = [x, y];
+  player.walk = path; player.walkTo = [x, y]; player.walkStuck = 0;
+}
 function movePlayer(dt){
-  const [sx, sy] = panelOpen() ? [0, 0] : inputVec();
-  const [wx, wy] = screenToWorldDir(sx, sy);
+  let [sx, sy] = panelOpen() ? [0, 0] : inputVec();
+  let [wx, wy] = screenToWorldDir(sx, sy);
+  if(Math.hypot(sx, sy) > .1 || panelOpen()) player.walk = null;
+  else if(player.walk){
+    let n = player.walk[0];
+    while(n && !isBlocked(n[0] | 0, n[1] | 0) && Math.hypot(n[0] - player.x, n[1] - player.y) < .12){ player.walk.shift(); n = player.walk[0]; }
+    // tocou num objeto (bananeira, prateleira, caixa...): anda até encostar nele
+    const solid = n && isBlocked(n[0] | 0, n[1] | 0);
+    if(!n || (solid && (player.walk.length > 1 || Math.max(Math.abs(n[0] - player.x), Math.abs(n[1] - player.y)) < .85)) || player.walkStuck > .3) player.walk = null;
+    else {
+      const dx = n[0] - player.x, dy = n[1] - player.y, d = Math.hypot(dx, dy), k = Math.min(1, d / Math.max(1e-3, mm.speed() * dt));
+      wx = dx / d * k; wy = dy / d * k; sx = (dx - dy) / d; sy = (dx + dy) / d * .5;
+    }
+  }
+  const ox = player.x, oy = player.y;
   const sp = mm.speed();
   player.vx = wx * sp; player.vy = wy * sp;
   const nx = player.x + player.vx * dt, ny = player.y + player.vy * dt;
@@ -454,6 +480,7 @@ function movePlayer(dt){
   if(Math.abs(sx) > .1){ const nd = sx > 0 ? 1 : -1; if(nd !== player.dir) player.turnT = .16; player.dir = nd; }
   if(Math.hypot(sx, sy) > .1) player.back = sy < -.35;
   player.moving = Math.hypot(sx, sy) > .1;
+  if(player.walk) player.walkStuck = Math.hypot(player.x - ox, player.y - oy) < mm.speed() * dt * .2 ? player.walkStuck + dt : 0;
 }
 // esbarrou numa quina andando reto: se um pouquinho para o lado estiver livre, escorrega até lá
 function slideCorner(target, ax, step){
@@ -463,6 +490,13 @@ function slideCorner(target, ax, step){
     const nxt = player[ax] + sg * Math.min(off, step);
     if(ok && (ax === 'y' ? free(player.x, nxt) : free(nxt, player.y))){ player[ax] = nxt; return; }
   }
+}
+// o Chico cobra quando está no tapete do caixa ou colado na registradora (frente, trás ou lado dele):
+// só não vale o lado do cliente
+function atCashier(r, x, y){
+  if(Math.hypot(x - r.cashier[0] - .5, y - r.cashier[1] - .5) < 1) return true;
+  const ux = r.cashier[0] - r.x, uy = r.cashier[1] - r.y;
+  return rectDist(r, x, y) < .95 && (x - r.x - .5) * ux + (y - r.y - .5) * uy > -.1;
 }
 function act(kind, t = .25){ player.act = kind; player.actT = Math.max(player.actT, t); }
 function shelfNeeds(type, carried){
@@ -476,9 +510,7 @@ function playerInteract(dt){
   // Alfabeto do Mercado: abre o painel ao chegar
   // (só abre quando o Chico para na barraquinha: passar perto não atrapalha)
   const atBooth = near.some(p => p.kind === 'booth');
-  boothStill = atBooth && !player.moving ? boothStill + dt : 0;
-  if(boothStill > .35 && !boothLatch && !panelOpen()){ boothLatch = true; openPanel('edu'); }
-  if(!atBooth && rectDist(byId.booth, player.x, player.y) > 1.3) boothLatch = false;
+  if(atBooth) offer = {kind:'booth'};
   // caixa: pegar o dinheiro e cobrar
   places.filter(p => p.owned && p.kind === 'register').forEach(r => {
     if(r.cash > 0 && rectDist(r, player.x, player.y) < 1.5){
@@ -489,8 +521,12 @@ function playerInteract(dt){
       sfx('cash'); act('cash', .6); dirty = true;
       setTimeout(paintMoney, 450);
     }
-    r.playerCashier = Math.hypot(player.x - r.cashier[0] - .5, player.y - r.cashier[1] - .5) < .8;
+    const was = r.playerCashier;
+    r.playerCashier = atCashier(r, player.x, player.y);
+    if(r.playerCashier && !was && G.mis.i <= 3) showBanner(r.queue && r.queue.length ? '🧾 Você está no caixa! Os clientes pagam aqui.' : '🧾 Você está no caixa! Espere o cliente chegar.', 2.2, 'good');
   });
+  if(near.some(p => p.kind === 'field' && p.stock > 0) && player.carry.length >= cap) hint('🧺 Mãos cheias! Leve as frutas para a prateleira.');
+  else if(near.some(p => p.kind === 'shelf' && p.stock >= MM.SHELF_MAX && player.carry.includes(p.item))) hint('📦 Prateleira cheia! Espere os clientes comprarem.');
   if(player.cd > 0) return;
   for(const p of near){
     if(p.kind === 'field' && p.stock > 0 && player.carry.length < cap){
@@ -972,14 +1008,14 @@ function paintHud(){
 }
 // tutorial: o Chico explica cada passo das primeiras missões num balãozinho
 const TUT = [
-  'Bem-vindo ao seu mercadinho! Siga a seta verde até a bananeira e colha as bananas.',
+  'Bem-vindo ao seu mercadinho! Toque na bananeira (ou siga a seta verde) e colha as bananas. Mãos cheias? Leve à prateleira!',
   'Agora leve as bananas até a prateleira. É só chegar perto que eu abasteço!',
-  'Os clientes pegam as frutas e vão ao caixa. Fique no caixa para cobrar!',
+  'Os clientes pegam as frutas e vão ao caixa. Fique no tapete verde do caixa para cobrar!',
   'O dinheiro fica em cima do caixa. Passe perto para pegar as notas!',
   'Letras aparecem pelo mercado. Pegue as letras para formar palavras!',
   'Vá até a barraca ABC e forme uma palavra. Você ganha 💎 e moedas!',
   'O milho também vende! Colha no milharal e encha a outra prateleira.',
-  'Pise nas placas com preço para comprar coisas novas e o mercado crescer!',
+  'Pise numa placa com preço e toque em Construir para o mercado crescer!',
   'Toque no botão Equipe e contrate um ajudante para trabalhar com você!',
 ];
 function paintTut(){
@@ -1176,10 +1212,14 @@ function drawScene(){
   drawGroundCached();
   // placas de compra (no chão)
   places.forEach(p => { if(padVisible(p)){ const r = padRect(p); ART.pad(c, r, time, p.cost - (p.paid || 0), p.gems, G.money > 0 && (p.gems || 0) <= G.gems, (p.paid || 0) / p.cost); } });
+  // marca de onde o Chico está indo (toque para andar)
+  if(player.walk && player.walkTo){ const [mx, my] = P(player.walkTo[0], player.walkTo[1]); const k = 1 + Math.sin(time * 8) * .12; ART.ell(c, mx, my, 16 * k, 8 * k, 'rgba(255,255,255,.35)', '#fff', 2.5); }
   // tudo que fica em pé, do fundo para a frente
   const list = [];
   const vis = (x, y, m = 3) => { const [sx, sy] = P(x, y); return sx > L - 160 && sx < Rr + 160 && sy > T - 60 && sy < B + 200; };
   const over = [];   // balões e etiquetas: por cima de tudo
+  // tapete do caixa: onde o Chico (ou o funcionário) fica para cobrar
+  places.forEach(p => { if(p.owned && p.kind === 'register'){ ART.cashMat(c, p.cashier[0], p.cashier[1], p.playerCashier, time); if(!p.playerCashier && !workers.some(w => w.role === 'caixa' && w.reg === p)) over.push(() => ART.cashSign(c, p.cashier[0], p.cashier[1], p.playerCashier, time)); } });
   // cada coisa em pé tem uma "caixa" no chão (x0..x1, y0..y1) e uma altura (h, em pixels)
   const box = (x0, y0, x1, y1, h, f) => list.push({x0, y0, x1, y1, h, f});
   const pt = (x, y, h, f) => box(x - .1, y - .1, x + .1, y + .1, h, f);
@@ -1198,7 +1238,7 @@ function drawScene(){
     box(p.x, p.y, p.x + p.w, p.y + p.h, p.kind === 'machine' ? 130 : p.kind === 'field' ? 140 : p.kind === 'depot' ? 120 : 100, () => {
       const born = p.bornT !== undefined ? clamp((time - p.bornT) / .5, 0, 1) : 1;
       if(born < 1){ const [bx, by] = P(p.x + p.w / 2, p.y + p.h / 2); const k = 1 - Math.pow(1 - born, 3) + Math.sin(born * Math.PI) * .15; c.save(); c.translate(bx, by); c.scale(k, k); c.translate(-bx, -by); }
-      if(p.kind === 'field') ART.field(c, p, time);
+      if(p.kind === 'field'){ ART.field(c, p, time); if(p.stock < p.max){ const [gx, gy] = P(p.x + p.w / 2, p.y + p.h / 2, p.h > 1 ? 64 : 112); over.push(() => ART.growRing(c, gx, gy, clamp(p.gt / p.grow, 0, 1))); } }
       else if(p.kind === 'shelf') ART.shelf(c, p, time);
       else if(p.kind === 'register'){ ART.register(c, p, time, p.cash); if(p.prog > 0){ const [bx, by] = P(p.x + .5, p.y + .5, 62); ART.rr(c, bx - 16, by, 32, 6, 3, '#1F2937'); ART.rr(c, bx - 16, by, 32 * p.prog, 6, 3, '#FFD23F'); } }
       else if(p.kind === 'machine') ART.machine(c, p, time);
@@ -1216,7 +1256,7 @@ function drawScene(){
       ART.critter(c, sx, sy, {look:'urso', shirt:cu.shirt, t:cu.t, walk:cu.walk, dir:cu.dir, back:cu.back, basket:bk});
     if(cu.mood) over.push(() => ART.bubble(c, sx, sy, null, cu.mood, time));
     else if(cu.state === 'shelf' && cu.wait > .6) over.push(() => ART.bubble(c, sx, sy, cu.list[cu.li].item, null, time));
-    else if(cu.state === 'queue' && cu.payWait > 2.5 && cu.reg && !cu.reg.prog) over.push(() => ART.bubble(c, sx, sy, 'dinheiro', null, time));   // "quero pagar!"
+    else if(cu.state === 'queue' && cu.payWait > 1 && cu.reg && !cu.reg.prog) over.push(() => ART.bubble(c, sx, sy, 'dinheiro', null, time));   // "quero pagar!"
 
   }); });
   workers.forEach(w => pt(w.x, w.y, 90, () => {
@@ -1345,7 +1385,8 @@ function guideTarget(){
     if(q) return [q.cashier[0] + .5, q.cashier[1] + .5, 70];
     const empty = places.find(p => p.owned && p.kind === 'shelf' && p.stock < 3);
     if(empty && !player.carry.length){ const f = places.filter(p => p.owned && p.kind === 'field' && p.item === empty.item).sort((a, b) => b.stock - a.stock)[0]; if(f) return center(f); }
-    return null;
+    const free1 = r.find(x => !workers.some(w => w.role === 'caixa' && w.reg === x));
+    return free1 && !free1.playerCashier ? [free1.cashier[0] + .5, free1.cashier[1] + .5, 70] : null;
   }
   if(go === 'letter'){ const L = wletters.slice().sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0]; return L ? [L.x, L.y, 75] : null; }
   if(go === 'booth'){
@@ -1369,6 +1410,7 @@ function update(dt){
   const sim = state === 'play' && !panelOpen();
   if(state === 'play') movePlayer(dt);
   if(sim){
+    offer = null;
     G.playT += dt;
     if(G.bonusT > 0){ G.bonusT = Math.max(0, G.bonusT - dt); }
     playerInteract(dt);
@@ -1396,6 +1438,7 @@ function update(dt){
   flyers.forEach(f => f.t += dt); flyers = flyers.filter(f => f.t < f.d);
   if(banner){ banner.t -= dt; if(banner.t <= 0) banner = null; }
   paintBanner();
+  paintAct();
   hud.bonus.hidden = !(G.bonusT > 0);
   if(G.bonusT > 0) hud.bonus.textContent = `⚡ x2 ${Math.ceil(G.bonusT)}s`;
   checkMission();
@@ -1405,6 +1448,29 @@ function update(dt){
   saveT += dt;
   if(saveT > 4){ saveT = 0; if(dirty || state === 'play') save(); }
 }
+let offer = null, lastOffer = '';
+const actBtn = $('mmAct');
+function paintAct(){
+  if(!actBtn) return;
+  const o = state === 'play' && !panelOpen() ? offer : null;
+  let txt = '';
+  if(o && o.kind === 'booth') txt = '🔤 Abrir o Desafio das Palavras';
+  else if(o && o.kind === 'pad'){
+    const gm = o.p.gems ? ' + 💎 ' + o.p.gems : '', have = Math.floor(G.money);
+    // dinheiro que não dá para tudo: a criança escolhe guardar na placa (o resto paga depois)
+    txt = have >= o.left ? `🏗️ Construir ${o.p.name}<b>💰 ${o.left}${gm}</b>`
+      : have > 0 ? `🏗️ Guardar 💰 ${have} na placa<b>${o.p.name}: faltam 💰 ${o.left}</b>`
+      : `🏗️ ${o.p.name}<b>Faltam 💰 ${o.left}</b>`;
+  }
+  if(txt !== lastOffer){ lastOffer = txt; actBtn.innerHTML = txt; actBtn.hidden = !txt; actBtn.classList.toggle('off', !!(o && o.kind === 'pad' && G.money <= 0)); }
+  if(txt){ const [sx, sy] = P(player.x, player.y, 150); actBtn.style.left = clamp((sx - cam.x) * scale + W / 2, 110, W - 110) + 'px'; actBtn.style.top = clamp((sy - cam.y) * scale + H / 2, 90, H - 60) + 'px'; }
+}
+function useAct(){
+  const o = offer; if(!o || state !== 'play' || panelOpen()) return;
+  if(o.kind === 'booth') openPanel('edu');
+  else if(o.kind === 'pad' && G.money > 0){ o.p.go = true; sfx('coin'); }
+}
+if(actBtn) actBtn.addEventListener('click', e => { e.stopPropagation(); useAct(); });
 let lastBanner = null;
 function paintBanner(){
   const el = $('mmBanner');
@@ -1427,6 +1493,7 @@ function frame(ts){
 addEventListener('keydown', e => {
   if(state !== 'play') return;
   if(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)){ keys[e.code] = true; e.preventDefault(); }
+  if((e.code === 'Enter' || e.code === 'Space') && offer && !panelOpen()){ useAct(); e.preventDefault(); }
   if(e.code === 'Escape'){ if(panelOpen()) closePanel(); else openPanel('menu'); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1435,13 +1502,15 @@ cv.addEventListener('pointerdown', e => {
   if(state !== 'play' || panelOpen()) return;
   unlockSound();
   const r = stage.getBoundingClientRect();
-  joy.on = true; joy.id = e.pointerId; joy.ox = joy.x = e.clientX - r.left; joy.oy = joy.y = e.clientY - r.top;
+  joy.on = true; joy.id = e.pointerId; joy.ox = joy.x = e.clientX - r.left; joy.oy = joy.y = e.clientY - r.top; joy.t0 = performance.now(); joy.max = 0;
   cv.setPointerCapture(e.pointerId);
   $('mmTouchTip').classList.remove('show');
 });
-cv.addEventListener('pointermove', e => { if(joy.on && e.pointerId === joy.id){ const r = stage.getBoundingClientRect(); joy.x = e.clientX - r.left; joy.y = e.clientY - r.top; } });
+cv.addEventListener('pointermove', e => { if(joy.on && e.pointerId === joy.id){ const r = stage.getBoundingClientRect(); joy.x = e.clientX - r.left; joy.y = e.clientY - r.top; joy.max = Math.max(joy.max, Math.hypot(joy.x - joy.ox, joy.y - joy.oy)); } });
 const endJoy = e => { if(e.pointerId === joy.id) joy.on = false; };
-cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
+// toque rápido sem arrastar = andar até o lugar tocado
+cv.addEventListener('pointerup', e => { const tap = joy.on && e.pointerId === joy.id && joy.max < 12 && performance.now() - joy.t0 < 450; endJoy(e); if(tap && state === 'play' && !panelOpen()) tapTo(joy.ox, joy.oy); });
+cv.addEventListener('pointercancel', endJoy);
 let soundOn = false;
 function unlockSound(){ if(soundOn) return; soundOn = true; try{ typeof unlockAudio === 'function' && unlockAudio(); }catch(e){} sfx('put'); }
 

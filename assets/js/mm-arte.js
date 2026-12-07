@@ -729,5 +729,26 @@ function arrow(c, x, y, t){
   c.restore();
 }
 
-return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat};
+// tapete do caixa (no chão): mostra onde ficar para cobrar; brilha quando o Chico está nele
+function cashMat(c, tx, ty, on, t){
+  const x0 = tx + .04, y0 = ty + .04, x1 = tx + .96, y1 = ty + .96;
+  const pts = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)];
+  const glow = on ? .9 : .62 + Math.sin(t * 4) * .14;
+  poly(c, pts, `rgba(22,163,74,${glow})`, on ? '#FFE45C' : '#fff', on ? 4.5 : 3.5);
+}
+// plaquinha "CAIXA" em pé sobre o tapete (por cima de tudo, para não sumir atrás da cerca)
+function cashSign(c, tx, ty, on, t){
+  const [cx, cy0] = P(tx + .5, ty + .5, 44); const cy = cy0 + (on ? 0 : Math.sin(t * 3) * 3);
+  c.font = '800 13px Nunito, sans-serif'; c.textAlign = 'center';
+  const txt = on ? '🧾 CAIXA ✓' : '🧾 CAIXA', w = c.measureText(txt).width + 18;
+  rr(c, cx - w / 2, cy - 12, w, 22, 11, on ? '#FFE45C' : '#16A34A', '#fff', 2.5);
+  c.fillStyle = on ? '#14532D' : '#fff'; c.fillText(txt, cx, cy + 4);
+}
+// reloginho da plantação: quanto falta para nascer a próxima fruta
+function growRing(c, x, y, k){
+  ell(c, x, y, 11, 11, 'rgba(255,255,255,.92)', OUT, 2);
+  if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
+}
+
+return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing};
 })();
