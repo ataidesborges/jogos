@@ -403,3 +403,11 @@
 @keyframes mmActIn{from{opacity:0; transform:translate(-50%, -80%) scale(.8);} to{opacity:1; transform:translate(-50%, -100%) scale(1);}}
 @media (max-width:640px){ .mm-act{font-size:16px; padding:8px 14px;} .mm-act b{font-size:14px;} }
 @media (prefers-reduced-motion:reduce){ .mm-act{animation:none;} }
+
+/* escreva a palavra (figura de emoji quando não há desenho) */
+.mm-escemo{display:grid; place-items:center; font-size:72px; line-height:1;}
+.mme-winpic.mm-escemo{font-size:80px;}
+.mme-winword.long{gap:4px;}
+.mme-winword.long span{min-width:29px; height:42px; padding:0 2px; font-size:23px; border-radius:10px;}
+.mme-slots.long{gap:4px;}
+.mme-slots.long .mme-slot{width:29px; height:42px; font-size:22px; border-radius:10px;}

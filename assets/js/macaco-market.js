@@ -498,6 +498,94 @@ function atCashier(r, x, y){
   const ux = r.cashier[0] - r.x, uy = r.cashier[1] - r.y;
   return rectDist(r, x, y) < .95 && (x - r.x - .5) * ux + (y - r.y - .5) * uy > -.1;
 }
+// ============================================================
+// escreva a palavra: chegou perto de uma coisa (caixa, bananeira, vaca, um bicho...)
+// e aparece o botão para escrever o nome dela tocando nas letras embaralhadas
+// (só palavras com a voz gravada; cada uma aparece uma vez e volta depois de um tempo)
+// ============================================================
+const ESC = {
+  register:{_:['CAIXA']},
+  field:{banana:['BANANA', 'CACHO'], maca:['MAÇÃ'], ovo:['GALINHA', 'OVO'], morango:['MORANGO'], leite:['VACA', 'LEITE']},
+  shelf:{banana:['BANANA'], maca:['MAÇÃ'], ovo:['OVO'], pipoca:['PIPOCA'], suco:['SUCO'], leite:['LEITE'], morango:['MORANGO']},
+  machine:{pipoca:['PIPOCA'], suco:['SUCO']},
+  bicho:{tartaruga:'TARTARUGA', pinguim:'PINGUIM', cachorro:'CACHORRO', gato:'GATO'},
+};
+const escT = () => G.esc || (G.esc = {});
+// palavras com acento (MAÇÃ) só a partir do meio do jogo
+const escOK = w => !(/[^A-Z]/.test(w) && G.mis.i < 6) && !(escT()[w] > G.playT) && G.playT >= (G.escNext || 0);
+const escPrize = w => w.length * 5 + (/[^A-Z]/.test(w) ? 10 : 0);
+let escShown = null, esc = null;
+function escNear(near){
+  let w = null, item = null;
+  for(const p of near){ const t = ESC[p.kind], l = t && (t[p.item] || t._), x = l && l.find(escOK); if(x){ w = x; item = p.item; break; } }
+  if(!w) for(const a of [...customers, ...workers]){
+    const x = ESC.bicho[a.role ? workerWho(a) : a.look];
+    if(x && escOK(x) && Math.hypot(a.x - player.x, a.y - player.y) < 1.3){ w = x; break; }
+  }
+  // passou perto e não quis escrever: essa palavra volta mais tarde
+  if(escShown && escShown !== w){ escT()[escShown] = G.playT + 180; G.escNext = G.playT + 25; }
+  escShown = w;
+  if(w) offer = {kind:'esc', w, item};
+}
+function escArt(w, item, cls = 'mme-pic'){
+  const b = typeof ALL_WORDS !== 'undefined' && ALL_WORDS.find(x => x.word === w);
+  if(b && b.art) return `<img class="${cls}" src="${b.art}" alt="">`;
+  if(item && MM.PRODUCTS[item]) return `<img class="${cls}" src="${ART.iconURL(item)}" alt="">`;
+  return `<span class="${cls} mm-escemo">🧾</span>`;
+}
+function openEsc(o){
+  escShown = null;
+  const extra = 'ABCDEFGLMNOPRSTUV'.split('').filter(c => !o.w.includes(c));
+  const letters = [...o.w.split(''), ...[0, 1].map(() => extra.splice(Math.floor(Math.random() * extra.length), 1)[0])];
+  for(let i = letters.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [letters[i], letters[j]] = [letters[j], letters[i]]; }
+  esc = {w:o.w, item:o.item, tray:letters.map(x => ({x, used:false})), placed:0, errs:0, glow:false, done:null};
+  currentPanel = 'esc'; panel.classList.add('show', 'edu');
+  renderPanel('esc');
+  setTimeout(() => say2(o.w.toLowerCase()), 250);
+}
+function escHTML(){
+  const e = esc;
+  if(e.done){
+    const letters = e.w.split('').map((x, i) => `<span style="animation-delay:${i * .08}s">${x}</span>`).join('');
+    return `<div class="mme-body"><div class="mme-win"><div class="mme-confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
+      <img class="mme-winchico" src="assets/images/mercadinho/chico.webp" alt=""><div class="mme-wintitle ribbon">Muito bem! 🎉</div>
+      ${escArt(e.w, e.item, 'mme-winpic')}<div class="mme-winword ${e.w.length > 5 ? 'long' : ''}">${letters}</div><div class="mme-prize">${e.done}</div>
+      <button class="mm-big mm-play" data-esc="ok">🐵 Voltar ao mercado</button></div></div>`;
+  }
+  const next = e.w[e.placed];
+  const slots = e.w.split('').map((x, i) => `<span class="mme-slot ${i < e.placed ? 'on' : ''}">${i < e.placed ? x : ''}</span>`).join('');
+  const tray = e.tray.map((t, k) => `<button class="mme-tile ${t.used ? 'used' : ''} ${e.glow && !t.used && t.x === next ? 'glow' : ''}" data-et="${k}" ${t.used ? 'disabled' : ''}>${t.x}</button>`).join('');
+  return `<div class="mme-body"><div class="mme-q"><div class="mme-ask">Escreva <b>${e.w}</b> <small>(${e.w.length} letras · ganhe 💰 ${escPrize(e.w)})</small></div>
+    ${escArt(e.w, e.item)}<div class="mme-slots ${e.w.length > 6 ? 'long' : ''}">${slots}</div><div class="mme-tray">${tray}</div>
+    <div class="mme-hints"><button class="mme-hint" data-esc="say">🔊 Ouvir</button><button class="mme-hint" data-esc="tip">✨ Dica</button><button class="mme-hint" data-esc="out">🚪 Sair</button></div></div></div>`;
+}
+function escWire(){
+  panelBody.querySelectorAll('[data-et]').forEach(b => b.addEventListener('click', () => escTap(+b.dataset.et, b)));
+  panelBody.querySelectorAll('[data-esc]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.esc;
+    if(k === 'say') say2(esc.w.toLowerCase());
+    else if(k === 'tip'){ esc.glow = true; renderPanel('esc'); }
+    else closePanel();
+  }));
+}
+function escTap(k, b){
+  const e = esc, t = e.tray[k], next = e.w[e.placed];
+  if(!t || t.used || e.done) return;
+  if(t.x !== next){
+    // errou: a letra treme e volta; depois de 2 erros a letra certa começa a brilhar
+    b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); sfx('bad'); say2(t.x.toLowerCase());
+    if(++e.errs >= 2 && !e.glow){ e.glow = true; setTimeout(() => { if(currentPanel === 'esc' && esc === e) renderPanel('esc'); }, 420); }
+    return;
+  }
+  t.used = true; e.placed++; e.errs = 0; e.glow = false; sfx('pick');
+  if(e.placed >= e.w.length){
+    escT()[e.w] = G.playT + 300; G.escNext = G.playT + 20;
+    e.done = reward({m:escPrize(e.w)});
+    emit('word');
+    sfx('win'); say2('muito bem ' + e.w.toLowerCase());
+  }
+  renderPanel('esc');
+}
 function act(kind, t = .25){ player.act = kind; player.actT = Math.max(player.actT, t); }
 function shelfNeeds(type, carried){
   return places.some(s => s.owned && s.kind === 'shelf' && s.item === type && s.stock + carried < MM.SHELF_MAX)
@@ -511,6 +599,7 @@ function playerInteract(dt){
   // (só abre quando o Chico para na barraquinha: passar perto não atrapalha)
   const atBooth = near.some(p => p.kind === 'booth');
   if(atBooth) offer = {kind:'booth'};
+  else if(G.mis.i >= 1) escNear(near);
   // caixa: pegar o dinheiro e cobrar
   places.filter(p => p.owned && p.kind === 'register').forEach(r => {
     if(r.cash > 0 && rectDist(r, player.x, player.y) < 1.5){
@@ -1044,6 +1133,8 @@ function openPanel(kind){
 }
 function closePanel(){
   if(currentPanel === 'edu') MMEdu.close();
+  // saiu sem terminar a palavra: ela volta daqui a pouco para tentar de novo
+  if(currentPanel === 'esc' && esc && !esc.done){ escT()[esc.w] = G.playT + 90; G.escNext = G.playT + 15; }
   currentPanel = null; panel.classList.remove('show', 'edu'); save();
   runPendingFx(); paintWord();
 }
@@ -1062,6 +1153,7 @@ function drawFace(cv2, id){
 function renderPanel(kind){
   if(kind === 'edu') return;
   let h = '';
+  if(kind === 'esc'){ panelTitle.textContent = '✏️ Escreva a palavra'; panelBody.innerHTML = escHTML(); escWire(); return; }
   if(kind === 'upg'){
     panelTitle.textContent = '⬆️ Melhorias';
     h = '<div class="mm-list">' + MM.UPGRADES.map(u => {
@@ -1455,6 +1547,7 @@ function paintAct(){
   const o = state === 'play' && !panelOpen() ? offer : null;
   let txt = '';
   if(o && o.kind === 'booth') txt = '🔤 Abrir o Desafio das Palavras';
+  else if(o && o.kind === 'esc') txt = `✏️ Escrever ${o.w}<b>ganhe 💰 ${escPrize(o.w)}</b>`;
   else if(o && o.kind === 'pad'){
     const gm = o.p.gems ? ' + 💎 ' + o.p.gems : '', have = Math.floor(G.money);
     // dinheiro que não dá para tudo: a criança escolhe guardar na placa (o resto paga depois)
@@ -1468,6 +1561,7 @@ function paintAct(){
 function useAct(){
   const o = offer; if(!o || state !== 'play' || panelOpen()) return;
   if(o.kind === 'booth') openPanel('edu');
+  else if(o.kind === 'esc') openEsc(o);
   else if(o.kind === 'pad' && G.money > 0){ o.p.go = true; sfx('coin'); }
 }
 if(actBtn) actBtn.addEventListener('click', e => { e.stopPropagation(); useAct(); });
