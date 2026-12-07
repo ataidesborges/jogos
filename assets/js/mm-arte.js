@@ -154,6 +154,21 @@ const ICON_DRAW = {
     rr(c, -17, 4, 34, 18, 3, '#E8343F', OUT, 3);
     c.restore();
   },
+  uva(c){
+    c.beginPath(); c.moveTo(32, 16); c.lineTo(34, 6); c.strokeStyle = '#7A4A2A'; c.lineWidth = 3.5; c.stroke();
+    c.beginPath(); c.ellipse(42, 12, 9, 5, -.4, 0, 7); c.fillStyle = '#4CB33A'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
+    for(const [x, y] of [[22, 22], [32, 20], [42, 22], [27, 31], [37, 31], [22, 40], [32, 40], [42, 40], [27, 49], [37, 49], [32, 57]]) if(y < 58) ell(c, x, y - 2, 6.2, 6.2, '#7C3AED', OUT, 2.2);
+    for(const [x, y] of [[20, 19], [30, 17], [25, 28], [20, 37]]) ell(c, x, y, 1.8, 1.8, 'rgba(255,255,255,.6)');
+  },
+  geleia(c){
+    rr(c, 17, 22, 30, 32, 7, 'rgba(255,255,255,.9)', OUT, 3);
+    rr(c, 19.5, 30, 25, 21.5, 5, '#8B2FC9');
+    rr(c, 17, 22, 30, 32, 7, null, OUT, 3);
+    rr(c, 14, 12, 36, 11, 3, '#fff', OUT, 3);
+    c.fillStyle = '#E8343F'; for(let i = 0; i < 4; i++) c.fillRect(16 + i * 9, 14, 4.5, 7);
+    rr(c, 23, 34, 18, 11, 3, '#FFF8EC', OUT, 1.8);
+    ell(c, 32, 39.5, 3.4, 3.4, '#7C3AED');
+  },
   dinheiro(c){
     for(let i = 0; i < 3; i++){
       rr(c, 12, 34 - i * 7, 40, 16, 3, i === 2 ? '#6BD35A' : '#4DB33D', OUT, 2.5);
@@ -466,6 +481,17 @@ function field(c, f, t, gx, gy){
     }
     return;
   }
+  if(look === 'vine'){ // parreira: dois postes, uma trave e cachos de uva pendurados
+    poly(c, [P(f.x + .05, f.y + .1), P(f.x + f.w - .05, f.y + .1), P(f.x + f.w - .05, f.y + .9), P(f.x + .05, f.y + .9)], '#8A5A2F', OUT, 2);
+    shadow(c, sx, sy + 2, 34, 12, .22);
+    const sway = Math.sin(t * 1.3 + f.x) * 1.2;
+    const a = P(f.x + .25, f.y + .5), b = P(f.x + f.w - .25, f.y + .5);
+    for(const q of [a, b]) rr(c, q[0] - 3.5, q[1] - 40, 7, 40, 2, '#9C6B3C', OUT, 2);
+    c.beginPath(); c.moveTo(a[0], a[1] - 40); c.lineTo(b[0], b[1] - 40); c.strokeStyle = OUT; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#B07A45'; c.lineWidth = 3.5; c.stroke();
+    for(let i = 0; i <= 5; i++){ const k = i / 5, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k - 42; ell(c, x + sway, y, 11, 8, i % 2 ? '#3FAE3A' : '#55C243', OUT, 2); }
+    for(let i = 0; i < Math.min(n, 6); i++){ const k = (i + .5) / 6, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k - 30; item(c, 'uva', x + sway, y + (i % 2) * 5, 15); }
+    return;
+  }
   // canteiros (2x2 ou 2x1)
   const soil = look === 'coop' ? '#D9C08E' : look === 'cow' ? '#7CC95A' : '#8A5A2F';
   poly(c, [P(f.x, f.y), P(f.x + f.w, f.y), P(f.x + f.w, f.y + f.h), P(f.x, f.y + f.h)], soil, OUT, 2);
@@ -571,7 +597,7 @@ function register(c, r, t, cash){
   }
 }
 // ---------- máquina ----------
-const MACHINE_COLOR = {pipoca:'#E8343F', suco:'#FF9F1C', iogurte:'#F472B6', farinha:'#C2A878', cafe:'#7A4520'};
+const MACHINE_COLOR = {pipoca:'#E8343F', suco:'#FF9F1C', iogurte:'#F472B6', farinha:'#C2A878', cafe:'#7A4520', geleia:'#7C3AED'};
 function machine(c, m, t){
   const col = MACHINE_COLOR[m.item] || '#64748B';
   const work = m.in > 0;

@@ -300,7 +300,7 @@ function buildPlace(p){
   const c = {x:p.x + p.w / 2, y:p.y + p.h / 2};
   confettiAt(c.x, c.y, 40); puff(c.x, c.y, 16);
   sfx('buy'); player.act = 'cheer'; player.actT = .9;
-  if(p.kind === 'zone') celebrate('🏪', 'O mercado cresceu!', p.name, 'big');
+  if(p.kind === 'zone'){ celebrate('🏪', 'O mercado cresceu!', p.name, 'big'); camFocus = {x:p.x + p.w / 2, y:p.y + p.h / 2, t:4.8}; }
   else if(p.kind === 'machine' || p.kind === 'register') celebrate(p.kind === 'register' ? '🧾' : `<img src="${ART.iconURL(p.item)}" alt="">`, p.kind === 'register' ? 'Caixa novo!' : 'Máquina nova!', p.name);
   else showBanner(`🎉 Novo: ${p.name}!`, 2.6, 'good');
   // área nova ganha letras para pegar
@@ -568,8 +568,8 @@ function atCashier(r, x, y){
 // ============================================================
 const ESC = {
   register:{_:['CAIXA']},
-  field:{banana:['BANANA', 'CACHO'], maca:['MAÇÃ'], ovo:['GALINHA', 'OVO'], morango:['MORANGO'], leite:['VACA', 'LEITE']},
-  shelf:{banana:['BANANA'], maca:['MAÇÃ'], ovo:['OVO'], pipoca:['PIPOCA'], suco:['SUCO'], leite:['LEITE'], morango:['MORANGO']},
+  field:{banana:['BANANA', 'CACHO'], maca:['MAÇÃ'], ovo:['GALINHA', 'OVO'], morango:['MORANGO'], leite:['VACA', 'LEITE'], uva:['UVA']},
+  shelf:{banana:['BANANA'], maca:['MAÇÃ'], ovo:['OVO'], pipoca:['PIPOCA'], suco:['SUCO'], leite:['LEITE'], morango:['MORANGO'], uva:['UVA']},
   machine:{pipoca:['PIPOCA'], suco:['SUCO']},
   bicho:{tartaruga:'TARTARUGA', pinguim:'PINGUIM', cachorro:'CACHORRO', gato:'GATO'},
 };
@@ -1293,14 +1293,19 @@ document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click'
 // ============================================================
 // tela, câmera e desenho
 // ============================================================
-let W = 1, H = 1, dpr = 1, scale = 1;
+let W = 1, H = 1, dpr = 1, scale = 1, baseScale = 1, zoomNow = 0;
 const cam = {x:0, y:0};
+// quanto mais o mercado cresce, mais a câmera se afasta (para ver o mercado maior)
+const zoomGoal = () => 1 - .08 * places.filter(p => p.owned && p.kind === 'zone' && !p.start).length;
+let camFocus = null;   // ao comprar uma área nova, a câmera passeia por ela
+function applyScale(){ scale = Math.max(.46, baseScale * (zoomNow || zoomGoal()) * (camFocus ? .86 : 1)); }
 function resize(){
   const r = stage.getBoundingClientRect();
   W = Math.max(1, r.width); H = Math.max(1, r.height);
   dpr = Math.min(window.devicePixelRatio || 1, G.gfx === 'leve' ? 1 : 1.5);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  scale = clamp(Math.min(W / 760, H / 520) * 1.05, .62, 1.7);
+  baseScale = clamp(Math.min(W / 760, H / 520) * 1.05, .62, 1.7);
+  applyScale();
 }
 new ResizeObserver(resize).observe(stage);
 function snapCam(){ const [x, y] = P(player.x, player.y); cam.x = x; cam.y = y - 30; }
@@ -1308,6 +1313,7 @@ function snapCam(){ const [x, y] = P(player.x, player.y); cam.x = x; cam.y = y -
 const GROUND = {grass:['#8BD45E', '#82CC56'], floor:['#FFF4DE', '#F6E6C8'], road:'#6B7280', walk:'#D1D5DB', soil:'#B98A55'};
 // o chão é desenhado uma vez numa imagem guardada (refeita quando o mapa muda)
 let groundCv = null, groundK = 0, groundVer = -1, mapVer = 0;
+let paveSet = new Set();   // quadradinhos da calçada das máquinas (sem flores em cima)
 const GX0 = (-3 - (MM.GH + 3)) * ART.HW, GY0 = -3 * ART.HH, GWpx = (MM.GW + MM.GH + 9) * ART.HW, GHpx = (MM.GW + MM.GH + 9) * ART.HH;
 function drawGroundCached(){
   const k = Math.min(G.gfx === 'leve' ? 1 : 1.5, Math.max(.75, dpr * scale));
@@ -1326,16 +1332,30 @@ function drawGround(c){
   const isFloor = (x, y) => inMap(x, y) && floor[y][x];
   // número "aleatório" fixo por quadradinho (o chão não muda a cada desenho)
   const hsh = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  // calçada das máquinas: pátio de pedra do lado de fora, ligado às portas da direita
+  const pave = new Set(), mach = places.filter(p => p.owned && p.kind === 'machine');
+  if(mach.length){
+    const doors = MM.DOORS.filter(([x, y]) => x >= 24 && (isFloor(x - 1, y) || isFloor(x - 1, y - 1) || isFloor(x - 1, y + 1)));
+    const ys = [...mach.flatMap(m => [m.y - 1, m.y + m.h]), ...doors.map(d => d[1])];
+    const y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(MM.ROAD_Y - 2, Math.max(...ys));
+    const x0 = Math.min(...mach.map(m => m.x)) - 1, x1 = Math.min(MM.GW - 1, Math.max(...mach.map(m => m.x + m.w)));
+    for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) pave.add(x + ',' + y);
+    doors.forEach(([x, y]) => pave.add(x + ',' + y));
+  }
+  const isPave = (x, y) => pave.has(x + ',' + y);
+  paveSet = pave;
   for(let y = 0; y < MM.GH + 3; y++) for(let x = -3; x < MM.GW + 3; x++){
     let col;
     if(y === MM.ROAD_Y - 1 || y === MM.ROAD_Y + 2) col = (x + y) % 2 ? '#D6D9DE' : '#CBD0D6';
     else if(y === MM.ROAD_Y || y === MM.ROAD_Y + 1) col = GROUND.road;
     else if(y > MM.ROAD_Y + 2) col = '#7BC94E';
     else if(isFloor(x, y)) col = GROUND.floor[(x + y) & 1];
+    else if(isPave(x, y)) col = (x + y) & 1 ? '#D8D2C4' : '#CCC5B5';
     else { const v = hsh(x, y); col = v < .18 ? '#7FCB52' : v > .86 ? '#92DA66' : GROUND.grass[(x + y) & 1]; }
-    ART.tile(c, x, y, col, isFloor(x, y) ? 'rgba(170,130,80,.28)' : null);
+    ART.tile(c, x, y, col, isFloor(x, y) ? 'rgba(170,130,80,.28)' : isPave(x, y) ? 'rgba(110,100,85,.45)' : null);
+    if(isPave(x, y)){ const [a, b] = P(x, y + .5), [d, e] = P(x + 1, y + .5); c.strokeStyle = 'rgba(110,100,85,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
     // tufinhos de grama
-    if(!isFloor(x, y) && y < MM.ROAD_Y - 1 && hsh(x + 99, y) < .35){
+    if(!isFloor(x, y) && !isPave(x, y) && y < MM.ROAD_Y - 1 && hsh(x + 99, y) < .35){
       const [gx, gy] = P(x + .3 + hsh(x, y + 7) * .4, y + .3 + hsh(x + 3, y) * .4);
       c.strokeStyle = '#5FAF3E'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath();
       c.moveTo(gx - 3, gy); c.lineTo(gx - 4, gy - 5); c.moveTo(gx, gy); c.lineTo(gx, gy - 7); c.moveTo(gx + 3, gy); c.lineTo(gx + 4, gy - 5); c.stroke();
@@ -1349,6 +1369,12 @@ function drawGround(c){
     if(!isFloor(x, y + 1)) ART.poly(c, [P(x, y + 1), P(x + 1, y + 1), P(x + 1, y + 1, -9), P(x, y + 1, -9)], '#C9A979', 'rgba(58,36,20,.5)', 1.2);
     if(!isFloor(x + 1, y)) ART.poly(c, [P(x + 1, y), P(x + 1, y + 1), P(x + 1, y + 1, -9), P(x + 1, y, -9)], '#A88857', 'rgba(58,36,20,.5)', 1.2);
   }
+  // borda da calçada (meio-fio) na frente e do lado
+  pave.forEach(k => {
+    const [x, y] = k.split(',').map(Number);
+    if(!isPave(x, y + 1) && !isFloor(x, y + 1)) ART.poly(c, [P(x, y + 1), P(x + 1, y + 1), P(x + 1, y + 1, -6), P(x, y + 1, -6)], '#B4AC9A', 'rgba(58,36,20,.4)', 1);
+    if(!isPave(x + 1, y) && !isFloor(x + 1, y)) ART.poly(c, [P(x + 1, y), P(x + 1, y + 1), P(x + 1, y + 1, -6), P(x + 1, y, -6)], '#9C947F', 'rgba(58,36,20,.4)', 1);
+  });
   // sombra junto das paredes do fundo (cantinho mais escuro)
   for(let y = 0; y < MM.GH; y++) for(let x = 0; x < MM.GW; x++){
     if(!isFloor(x, y)) continue;
@@ -1387,7 +1413,7 @@ function drawScene(){
   // cada coisa em pé tem uma "caixa" no chão (x0..x1, y0..y1) e uma altura (h, em pixels)
   const box = (x0, y0, x1, y1, h, f) => list.push({x0, y0, x1, y1, h, f});
   const pt = (x, y, h, f) => box(x - .1, y - .1, x + .1, y + .1, h, f);
-  decos.forEach(d => { if(vis(d.x, d.y)) box(d.tx, d.ty, d.tx + 1, d.ty + 1, d.k === 'tree' ? 130 : d.k === 'lamp' ? 120 : 30, () => ART.deco(c, d, time)); });
+  decos.forEach(d => { if(vis(d.x, d.y) && (d.solid || !paveSet.has(d.tx + ',' + d.ty))) box(d.tx, d.ty, d.tx + 1, d.ty + 1, d.k === 'tree' ? 130 : d.k === 'lamp' ? 120 : 30, () => ART.deco(c, d, time)); });
   fences.forEach(f => {
     if(!vis(f.x + .5, f.y + .5)) return;
     if(f.wall){
@@ -1609,8 +1635,12 @@ function update(dt){
   if(G.bonusT > 0) hud.bonus.textContent = `⚡ x2 ${Math.ceil(G.bonusT)}s`;
   checkMission();
   // câmera
-  const [px, py] = P(player.x, player.y);
-  cam.x += (px - cam.x) * Math.min(1, dt * 6); cam.y += (py - 30 - cam.y) * Math.min(1, dt * 6);
+  if(!zoomNow) zoomNow = zoomGoal();
+  zoomNow += (zoomGoal() - zoomNow) * Math.min(1, dt * 1.5);
+  if(camFocus && (camFocus.t -= dt) <= 0) camFocus = null;
+  applyScale();
+  const [px, py] = camFocus ? P(camFocus.x, camFocus.y) : P(player.x, player.y), ck = Math.min(1, dt * (camFocus ? 2.5 : 6));
+  cam.x += (px - cam.x) * ck; cam.y += (py - 30 - cam.y) * ck;
   saveT += dt;
   if(saveT > 4){ saveT = 0; if(dirty || state === 'play') save(); }
 }

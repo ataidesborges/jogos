@@ -23,6 +23,8 @@ MM.PRODUCTS = {
   cafegrao: {n:'Grão de café', raw:true},
   cafe:     {n:'Café',     p:38, from:'cafegrao'},
   chocolate:{n:'Chocolate', p:42},
+  uva:      {n:'Uva',      p:18},
+  geleia:   {n:'Geleia',   p:48, from:'uva'},
 };
 
 // ---------- lugares do mapa ----------
@@ -68,9 +70,15 @@ MM.PLACES = [
   {id:'m_cafe', kind:'machine', item:'cafe', name:'Máquina de café', x:26, y:19, w:2, h:2, cost:3600, gems:8, req:['sh_cafe']},
   {id:'cacau1', kind:'field', item:'chocolate', look:'cacao', name:'Cacaueiro', x:6, y:2, w:1, h:1, max:5, grow:3.4, cost:4200, req:['m_cafe']},
   {id:'sh_chocolate', kind:'shelf', item:'chocolate', name:'Prateleira de chocolate', x:20, y:7, w:2, h:1, cost:4800, req:['cacau1']},
+  // zona D (o mercado novo, em cima do mercado grande) e a linha nova uva → geleia
+  {id:'zoneD', kind:'zone', name:'Mercado novo', x:10, y:1, w:14, h:4, pad:[12, 5], cost:6000, gems:12, req:['sh_chocolate']},
+  {id:'sh_uva', kind:'shelf', item:'uva', name:'Prateleira de uva', x:11, y:2, w:2, h:1, cost:5200, req:['zoneD']},
+  {id:'uva1', kind:'field', item:'uva', look:'vine', name:'Parreira', x:2, y:2, w:2, h:1, max:6, grow:3, cost:5800, req:['sh_uva']},
+  {id:'sh_geleia', kind:'shelf', item:'geleia', name:'Prateleira de geleia', x:14, y:2, w:2, h:1, cost:6500, req:['uva1']},
+  {id:'m_geleia', kind:'machine', item:'geleia', name:'Máquina de geleia', x:26, y:2, w:2, h:2, cost:7500, gems:10, req:['sh_geleia']},
 ];
 // buracos na cerca (portas): embaixo (clientes), à esquerda (plantações), à direita (máquinas)
-MM.DOORS = [[13, 19], [14, 19], [20, 19], [21, 19], [9, 14], [9, 15], [24, 13], [24, 14]];
+MM.DOORS = [[13, 19], [14, 19], [20, 19], [21, 19], [9, 14], [9, 15], [24, 13], [24, 14], [9, 2], [9, 3], [24, 2], [24, 3]]; // as 4 últimas: mercado novo
 MM.ROAD_Y = 23; // rua: y 23 e 24 (calçada em 22 e 25)
 MM.SHELF_MAX = 8;
 MM.DEPOT_MAX = 48;
@@ -153,8 +161,8 @@ MM.DAILY = [
   {t:'Ganhe 💰{n}', ev:'earn', n:[50, 200, 800, 2500], r:[{m:20}, {m:50}, {m:150}, {m:400}]},
   {t:'Contrate ou melhore 1 ajudante', evs:['hire', 'upgrade'], n:[1, 1, 1, 1], r:[{m:40}, {m:80}, {m:150}, {m:300}]},
 ];
-MM.DAILY_ALL = {g:1};
-MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates'};   // prêmio extra por cumprir as 5 do dia
+MM.DAILY_ALL = {g:1};   // prêmio extra por cumprir as 5 do dia
+MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia'};
 
 // ---------- acessórios do Chico (recompensa das palavras difíceis) ----------
 // (o campo continua se chamando "hat" no salvamento)
