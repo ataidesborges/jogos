@@ -21,12 +21,30 @@
 .c-ov-content{display:flex; flex-direction:column; align-items:center; gap:14px;}
 .c-ov-msg{font-family:var(--font-display); font-weight:600; font-size:26px; color:#fff; line-height:1.35; text-shadow:0 2px 6px rgba(0,0,0,.35);}
 .c-ov-msg small{font-size:17px; opacity:.9;}
+/* palavra completa: cartão de parabéns com a estrela */
+.c-win{display:flex; flex-direction:column; align-items:center; gap:2px; background:#fff; color:var(--ink); text-shadow:none; border-radius:22px; padding:14px 30px 16px; box-shadow:0 10px 30px rgba(0,0,0,.25); animation:cWinIn .35s ease-out;}
+.c-win-star{font-size:58px; line-height:1; animation:cStar .8s ease-out;}
+.c-win-title{font-size:30px; color:#16A34A;}
+.c-win-word{font-size:26px; letter-spacing:3px; color:var(--ink);}
+.c-win-pts{font-family:var(--font-body, inherit); font-size:15px !important; font-weight:800; color:var(--ink-muted); opacity:1 !important;}
+.c-win-stars{font-size:18px; letter-spacing:2px; margin-top:2px;}
+.c-win-next{margin-top:8px; font-size:16px; color:#fff; background:#16A34A; border-radius:999px; padding:5px 16px; animation:cPulse 1s ease-in-out infinite;}
+@keyframes cWinIn{0%{transform:scale(.6); opacity:0;} 100%{transform:scale(1); opacity:1;}}
+@keyframes cStar{0%{transform:scale(0) rotate(-180deg);} 70%{transform:scale(1.3) rotate(10deg);} 100%{transform:scale(1) rotate(0);}}
 .game-window.is-fs .c-canvas-wrap{width:min(98vw, calc((100vh - 230px) * 1.7778));}
 @media (max-height:500px){ .game-window.is-fs .c-canvas-wrap{width:min(98vw, calc((100vh - 130px) * 1.7778));} }
 @media (max-width:520px){
   .c-slot{width:30px; height:36px; font-size:17px;}
   .c-topbar-img{width:36px; height:36px; min-width:36px;}
   .c-ov-msg{font-size:19px;}
+  #cWordOverlay{padding:6px;}
+  .c-win{padding:6px 16px 8px; gap:0; border-radius:16px;}
+  .c-win-star{font-size:34px;}
+  .c-win-title{font-size:20px;}
+  .c-win-word{font-size:17px;}
+  .c-win-pts{font-size:12px !important;}
+  .c-win-stars{font-size:13px;}
+  .c-win-next{margin-top:4px; font-size:13px; padding:3px 12px;}
 }
 
 /* jogando: tela cheia só com o jogo (sem níveis e botões), como a corrida da Tabuada Aventura */

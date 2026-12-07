@@ -540,8 +540,16 @@ function wordComplete(){
   collectSticker(word.word, earned);
   confetti(cWrap);
   ping(true);
-  speak(word.word);
-  cDoneOv.querySelector('.c-ov-msg').innerHTML = `🎉 <b>${word.word}</b>! +${earned} pontos${mistakes === 0 ? ' (sem erros!)' : ''}`;
+  // completou a palavra: parabéns, ganha uma estrela e avisa que vem a próxima
+  say(`Parabéns! ${word.word.toLocaleLowerCase('pt-BR')}! Vamos para a próxima`, 0.9);
+  const stars = wordsDone <= 8 ? '⭐'.repeat(wordsDone) : `⭐ × ${wordsDone}`;
+  cDoneOv.querySelector('.c-ov-msg').innerHTML =
+    `<div class="c-win"><span class="c-win-star">⭐</span>` +
+    `<b class="c-win-title">Parabéns!</b>` +
+    `<span class="c-win-word">${word.word}</span>` +
+    `<small class="c-win-pts">+1 estrela · +${earned} pontos${mistakes === 0 ? ' (sem erros!)' : ''}</small>` +
+    `<span class="c-win-stars" aria-label="${wordsDone} ${wordsDone === 1 ? 'estrela' : 'estrelas'}">${stars}</span>` +
+    `<span class="c-win-next">Próxima palavra ➜</span></div>`;
   cDoneOv.classList.add('show');
   if(wordsDone === 5) levelDone(level, 1, 1);
   setTimeout(() => {
@@ -549,7 +557,7 @@ function wordComplete(){
     cDoneOv.classList.remove('show');
     newWord();
     phase = 'play';
-  }, 2000);
+  }, 3200);
 }
 
 function gameOver(){
