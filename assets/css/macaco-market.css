@@ -411,3 +411,7 @@
 .mme-winword.long span{min-width:29px; height:42px; padding:0 2px; font-size:23px; border-radius:10px;}
 .mme-slots.long{gap:4px;}
 .mme-slots.long .mme-slot{width:29px; height:42px; font-size:22px; border-radius:10px;}
+
+/* de onde vêm os diamantes (painéis Equipe e Missões) */
+.mm-gemtip{background:#EEF2FF; border:2px solid #C7D2FE; border-radius:14px; padding:8px 12px; margin:0 0 10px; color:#3730A3; line-height:1.4;}
+.mm-gembtn{display:inline-block; margin-left:6px; border:0; border-radius:99px; padding:4px 12px; background:linear-gradient(180deg, #8B5CF6, #6D28D9); color:#fff; font:800 13px Nunito, sans-serif; cursor:pointer;}

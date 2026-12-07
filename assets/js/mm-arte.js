@@ -729,6 +729,21 @@ function arrow(c, x, y, t){
   c.restore();
 }
 
+// placa cinza "em breve": mostra o preço e o que precisa construir antes
+function lockPad(c, p, price, gems, need){
+  const x0 = p.x + .08, y0 = p.y + .08, x1 = p.x + p.w - .08, y1 = p.y + p.h - .08;
+  const pts = [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)];
+  poly(c, pts, 'rgba(120,120,130,.22)');
+  c.setLineDash([6, 7]); poly(c, pts, null, 'rgba(255,255,255,.75)', 2.5); c.setLineDash([]);
+  const [cx, cy] = P(p.x + p.w / 2, p.y + p.h / 2);
+  const label = '🔒 ' + price + (gems ? '  💎' + gems : '');
+  c.font = '800 13px Nunito, sans-serif';
+  const w = c.measureText(label).width + 20;
+  rr(c, cx - w / 2, cy - 40, w, 24, 11, '#E5E7EB', '#9CA3AF', 2);
+  c.fillStyle = '#4B5563'; c.textAlign = 'center'; c.fillText(label, cx, cy - 23);
+  c.font = '800 11px Nunito, sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.9)';
+  const t2 = 'Antes: ' + need; c.strokeText(t2, cx, cy - 4); c.fillStyle = '#374151'; c.fillText(t2, cx, cy - 4);
+}
 // tapete do caixa (no chão): mostra onde ficar para cobrar; brilha quando o Chico está nele
 function cashMat(c, tx, ty, on, t){
   const x0 = tx + .04, y0 = ty + .04, x1 = tx + .96, y1 = ty + .96;
@@ -750,5 +765,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing};
+return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, lockPad};
 })();

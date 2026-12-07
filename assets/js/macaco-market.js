@@ -277,6 +277,15 @@ function hint(text){ if(banner && banner.kind === 'hint' && banner.text === text
 // placas de compra
 // ============================================================
 function padRect(p){ return p.pad ? {x:p.pad[0], y:p.pad[1], w:1, h:1} : {x:p.x, y:p.y, w:p.w, h:p.h}; }
+// prévia do próximo passo: placa cinza (ainda não dá para comprar) com o que falta antes.
+// Aparece quando o que falta já está à venda (ou é o passo logo depois); nunca para coisas de uma área ainda fechada.
+function padPreview(p){
+  if(p.owned || p.cost === undefined || padVisible(p)) return null;
+  const miss = (p.req || []).filter(id => !owned(id));
+  if(miss.some(id => byId[id].kind === 'zone')) return null;
+  const near = id => padVisible(byId[id]) || (byId[id].req || []).every(r => owned(r) || padVisible(byId[r]));
+  return miss.every(near) ? miss.map(id => byId[id].name).join(' e ') : null;
+}
 function padVisible(p){ return !p.owned && p.cost !== undefined && (p.req || []).every(owned); }
 function buildPlace(p){
   if(!G.owned.includes(p.id)) G.owned.push(p.id);
@@ -302,6 +311,10 @@ function buildPlace(p){
 function updatePads(dt){
   let on = null;
   places.forEach(p => {
+    if(!p.owned && p.cost !== undefined && !padVisible(p)){
+      const need = padPreview(p), r = padRect(p);
+      if(need && player.x > r.x && player.x < r.x + r.w && player.y > r.y && player.y < r.y + r.h) offer = {kind:'lock', p, need};
+    }
     if(!padVisible(p)) return;
     const r = padRect(p);
     const inside = player.x > r.x && player.x < r.x + r.w && player.y > r.y && player.y < r.y + r.h;
@@ -714,6 +727,9 @@ function buildQueues(){
   const reservedT = new Set();
   regs.forEach(r => { reservedT.add(r.cashier.join(',')); reservedT.add(r.pay.join(',')); });
   places.filter(p => p.owned && p.kind === 'shelf').forEach(s => { for(let x = s.x; x < s.x + s.w; x++) reservedT.add(x + ',' + (s.y + 1)); });
+  // a fila nunca para na frente das porteiras (o Chico passa por elas o tempo todo)
+  doorNear.clear();
+  MM.DOORS.forEach(([dx, dy]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => { const k = (dx + a) + ',' + (dy + b); doorNear.add(k); reservedT.add(k); }));
   const used = new Set();
   regs.forEach(r => {
     const tiles = [[r.pay[0], r.pay[1]]]; used.add(r.pay.join(','));
@@ -743,12 +759,13 @@ function buildQueues(){
     r.queue && r.queue.forEach(c => { c.qi = -2; });   // a fila mudou: cada um vai para o novo lugar
   });
 }
+const doorNear = new Set();
 function queueSpot(r, i){
   const s = r.spots || [[r.pay[0] + .5, r.pay[1] + .5]];
   if(i < s.length) return s[i];
   const [x, y] = s[s.length - 1], k = i - s.length;   // fila cheia: espera em volta do último lugar
   const a = k * 2.4, rr = .35 + .12 * (k % 3), q = [x + Math.cos(a) * rr, y + Math.sin(a) * rr];
-  return isBlocked(q[0] | 0, q[1] | 0) ? [x, y] : q;
+  return isBlocked(q[0] | 0, q[1] | 0) || doorNear.has((q[0] | 0) + ',' + (q[1] | 0)) ? [x, y] : q;
 }
 function leave(c, mood){
   c.state = 'leave'; if(mood){ c.mood = mood; c.moodT = 2.2; }
@@ -1105,7 +1122,7 @@ const TUT = [
   'Vá até a barraca ABC e forme uma palavra. Você ganha 💎 e moedas!',
   'O milho também vende! Colha no milharal e encha a outra prateleira.',
   'Pise numa placa com preço e toque em Construir para o mercado crescer!',
-  'Toque no botão Equipe e contrate um ajudante para trabalhar com você!',
+  'Toque no botão Equipe e contrate um ajudante para trabalhar com você! Os 💎 você ganha formando palavras na barraca ABC.',
 ];
 function paintTut(){
   const el = $('mmTut'); if(!el) return;
@@ -1150,6 +1167,7 @@ function drawFace(cv2, id){
     k.drawImage(ART.SPR.img, f[0], f[1], f[2], h, (cv2.width - f[2] * s) / 2, cv2.height - h * s, f[2] * s, h * s); };
   if(ART.SPR.ok) paint(); else setTimeout(() => drawFace(cv2, id), 300);
 }
+const GEMTIP = `<p class="mm-tip mm-gemtip">💎 <b>Como ganhar diamantes:</b> forme palavras no Desafio das Palavras (barraca ABC). Cada desafio dá 💎1 a 💎3! As missões também dão 💎. <button type="button" class="mm-gembtn" data-go="edu">🔤 Ir ao Desafio</button></p>`;
 function renderPanel(kind){
   if(kind === 'edu') return;
   let h = '';
@@ -1165,7 +1183,7 @@ function renderPanel(kind){
     }).join('') + '</div>';
   }else if(kind === 'team'){
     panelTitle.textContent = '👥 Equipe';
-    h = '<div class="mm-list">' + Object.keys(MM.ROLES).map(k => {
+    h = GEMTIP + '<div class="mm-list">' + Object.keys(MM.ROLES).map(k => {
       const R2 = MM.ROLES[k], n = workers.filter(w => w.role === k).length, why = canHire(k), c = hireCost(k);
       const team = workers.filter(w => w.role === k).map(w => `<span class="mm-wk">${w.sleep ? '😴' : '⭐'.repeat(w.data.lvl)}</span>`).join('');
       const who = R2.who.map((id, i) => `<canvas class="mm-face" width="56" height="56" data-who="${id}" title="${R2.whoName[i]}"></canvas>`).join('');
@@ -1179,7 +1197,7 @@ function renderPanel(kind){
       if(i > G.mis.i + 3) return '';
       const c = i === G.mis.i ? (m.ev === 'staff' ? workers.length : G.mis.c) : i < G.mis.i ? m.n : 0;
       return `<div class="mm-row mm-mis ${st}"><span class="mm-ic">${st === 'done' ? '✅' : st === 'now' ? '🎯' : '🔒'}</span><div class="mm-info"><b>${m.t}</b><small>Prêmio: 💰${m.r.m || 0}${m.r.g ? ' · 💎' + m.r.g : ''}</small>${st === 'now' ? `<span class="mm-pbar"><i style="width:${Math.min(100, c / m.n * 100)}%"></i></span>` : ''}</div></div>`;
-    }).join('') + `</div><div class="mm-stats"><span>🛒 Vendidos: <b>${G.stats.sold}</b></span><span>💰 Ganho: <b>${G.stats.earned}</b></span><span>👥 Equipe: <b>${workers.length}</b></span><span>🏪 Lugares: <b>${G.owned.length}</b></span></div>`;
+    }).join('') + `</div>${GEMTIP}<div class="mm-stats"><span>🛒 Vendidos: <b>${G.stats.sold}</b></span><span>💰 Ganho: <b>${G.stats.earned}</b></span><span>👥 Equipe: <b>${workers.length}</b></span><span>🏪 Lugares: <b>${G.owned.length}</b></span></div>`;
   }else if(kind === 'menu'){
     panelTitle.textContent = '⏸ Pausa';
     const somOn = !$('soundBtn').classList.contains('muted');
@@ -1201,6 +1219,7 @@ function renderPanel(kind){
     if(G.money < cost) return;
     G.money -= cost; G.upg[u.id] = l + 1; sfx('buy'); confettiAt(player.x, player.y, 16); emit('upgrade'); dirty = true; paintHud();
   }));
+  panelBody.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { closePanel(); openPanel(b.dataset.go); }));
   panelBody.querySelectorAll('[data-hire]').forEach(b => b.addEventListener('click', () => hire(b.dataset.hire)));
   panelBody.querySelectorAll('[data-hatc]').forEach(c2 => { const k = c2.getContext('2d'); ART.hat(k, c2.dataset.hatc, 28, 22, 1.2); });
   panelBody.querySelectorAll('[data-hat]').forEach(b => b.addEventListener('click', () => { if(G.hats.includes(b.dataset.hat)){ G.hat = b.dataset.hat; dirty = true; renderPanel('menu'); } }));
@@ -1303,6 +1322,7 @@ function drawScene(){
   const L = cam.x - W / 2 / scale, T = cam.y - H / 2 / scale, Rr = cam.x + W / 2 / scale, B = cam.y + H / 2 / scale;
   drawGroundCached();
   // placas de compra (no chão)
+  places.forEach(p => { if(!p.owned && p.cost !== undefined && !padVisible(p)){ const need = padPreview(p); if(need) ART.lockPad(c, padRect(p), p.cost, p.gems, need); } });
   places.forEach(p => { if(padVisible(p)){ const r = padRect(p); ART.pad(c, r, time, p.cost - (p.paid || 0), p.gems, G.money > 0 && (p.gems || 0) <= G.gems, (p.paid || 0) / p.cost); } });
   // marca de onde o Chico está indo (toque para andar)
   if(player.walk && player.walkTo){ const [mx, my] = P(player.walkTo[0], player.walkTo[1]); const k = 1 + Math.sin(time * 8) * .12; ART.ell(c, mx, my, 16 * k, 8 * k, 'rgba(255,255,255,.35)', '#fff', 2.5); }
@@ -1511,6 +1531,7 @@ function update(dt){
     updateProduction(dt);
     updateCustomers(dt);
     updateWorkers(dt);
+    warnEmpty(dt);
   }
   if(player.actT > 0) player.actT -= dt;
   for(let i = flights.length - 1; i >= 0; i--){ const f = flights[i]; f.t += dt; if(f.t >= f.d){ flights.splice(i, 1); if(f.onLand) f.onLand(); } }
@@ -1540,6 +1561,19 @@ function update(dt){
   saveT += dt;
   if(saveT > 4){ saveT = 0; if(dirty || state === 'play') save(); }
 }
+// cliente parado numa prateleira vazia: avisa o que falta (de vez em quando, sem atrapalhar outro aviso)
+let emptyT = 4;
+function warnEmpty(dt){
+  if((emptyT -= dt) > 0) return;
+  emptyT = 1;
+  const c = customers.find(c => c.state === 'shelf' && c.wait > 1.2 && c.list && c.list[c.li]);
+  if(!c || banner) return;
+  const it = c.list[c.li].item, s = places.find(p => p.owned && p.kind === 'shelf' && p.item === it);
+  if(!s || s.stock > 0) return;
+  const f = places.find(p => p.owned && p.kind === 'field' && p.item === it), m = places.find(p => p.owned && p.kind === 'machine' && p.item === it);
+  showBanner(`📦 A ${s.name.toLowerCase()} está vazia! ${f ? 'Colha mais e abasteça a prateleira.' : m ? 'Faça mais na ' + m.name.toLowerCase() + '.' : 'Abasteça a prateleira.'}`, 3);
+  emptyT = 12;
+}
 let offer = null, lastOffer = '';
 const actBtn = $('mmAct');
 function paintAct(){
@@ -1547,6 +1581,7 @@ function paintAct(){
   const o = state === 'play' && !panelOpen() ? offer : null;
   let txt = '';
   if(o && o.kind === 'booth') txt = '🔤 Abrir o Desafio das Palavras';
+  else if(o && o.kind === 'lock') txt = `🔒 ${o.p.name}<b>Antes: ${o.need}</b>`;
   else if(o && o.kind === 'esc') txt = `✏️ Escrever ${o.w}<b>ganhe 💰 ${escPrize(o.w)}</b>`;
   else if(o && o.kind === 'pad'){
     const gm = o.p.gems ? ' + 💎 ' + o.p.gems : '', have = Math.floor(G.money);
@@ -1555,7 +1590,7 @@ function paintAct(){
       : have > 0 ? `🏗️ Guardar 💰 ${have} na placa<b>${o.p.name}: faltam 💰 ${o.left}</b>`
       : `🏗️ ${o.p.name}<b>Faltam 💰 ${o.left}</b>`;
   }
-  if(txt !== lastOffer){ lastOffer = txt; actBtn.innerHTML = txt; actBtn.hidden = !txt; actBtn.classList.toggle('off', !!(o && o.kind === 'pad' && G.money <= 0)); }
+  if(txt !== lastOffer){ lastOffer = txt; actBtn.innerHTML = txt; actBtn.hidden = !txt; actBtn.classList.toggle('off', !!(o && ((o.kind === 'pad' && G.money <= 0) || o.kind === 'lock'))); }
   if(txt){ const [sx, sy] = P(player.x, player.y, 150); actBtn.style.left = clamp((sx - cam.x) * scale + W / 2, 110, W - 110) + 'px'; actBtn.style.top = clamp((sy - cam.y) * scale + H / 2, 90, H - 60) + 'px'; }
 }
 function useAct(){
