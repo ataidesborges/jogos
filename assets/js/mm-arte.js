@@ -521,6 +521,15 @@ function critter(c, x, y, o){
   c.restore();
 }
 // balãozinho de pensamento com o produto (ou carinha triste)
+// balão com a palavra do produto (para ler): largura conforme a palavra
+function bubbleWord(c, x, y, word, t){
+  const by = y - 70 + Math.sin(t * 3) * 2;
+  c.font = '800 13px Nunito, sans-serif';
+  const w = Math.max(34, c.measureText(word).width + 16);
+  rr(c, x - w / 2, by - 13, w, 26, 10, '#fff', OUT, 2);
+  poly(c, [[x - 4, by + 12], [x + 4, by + 12], [x, by + 19]], '#fff', OUT, 2); c.fillStyle = '#fff'; c.fillRect(x - 3, by + 10, 6, 3);
+  c.fillStyle = '#1F2937'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(word, x, by + 1); c.textBaseline = 'alphabetic';
+}
 function bubble(c, x, y, type, mood, t){
   const by = y - 70 + Math.sin(t * 3) * 2;
   rr(c, x - 16, by - 16, 32, 30, 10, '#fff', OUT, 2);
@@ -1157,5 +1166,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();

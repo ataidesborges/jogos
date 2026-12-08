@@ -63,6 +63,8 @@ const DWORD = {banana:['BANANA', 'BANANAS', 1], milho:['MILHO', 'MILHOS'], maca:
   iogurte:['IOGURTE', 'IOGURTES'], farinha:['FARINHA', 'FARINHAS', 1], cafe:['CAFÉ', 'CAFÉS'], chocolate:['CHOCOLATE', 'CHOCOLATES'],
   uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1]};
 const dWord = l => DWORD[l.k][l.n === 1 ? 0 : 1];
+// a criança já passou do 1º nível do desafio (palavras curtas): os clientes pedem por escrito
+const readsWords = () => !!(G.edu && G.edu.v2 && G.edu.lvl >= 1);
 // fala de uma linha: "duas bananas", "um milho" (gravadas com a Yasmin)
 const dSay = l => (DWORD[l.k][2] ? ['uma', 'duas', 'três'] : ['um', 'dois', 'três'])[l.n - 1] + ' ' + dWord(l).toLocaleLowerCase('pt-BR');
 let deliv = null, delivT = DELIV.first;
@@ -1725,7 +1727,8 @@ function drawScene(){
     if(!ART.sprite(c, cu.look, sx, sy, {t:cu.t, mode:cu.walk ? 'walk' : 'idle', dir:cu.dir, back:cu.back, mood:cu.mood, h:sprH(cu.look, .45), seed:cu.seed || 0, basket:bk, bhide:cu.bhide, squash:cu.squash}))
       ART.critter(c, sx, sy, {look:'urso', shirt:cu.shirt, t:cu.t, walk:cu.walk, dir:cu.dir, back:cu.back, basket:bk});
     if(cu.mood) over.push(() => ART.bubble(c, sx, sy, null, cu.mood, time));
-    else if(cu.state === 'shelf' && cu.wait > .6) over.push(() => ART.bubble(c, sx, sy, cu.list[cu.li].item, null, time));
+    // pedido do cliente: depois do 1º nível do Desafio das Palavras, vem escrito (MAÇÃ) em vez da figura
+    else if(cu.state === 'shelf' && cu.wait > .6){ const it = cu.list[cu.li].item; over.push(() => readsWords() && DWORD[it] ? ART.bubbleWord(c, sx, sy, DWORD[it][0], time) : ART.bubble(c, sx, sy, it, null, time)); }
     else if(cu.state === 'queue' && cu.payWait > 1 && cu.reg && !cu.reg.prog) over.push(() => ART.bubble(c, sx, sy, 'dinheiro', null, time));   // "quero pagar!"
     if(cu.state === 'queue' && cu.patT > 3 && cu.reg && !cu.reg.prog) over.push(() => ART.patience(c, sx + 26, sy - 40, cu.patT / PATIENCE, time));
 
@@ -1892,7 +1895,7 @@ function update(dt){
     updateProduction(dt);
     updateCustomers(dt);
     updateWorkers(dt);
-    warnEmpty(dt);
+    // (sem aviso de prateleira vazia: o cliente mostra no balão o que quer)
     if((dailyT -= dt) <= 0){ dailyT = 5; if(dailyRenew()) paintDailyDot(); }
   }
   if(player.actT > 0) player.actT -= dt;
