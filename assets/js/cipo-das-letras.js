@@ -61,7 +61,7 @@ function reset(){
   rope = null; holdDown = false;
   // começo: chão inteiro de cama elástica e a primeira argola
   pads.push({x0:-400, x1:620, y:GROUND, ground:true, boing:0});
-  addAnchor(150, 110);
+  addAnchor(150, 110, 140);
   newWord();
   // já começa pendurado na primeira argola
   rope = {a:anchors[0], len:140, turn:0}; lastAnchor = null;
@@ -102,7 +102,8 @@ function updateHud(){
 }
 
 // ---------- o caminho vai sendo criado à frente ----------
-function addAnchor(x, y){ anchors.push({x, y, glow:0}); lastAnchorX = x; }
+// cada argola tem o seu cipó: curto (dá a volta de 360° fácil) ou comprido (balanço largo)
+function addAnchor(x, y, len){ anchors.push({x, y, len:len || 140, glow:0, sway:Math.random() * 6}); lastAnchorX = x; }
 
 // letras que ainda faltam na palavra (pode pegar em qualquer ordem)
 const remaining = () => word.word.split('').filter((ch, i) => !slots[i]);
@@ -129,9 +130,12 @@ function extend(){
   const cfg = LEVELS[level];
   while(lastAnchorX < camX + W * 2.2){
     const x = lastAnchorX + cfg.gapMin + Math.random() * (cfg.gapMax - cfg.gapMin);
-    const y = 70 + Math.random() * 80;
     const prev = anchors[anchors.length - 1];
-    addAnchor(x, y);
+    // metade curtos (argola mais baixa, para a volta inteira caber na tela), metade compridos (argola lá no alto)
+    const short = Math.random() < .5;
+    const len = short ? 75 + Math.random() * 25 : 165 + Math.random() * 45;
+    const y = short ? 125 + Math.random() * 40 : 70 + Math.random() * 40;
+    addAnchor(x, y, len);
     segCount++;
     // poucas letras: uma a cada algumas argolas, em lugares que pedem pontaria
     if(segCount % cfg.letterEvery === 0){
@@ -217,8 +221,8 @@ function grab(){
   if(phase !== 'play' || rope || noGrab > 0) return;
   const a = nearestAnchor();
   if(a){
-    // o tamanho do fio é a distância na hora de apertar: apertou perto = fio curto; demorou = fio comprido
-    rope = {a, len:Math.max(70, Math.hypot(a.x - monkey.x, a.y - monkey.y)), turn:0};
+    // começa do tamanho da distância (sem teletransporte) e vai puxando até o tamanho do cipó dessa argola
+    rope = {a, len:Math.max(70, Math.hypot(a.x - monkey.x, a.y - monkey.y)), target:a.len, turn:0};
     tone([660, 880], .08, 'sine', .05);
     // mantém toda a velocidade do voo: o balanço continua o mesmo arco, sem tranco
     const m = monkey, dx = m.x - a.x, dy = m.y - a.y, d = Math.hypot(dx, dy) || 1;
@@ -292,8 +296,12 @@ function step(dt){
   const m = monkey;
   const vx = (m.x - m.px), vy = (m.y - m.py);
   m.px = m.x; m.py = m.y;
-  m.x += vx * .999; m.y += vy * .999 + GRAV * dt * dt;
+  // resistência do ar só voando; pendurado no cipó quase não perde força (senão nunca dá a volta de 360°)
+  const drag = rope ? .99985 : .999;
+  m.x += vx * drag; m.y += vy * drag + GRAV * dt * dt;
   if(rope){
+    // o cipó encolhe/estica aos poucos até o tamanho dele (cipó curto = gira mais rápido)
+    if(rope.target){ const dl = rope.target - rope.len, sp = 500 * dt; rope.len += Math.max(-sp, Math.min(sp, dl)); }
     // o cipó fica firme (não afrouxa): com bastante embalo dá para dar a volta completa (360°)
     const dx = m.x - rope.a.x, dy = m.y - rope.a.y, d = Math.hypot(dx, dy) || 1;
     m.x = rope.a.x + dx / d * rope.len; m.y = rope.a.y + dy / d * rope.len;
@@ -309,11 +317,20 @@ function step(dt){
     // quase sem perder força enquanto segura (o embalo vem da queda)
     const k = 1 - .03 * dt;
     m.px = m.x - (m.x - m.px) * k; m.py = m.y - (m.y - m.py) * k;
+    // depois da 1ª volta de 360°, o cipó vira "carrossel": empurra para a frente e ele vai pegando velocidade
+    // cipó curto: um empurrãozinho mesmo antes da 1ª volta (segurando, ele embala até girar)
+    if(rope.loops || rope.len < 115){
+      const tx = -(m.y - rope.a.y) / rope.len, ty = (m.x - rope.a.x) / rope.len;
+      const vt = (m.x - m.px) * tx + (m.y - m.py) * ty, dir = Math.sign(vt) || 1;
+      const push = (rope.loops ? 1400 + 250 * Math.min(rope.loops, 6) : 650) * dt * dt;
+      m.px -= tx * dir * push; m.py -= ty * dir * push;
+    }
   }
   // fio comprido demais: encostou lá embaixo, solta o cipó (cai no pula-pula ou na água)
   if(rope && m.y + 22 > GROUND - 2){ lastAnchor = rope.a; lastLen = rope.len; rope = null; noGrab = .4; m.py = Math.min(m.py, m.y - 2); }
   // velocidade máxima (para não sair voando demais)
-  const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = 1120 * dt;
+  // (girando no cipó pode ir mais rápido: cada volta de 360° dá mais embalo)
+  const nvx = m.x - m.px, nvy = m.y - m.py, sp = Math.hypot(nvx, nvy), max = (rope ? 1600 : 1120) * dt;
   if(sp > max){ m.px = m.x - nvx / sp * max; m.py = m.y - nvy / sp * max; }
   // camas elásticas
   const fall = m.y - m.py;
@@ -335,7 +352,8 @@ function step(dt){
 function update(dt){
   t += dt;
   const m = monkey;
-  if(phase === 'play' || phase === 'word'){
+  // nos parabéns o macaco fica parado esperando o botão "Próxima fase"
+  if(phase === 'play'){
     const N = 4;
     for(let i = 0; i < N; i++) step(dt / N);
   }
@@ -386,8 +404,14 @@ function update(dt){
 // deu uma volta completa no cipó!
 function fullLoop(){
   score += 3; addPoints(3); updateHud();
-  effects.push({x:monkey.x, y:monkey.y - 30, text:'🔄 +3', life:1.2, ok:true});
-  tone([523, 659, 784, 1047], .35, 'triangle', .06);
+  // cada volta completa acelera: o macaco vai pegando velocidade (até o limite)
+  const m = monkey;
+  m.px = m.x - (m.x - m.px) * 1.18; m.py = m.y - (m.y - m.py) * 1.18;
+  rope.loops = (rope.loops || 0) + 1;
+  effects.push({x:m.x, y:m.y - 30, text:rope.loops > 1 ? `🔄 ×${rope.loops} +3` : '🔄 +3', life:1.2, ok:true});
+  // o som sobe a cada volta seguida
+  const up = Math.min(rope.loops - 1, 6) * 60;
+  tone([523 + up, 659 + up, 784 + up, 1047 + up], .35, 'triangle', .06);
 }
 
 const MAX_LIVES = 5;
@@ -553,16 +577,21 @@ function wordComplete(){
     `<span class="c-win-word">${word.word}</span>` +
     `<small class="c-win-pts">+1 estrela · +${earned} pontos${mistakes === 0 ? ' (sem erros!)' : ''}</small>` +
     `<span class="c-win-stars" aria-label="${wordsDone} ${wordsDone === 1 ? 'estrela' : 'estrelas'}">${stars}</span>` +
-    `<span class="c-win-next">Próxima palavra ➜</span></div>`;
+    `<button type="button" class="c-win-next" id="cNextBtn">Próxima fase ➜</button></div>`;
   cDoneOv.classList.add('show');
   if(wordsDone === 5) levelDone(level, 1, 1);
-  setTimeout(() => {
-    if(phase !== 'word') return;
-    cDoneOv.classList.remove('show');
-    newWord();
-    phase = 'play';
-  }, 3200);
+  // fica parado nos parabéns até a criança apertar "Próxima fase"
 }
+
+function nextWord(){
+  if(phase !== 'word') return;
+  cDoneOv.classList.remove('show');
+  newWord();
+  phase = 'play';
+}
+cDoneOv.addEventListener('click', e => {
+  if(e.target.closest('#cNextBtn')){ e.stopPropagation(); nextWord(); }
+});
 
 function gameOver(){
   phase = 'over';
@@ -636,6 +665,18 @@ function drawAnchor(c, a){
   c.beginPath(); c.moveTo(x, -5); c.quadraticCurveTo(x + 8, y / 2, x, y - 14); c.stroke();
   c.fillStyle = '#22C55E';
   for(let k = 1; k <= 3; k++){ const ly = y * k / 4; c.beginPath(); c.ellipse(x + (k % 2 ? 8 : -6), ly, 7, 4, k % 2 ? .6 : -.6, 0, 7); c.fill(); }
+  // cipó solto pendurado na argola, balançando: mostra se é curto ou comprido
+  if(!(rope && rope.a === a)){
+    const sw = Math.sin(t * 1.6 + a.sway) * a.len * .12, ey = y + 12 + a.len - 18;
+    c.lineCap = 'round';
+    c.strokeStyle = '#14532D'; c.lineWidth = 4.5;
+    c.beginPath(); c.moveTo(x, y + 12); c.quadraticCurveTo(x + sw * .4, y + 12 + a.len * .5, x + sw, ey); c.stroke();
+    c.strokeStyle = '#22C55E'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x, y + 12); c.quadraticCurveTo(x + sw * .4, y + 12 + a.len * .5, x + sw, ey); c.stroke();
+    c.fillStyle = '#16A34A';
+    c.beginPath(); c.ellipse(x + sw + 5, ey + 2, 8, 4.5, .7, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(x + sw - 5, ey + 3, 8, 4.5, -.7, 0, 7); c.fill();
+  }
   // brilho quando dá para alcançar
   if(a.glow){
     c.fillStyle = 'rgba(250,204,21,.35)'; c.beginPath(); c.arc(x, y, 26 + Math.sin(t * 8) * 3, 0, 7); c.fill();
