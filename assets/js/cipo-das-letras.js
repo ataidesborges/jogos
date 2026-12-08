@@ -456,9 +456,9 @@ function updateBeasts(dt){
   beastT -= dt;
   if(beastT <= 0 && beasts.length < 2){
     beastT = cfg.beast[0] + Math.random() * (cfg.beast[1] - cfg.beast[0]);
+    // (a arara voando foi tirada; nessas vezes não vem bicho nenhum e o leãozinho continua no mesmo ritmo)
     if(Math.random() < .55){
-      // arara: entra pela direita voando para a esquerda (com aviso antes)
-      beasts.push({kind:'arara', x:camX + W + 140, y:150 + Math.random() * 170, vx:-(140 + Math.random() * 60), warn:1.1, ph:Math.random() * 6});
+      // nada
     } else {
       // leãozinho: anda em cima de um pula-pula do chão que ainda vai aparecer
       const pad = pads.find(p => p.ground && p.x0 > camX + W * .8 && p.x1 - p.x0 > 160);
