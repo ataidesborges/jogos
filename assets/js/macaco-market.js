@@ -55,6 +55,19 @@ if(!G.hats.includes('bone')) G.hats.unshift('bone');
 if(!G.hats.includes(G.hat)) G.hat = 'bone';
 ['upg', 'st', 'depot', 'cash', 'letters', 'stats', 'mis', 'edu', 'paid'].forEach(k => { G[k] = Object.assign(freshGame()[k], G[k] || {}); });
 G.stats.soldBy = G.stats.soldBy || {};
+// entregas com bilhete (o resto fica junto de updateDelivery)
+const DELIV = {park:11, y:23.5, len:2.4, wait:150, first:45, every:[120, 180]};
+// palavras do bilhete: [singular, plural, feminino?]
+const DWORD = {banana:['BANANA', 'BANANAS', 1], milho:['MILHO', 'MILHOS'], maca:['MAÇÃ', 'MAÇÃS', 1], ovo:['OVO', 'OVOS'],
+  morango:['MORANGO', 'MORANGOS'], leite:['LEITE', 'LEITES'], pipoca:['PIPOCA', 'PIPOCAS', 1], suco:['SUCO', 'SUCOS'],
+  iogurte:['IOGURTE', 'IOGURTES'], farinha:['FARINHA', 'FARINHAS', 1], cafe:['CAFÉ', 'CAFÉS'], chocolate:['CHOCOLATE', 'CHOCOLATES'],
+  uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1]};
+const dWord = l => DWORD[l.k][l.n === 1 ? 0 : 1];
+// fala de uma linha: "duas bananas", "um milho" (gravadas com a Yasmin)
+const dSay = l => (DWORD[l.k][2] ? ['uma', 'duas', 'três'] : ['um', 'dois', 'três'])[l.n - 1] + ' ' + dWord(l).toLocaleLowerCase('pt-BR');
+let deliv = null, delivT = DELIV.first;
+// volta o caminhão que estava esperando (salvo)
+if(G.dv && G.dv.items) deliv = {phase:'wait', x:DELIV.park, items:G.dv.items, left:G.dv.left || DELIV.wait, read:!!G.dv.read};
 let dirty = false, resetting = false;
 function save(){
   if(resetting) return;
@@ -76,6 +89,8 @@ function save(){
   // o que a equipe tem na mão é guardado junto (volta para as prateleiras/depósito ao abrir)
   workers.forEach(w => { w.data.carry = w.carry.slice(); });
   // as letras do chão e a fila do caixa (para recarregar a página sem perder o que se via)
+  // caminhão da entrega esperando (volta ao recarregar)
+  if(deliv && deliv.phase !== 'out') G.dv = {items:deliv.items, left:Math.round(deliv.left), read:deliv.read}; else delete G.dv;
   G.wl = wletters.map(L => [L.ch, +L.x.toFixed(2), +L.y.toFixed(2)]);
   G.qs = places.filter(p => p.owned && p.kind === 'register').flatMap(r => r.queue.filter(c => c.state === 'queue').map(c => ({r:r.id, look:c.look, shirt:c.shirt, b:c.basket.slice(), sp:c.sp})));
   Store.save(Object.assign({}, G, {carry:player.carry, playT:Math.round(G.playT)}));
@@ -965,6 +980,78 @@ function stepAgent(a, dt, sp){
   a.walk = true;
   return !a.path.length;
 }
+// ============================================================
+// entregas com bilhete: um caminhãozinho para na rua com um pedido escrito.
+// A criança lê o bilhete (ou toca em Ouvir), junta os produtos e leva até o caminhão.
+// ============================================================
+function delivItems(){
+  // só produtos que o mercado já vende (tem prateleira)
+  const sell = [...new Set(places.filter(p => p.owned && p.kind === 'shelf').map(p => p.item))].filter(k => DWORD[k]);
+  if(!sell.length) return null;
+  const lines = Math.min(sell.length, G.mis.i < 12 ? (Math.random() < .5 ? 1 : 2) : Math.random() < .4 ? 3 : 2);
+  const ks = sell.sort(() => Math.random() - .5).slice(0, lines), cap = mm.cap();
+  let room = cap;
+  const items = ks.map((k, i) => { const n = Math.max(1, Math.min(3, room - (ks.length - 1 - i), 1 + Math.floor(Math.random() * 3))); room -= n; return {k, n, got:0}; }).filter(l => l.n > 0);
+  return items.length ? items : null;
+}
+function delivRect(){ return {x:deliv.x, y:DELIV.y - .4, w:DELIV.len, h:.8}; }
+function delivNear(){ return deliv && deliv.phase === 'wait' && rectDist(delivRect(), player.x, player.y) < 1.15; }
+function delivText(){ return deliv.items.map(dSay).join(' e '); }
+function updateDelivery(dt){
+  if(!deliv){
+    if(G.mis.i < 6) return;
+    delivT -= dt;
+    if(delivT > 0) return;
+    const items = delivItems();
+    if(!items){ delivT = 30; return; }
+    deliv = {phase:'in', x:-6, items, left:DELIV.wait, read:false};
+    sfx('pick');
+    return;
+  }
+  if(deliv.phase === 'in'){ deliv.x = Math.min(DELIV.park, deliv.x + dt * 5); if(deliv.x >= DELIV.park) deliv.phase = 'wait'; return; }
+  if(deliv.phase === 'out'){ deliv.x += dt * 6; if(deliv.x > MM.GW + 6){ deliv = null; delete G.dv; delivT = rnd(...DELIV.every); dirty = true; } return; }
+  // esperando: a paciência acaba e ele vai embora (sem castigo)
+  deliv.left -= dt;
+  if(deliv.left <= 0){ deliv.phase = 'out'; return; }
+  if(!delivNear()) return;
+  if(!offer) offer = {kind:'deliv'};
+  if(!deliv.read || player.cd > 0) return;
+  const l = deliv.items.find(l => l.got < l.n && player.carry.includes(l.k));
+  if(!l) return;
+  player.carry.splice(player.carry.lastIndexOf(l.k), 1); l.got++;
+  player.cd = .14; act('stock', .3); sfx('put'); dirty = true;
+  const from = stackTop(player, 'macaco', HPLAYER(), 1), to = P(deliv.x + DELIV.len / 2, DELIV.y, 34);
+  fly(l.k, () => from, () => to, .26);
+  player.squash = Math.max(player.squash || 0, .35);
+  if(deliv.items.every(x => x.got >= x.n)){
+    // pedido completo: dinheiro em dobro e letras de presente (as que faltam para a palavra do desafio)
+    const v = deliv.items.reduce((s, x) => s + (MM.PRODUCTS[x.k].p || 10) * x.n, 0) * 2 + 15;
+    G.money += v; G.stats.earned += v; emit('earn', v);
+    flyTo(deliv.x + DELIV.len / 2, DELIV.y - .6, 'money', 'money', Math.min(8, 3 + (v / 20 | 0)));
+    floatText(deliv.x + DELIV.len / 2, DELIV.y - .6, '+💰' + v, '#15803D', 70);
+    for(let i = 0; i < 2; i++) spawnLetter(null, {x:deliv.x + .5, y:DELIV.y - 2.2, w:1, h:1});
+    sfx('win'); confettiAt(deliv.x + DELIV.len / 2, DELIV.y - .6, 26); player.act = 'cheer'; player.actT = 1;
+    deliv.phase = 'out'; delete G.dv; G.delivN = (G.delivN || 0) + 1;
+    setTimeout(paintMoney, 450);
+  }
+}
+// bilhete (painel)
+function delivHTML(){
+  const lines = deliv.items.map(l => `<li class="${l.got >= l.n ? 'ok' : ''}"><b>${l.n}</b> ${dWord(l)}${l.got ? `<small>${Math.min(l.got, l.n)}/${l.n}</small>` : ''}</li>`).join('');
+  return `<div class="mm-note"><div class="mm-notepaper"><p class="mm-notehi">Pedido</p><ul>${lines}</ul><p class="mm-notesig">Obrigado! 🚚</p></div>
+    <button type="button" class="mm-big mm-alt mm-notesay">🔊 Ouvir</button>
+    <button type="button" class="mm-big mm-play mm-noteok">✔️ Vou buscar!</button></div>`;
+}
+function openDeliv(){
+  if(!deliv) return;
+  deliv.read = true; dirty = true;
+  currentPanel = 'deliv'; panel.classList.remove('edu'); panel.classList.add('show');
+  panelTitle.textContent = '📝 Bilhete da entrega';
+  panelBody.innerHTML = delivHTML();
+  panelBody.querySelector('.mm-notesay').addEventListener('click', () => say(delivText(), undefined, true));
+  panelBody.querySelector('.mm-noteok').addEventListener('click', closePanel);
+}
+
 function updateCustomers(dt){
   const sh = shelvesOwned().length;
   const maxC = Math.min(22, 3 + sh * 2);
@@ -1612,6 +1699,24 @@ function drawScene(){
       if(born < 1) c.restore();
     });
   });
+  // caminhão das entregas (na rua) e o pedido em cima dele
+  if(deliv){
+    const dx = deliv.x, dy = DELIV.y;
+    box(dx, dy - .4, dx + DELIV.len, dy + .4, 50, () => ART.truck(c, dx, dy, DELIV.len, time, deliv.phase !== 'wait'));
+    if(deliv.phase === 'wait') over.push(() => {
+      const [sx, sy] = P(dx + DELIV.len / 2, dy, 92);
+      if(!deliv.read){ const b = Math.sin(time * 5) * 3; ART.rr(c, sx - 14, sy - 18 + b, 28, 32, 5, '#FFFBEB', ART.OUT, 2); c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('📝', sx, sy - 2 + b); c.textBaseline = 'alphabetic'; }
+      else {
+        const rest = deliv.items.filter(l => l.got < l.n), lh = 16, w = 108, h = rest.length * lh + 10;
+        ART.rr(c, sx - w / 2, sy - h, w, h, 7, '#FFFBEB', ART.OUT, 2);
+        c.font = '800 12px Nunito, sans-serif'; c.textAlign = 'left'; c.fillStyle = '#7C2D12';
+        rest.forEach((l, i) => c.fillText(`${l.n - l.got} ${DWORD[l.k][l.n - l.got === 1 ? 0 : 1]}`, sx - w / 2 + 8, sy - h + 17 + i * lh));
+      }
+      // paciência do caminhão
+      const k = Math.max(0, deliv.left / DELIV.wait);
+      ART.rr(c, sx - 22, sy + 4, 44, 5, 2.5, 'rgba(31,41,55,.5)'); ART.rr(c, sx - 22, sy + 4, 44 * k, 5, 2.5, k > .3 ? '#69C442' : '#F59E0B');
+    });
+  }
   dirts.forEach(d => { if(vis(d.x, d.y)) pt(d.x, d.y, 1, () => { const [sx, sy] = P(d.x, d.y); ART.dirt(c, sx, sy, d.v, time); }); });
   wletters.forEach(Lt => pt(Lt.x, Lt.y, 90, () => ART.letter(c, Lt, time)));
   customers.forEach(cu => { if(vis(cu.x, cu.y)) pt(cu.x, cu.y, 80, () => {
@@ -1781,6 +1886,7 @@ function update(dt){
     if(G.bonusT > 0){ G.bonusT = Math.max(0, G.bonusT - dt); }
     playerInteract(dt);
     updatePads(dt);
+    updateDelivery(dt);
     updateLetters(dt);
     updateDirt(dt);
     updateProduction(dt);
@@ -1842,6 +1948,7 @@ function paintAct(){
   const o = state === 'play' && !panelOpen() ? offer : null;
   let txt = '';
   if(o && o.kind === 'booth') txt = '🔤 Abrir o Desafio das Palavras';
+  else if(o && o.kind === 'deliv') txt = deliv && deliv.read ? '📝 Ver o bilhete' : '📝 Ler o bilhete';
   else if(o && o.kind === 'lock') txt = `🔒 ${o.p.name}<b>Antes: ${o.need}</b>`;
   else if(o && o.kind === 'esc') txt = `✏️ Escrever ${o.w}<b>ganhe 💰 ${escPrize(o.w)}</b>`;
   else if(o && o.kind === 'pad'){
@@ -1857,6 +1964,7 @@ function paintAct(){
 function useAct(){
   const o = offer; if(!o || state !== 'play' || panelOpen()) return;
   if(o.kind === 'booth') openPanel('edu');
+  else if(o.kind === 'deliv') openDeliv();
   else if(o.kind === 'esc') openEsc(o);
   else if(o.kind === 'pad' && G.money > 0){ o.p.go = true; sfx('coin'); }
 }
@@ -1967,5 +2075,5 @@ resize(); snapCam(); paintHud(); paintStart();
 requestAnimationFrame(frame);
 
 // para os testes
-window.MMG = {get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
+window.MMG = {get deliv(){ return deliv; }, openDeliv, get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
 })();

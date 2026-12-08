@@ -1024,6 +1024,27 @@ function deco(c, d, t){
     rr(c, x - 2, y - 56, 4, 56, 2, '#374151', OUT, 1.5); ell(c, x, y - 58, 7, 7, '#FFF3B0', OUT, 2);
   }
 }
+// caminhãozinho das entregas: ocupa x..x+len no eixo da rua (y no meio da faixa); a cabine vai na frente (+x)
+function truck(c, x, y, len, t, moving){
+  const b = moving ? Math.abs(Math.sin(t * 18)) * 1.2 : 0;
+  const [sx, sy] = P(x + len / 2, y);
+  shadow(c, sx, sy + 4, 46, 14, .25);
+  c.save(); c.translate(0, -b);
+  // rodas de trás (atrás da carroceria)
+  for(const k of [.45, len - .45]){ const [wx, wy] = P(x + k, y - .36); ell(c, wx, wy - 5, 6, 6, '#1F2937', OUT, 2); }
+  // carroceria
+  box(c, x, y - .36, len - .78, .72, 40, '#FFFFFF', '#F1F5F9', '#CBD5E1', 6);
+  poly(c, [P(x, y + .36, 18), P(x + len - .78, y + .36, 18), P(x + len - .78, y + .36, 26), P(x, y + .36, 26)], '#22A447');
+  // caixa desenhada na lateral
+  const [bx, by] = P(x + (len - .78) / 2, y + .36, 32); rr(c, bx - 9, by - 7, 18, 13, 2, '#E9B949', OUT, 1.5); c.strokeStyle = OUT; c.lineWidth = 1.2; c.beginPath(); c.moveTo(bx, by - 7); c.lineTo(bx, by + 6); c.stroke();
+  // cabine
+  box(c, x + len - .76, y - .34, .76, .68, 30, '#FDBA74', '#F97316', '#EA580C', 6);
+  poly(c, [P(x + len, y - .26, 20), P(x + len, y + .26, 20), P(x + len, y + .22, 31), P(x + len, y - .22, 31)], '#BFE6FF', OUT, 1.5);
+  poly(c, [P(x + len - .7, y + .34, 22), P(x + len - .2, y + .34, 22), P(x + len - .2, y + .34, 31), P(x + len - .7, y + .34, 31)], '#BFE6FF', OUT, 1.5);
+  // rodas da frente
+  for(const k of [.45, len - .45]){ const [wx, wy] = P(x + k, y + .36); ell(c, wx, wy - 5, 7, 7, '#1F2937', OUT, 2); ell(c, wx, wy - 5, 2.6, 2.6, '#9CA3AF'); }
+  c.restore();
+}
 // placa de compra no chão
 function pad(c, p, t, price, gems, afford, fill){
   const x0 = p.x + .08, y0 = p.y + .08, x1 = p.x + p.w - .08, y1 = p.y + p.h - .08;
@@ -1136,5 +1157,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();
