@@ -169,6 +169,17 @@ const ICON_DRAW = {
     rr(c, 23, 34, 18, 11, 3, '#FFF8EC', OUT, 1.8);
     ell(c, 32, 39.5, 3.4, 3.4, '#7C3AED');
   },
+  // reserva até chegarem os ícones desenhados (p-pao, p-queijo)
+  pao(c){
+    c.beginPath(); c.ellipse(32, 36, 24, 13, -.25, 0, 7); c.fillStyle = '#E0A050'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
+    ell(c, 30, 32, 17, 6, '#F2C27A');
+    c.strokeStyle = '#B9752F'; c.lineWidth = 2.5; for(const dx of [-10, 0, 10]){ c.beginPath(); c.moveTo(32 + dx - 4, 34 - dx * .25 + 3); c.lineTo(32 + dx + 4, 34 - dx * .25 - 4); c.stroke(); }
+  },
+  queijo(c){
+    poly(c, [[10, 42], [52, 28], [54, 44], [12, 54]], '#F5B82E', OUT, 3);
+    poly(c, [[10, 42], [52, 28], [40, 20]], '#FFD95A', OUT, 3);
+    for(const [x, y, r] of [[24, 45, 3], [38, 41, 4], [46, 46, 2.5], [33, 30, 2.5]]) ell(c, x, y, r, r * .8, '#D99A16');
+  },
   dinheiro(c){
     for(let i = 0; i < 3; i++){
       rr(c, 12, 34 - i * 7, 40, 16, 3, i === 2 ? '#6BD35A' : '#4DB33D', OUT, 2.5);
@@ -911,7 +922,7 @@ function register(c, r, t, cash){
   }
 }
 // ---------- máquina ----------
-const MACHINE_COLOR = {pipoca:'#E8343F', suco:'#FF9F1C', iogurte:'#F472B6', farinha:'#C2A878', cafe:'#7A4520', geleia:'#7C3AED'};
+const MACHINE_COLOR = {pipoca:'#E8343F', suco:'#FF9F1C', iogurte:'#F472B6', farinha:'#C2A878', cafe:'#7A4520', geleia:'#7C3AED', queijo:'#EAB308', pao:'#B45309'};
 function machine(c, m, t){
   if(CEN.ok) return machine2(c, m, t);
   const col = MACHINE_COLOR[m.item] || '#64748B';

@@ -61,7 +61,7 @@ const DELIV = {park:11, y:23.5, len:2.4, wait:150, first:45, every:[120, 180]};
 const DWORD = {banana:['BANANA', 'BANANAS', 1], milho:['MILHO', 'MILHOS'], maca:['MAÇÃ', 'MAÇÃS', 1], ovo:['OVO', 'OVOS'],
   morango:['MORANGO', 'MORANGOS'], leite:['LEITE', 'LEITES'], pipoca:['PIPOCA', 'PIPOCAS', 1], suco:['SUCO', 'SUCOS'],
   iogurte:['IOGURTE', 'IOGURTES'], farinha:['FARINHA', 'FARINHAS', 1], cafe:['CAFÉ', 'CAFÉS'], chocolate:['CHOCOLATE', 'CHOCOLATES'],
-  uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1]};
+  uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1], queijo:['QUEIJO', 'QUEIJOS'], pao:['PÃO', 'PÃES']};
 const dWord = l => DWORD[l.k][l.n === 1 ? 0 : 1];
 // a criança já passou do 1º nível do desafio (palavras curtas): os clientes pedem por escrito
 const readsWords = () => !!(G.edu && G.edu.v2 && G.edu.lvl >= 1);

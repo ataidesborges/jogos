@@ -25,6 +25,9 @@ MM.PRODUCTS = {
   chocolate:{n:'Chocolate', p:42},
   uva:      {n:'Uva',      p:18},
   geleia:   {n:'Geleia',   p:48, from:'uva'},
+  // produtos novos (2026-12-08): no mercado novo, depois da parreira
+  queijo:   {n:'Queijo',   p:44, from:'leite'},
+  pao:      {n:'Pão',      p:46, from:'farinha'},
 };
 
 // ---------- lugares do mapa ----------
@@ -76,6 +79,11 @@ MM.PLACES = [
   {id:'uva1', kind:'field', item:'uva', look:'vine', name:'Parreira', x:2, y:2, w:2, h:1, max:6, grow:3, cost:5800, req:['sh_uva']},
   {id:'sh_geleia', kind:'shelf', item:'geleia', name:'Prateleira de geleia', x:14, y:2, w:2, h:1, cost:6500, req:['uva1']},
   {id:'m_geleia', kind:'machine', item:'geleia', name:'Máquina de geleia', x:26, y:2, w:2, h:2, cost:7500, gems:10, req:['sh_geleia']},
+  // queijaria (leite → queijo) e padaria (farinha → pão)
+  {id:'sh_queijo', kind:'shelf', item:'queijo', name:'Prateleira de queijo', x:17, y:2, w:2, h:1, cost:6000, req:['zoneD', 'vaca1']},
+  {id:'m_queijo', kind:'machine', item:'queijo', name:'Queijaria', x:26, y:4, w:2, h:2, cost:7000, gems:9, req:['sh_queijo']},
+  {id:'sh_pao', kind:'shelf', item:'pao', name:'Prateleira de pão', x:20, y:2, w:2, h:1, cost:6500, req:['zoneD', 'm_farinha']},
+  {id:'m_pao', kind:'machine', item:'pao', name:'Padaria', x:26, y:0, w:2, h:2, cost:8000, gems:10, req:['sh_pao']},
 ];
 // tudo o que se compra custa 💎 (para a criança ir ao Desafio das Palavras):
 // o dobro do que era, e pelo menos √preço / 6 (25 → 1, 300 → 3, 1100 → 6, 4800 → 12)
@@ -123,7 +131,7 @@ MM.CUSTOMER_LOOKS = ['menino', 'menina', 'menino2', 'menina2', 'tartaruga', 'gua
 // ---------- personagens (atlas assets/images/mercadinho/elenco.webp; poses e âncoras em mm-elenco.js) ----------
 // altura de cada um na tela (número x fator do jogo): o Tio Tatá ("macaco") é o mais alto
 MM.CAST_H = {macaco:189, coelha:175, macaca:164, cachorro:159, gato:157, capivara:138, menino:120, robo:119, menino2:117, menina:116, menina2:112, tartaruga:101, papagaio:99, guaxinim:98, pinguim:94};
-MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612081500';
+MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612081650';
 MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612081600';
 
 // ---------- missões ----------
@@ -166,7 +174,7 @@ MM.DAILY = [
   {t:'Contrate ou melhore 1 ajudante', evs:['hire', 'upgrade'], n:[1, 1, 1, 1], r:[{m:40}, {m:80}, {m:150}, {m:300}]},
 ];
 MM.DAILY_ALL = {g:1};   // prêmio extra por cumprir as 5 do dia
-MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia'};
+MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia', queijo:'queijos', pao:'pães'};
 
 // ---------- modo livre (depois da missão 24): objetivos que se repetem, cada vez um pouco maiores ----------
 MM.FREE = [
