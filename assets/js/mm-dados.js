@@ -77,6 +77,9 @@ MM.PLACES = [
   {id:'sh_geleia', kind:'shelf', item:'geleia', name:'Prateleira de geleia', x:14, y:2, w:2, h:1, cost:6500, req:['uva1']},
   {id:'m_geleia', kind:'machine', item:'geleia', name:'Máquina de geleia', x:26, y:2, w:2, h:2, cost:7500, gems:10, req:['sh_geleia']},
 ];
+// tudo o que se compra custa 💎 (para a criança ir ao Desafio das Palavras):
+// o dobro do que era, e pelo menos √preço / 6 (25 → 1, 300 → 3, 1100 → 6, 4800 → 12)
+MM.PLACES.forEach(p => { if(p.cost) p.gems = Math.max((p.gems || 0) * 2, Math.ceil(Math.sqrt(p.cost) / 6)); });
 // buracos na cerca (portas): embaixo (clientes), à esquerda (plantações), à direita (máquinas)
 MM.DOORS = [[13, 19], [14, 19], [20, 19], [21, 19], [9, 14], [9, 15], [24, 13], [24, 14], [9, 2], [9, 3], [24, 2], [24, 3]]; // as 4 últimas: mercado novo
 MM.ROAD_Y = 23; // rua: y 23 e 24 (calçada em 22 e 25)
@@ -86,12 +89,12 @@ MM.DEPOT_EACH = 12; // de cada produto
 
 // ---------- melhorias ----------
 MM.UPGRADES = [
-  {id:'speed', icon:'👟', name:'Velocidade', desc:'O macaquinho anda mais rápido', cost:[40, 120, 300, 700, 1500]},
-  {id:'cap', icon:'🧺', name:'Capacidade', desc:'Carrega mais produtos de uma vez', cost:[50, 150, 350, 800, 1600]},
-  {id:'prod', icon:'🌱', name:'Produtividade', desc:'As plantações crescem mais rápido', cost:[100, 300, 700, 1500, 3000]},
-  {id:'wspeed', icon:'⚡', name:'Velocidade da equipe', desc:'Os funcionários trabalham mais rápido', cost:[200, 500, 1000, 2000, 4000], need:'worker'},
-  {id:'stamina', icon:'💪', name:'Resistência', desc:'A equipe descansa menos', cost:[150, 400, 900, 1800, 3500], need:'worker'},
-  {id:'mcap', icon:'⚙️', name:'Capacidade das máquinas', desc:'Máquinas guardam e fazem mais', cost:[300, 800, 1600, 3000, 5000], need:'machine'},
+  {id:'speed', icon:'👟', name:'Velocidade', desc:'O macaquinho anda mais rápido', cost:[40, 120, 300, 700, 1500], gems:[1, 2, 3, 4, 5]},
+  {id:'cap', icon:'🧺', name:'Capacidade', desc:'Carrega mais produtos de uma vez', cost:[50, 150, 350, 800, 1600], gems:[1, 2, 3, 4, 5]},
+  {id:'prod', icon:'🌱', name:'Produtividade', desc:'As plantações crescem mais rápido', cost:[100, 300, 700, 1500, 3000], gems:[1, 2, 3, 4, 5]},
+  {id:'wspeed', icon:'⚡', name:'Velocidade da equipe', desc:'Os funcionários trabalham mais rápido', cost:[200, 500, 1000, 2000, 4000], gems:[2, 3, 4, 5, 6], need:'worker'},
+  {id:'stamina', icon:'💪', name:'Resistência', desc:'A equipe descansa menos', cost:[150, 400, 900, 1800, 3500], gems:[2, 3, 4, 5, 6], need:'worker'},
+  {id:'mcap', icon:'⚙️', name:'Capacidade das máquinas', desc:'Máquinas guardam e fazem mais', cost:[300, 800, 1600, 3000, 5000], gems:[2, 3, 4, 5, 6], need:'machine'},
 ];
 MM.upg = {
   speed: l => 3.3 + .45 * l,           // quadradinhos por segundo
@@ -107,10 +110,10 @@ MM.upg = {
 // ---------- equipe ----------
 // who: personagem de cada função (o 2º caixa em diante é a Coelha atendente)
 MM.ROLES = {
-  caixa:     {name:'Caixa', icon:'🧾', who:['cachorro', 'coelha'], whoName:['Cachorro', 'Coelha'], desc:'Fica no caixa e cobra os clientes', cost:[120, 450, 1200], gems:[1, 2, 3], color:'#2563EB'},
-  agricultor:{name:'Agricultora', icon:'🌾', who:['macaca'], whoName:['Macaca'], desc:'Colhe nas plantações', cost:[150, 450, 1000, 2000], gems:[1, 2, 3, 4], color:'#16A34A', cap:3},
-  repositor: {name:'Repositor', icon:'📦', who:['gato'], whoName:['Gato'], desc:'Leva do depósito para as prateleiras', cost:[300, 900, 2000], gems:[1, 2, 3], color:'#EA580C', cap:5, need:'depot'},
-  auxiliar:  {name:'Auxiliar', icon:'🛒', who:['capivara'], whoName:['Capivara'], desc:'Abastece as máquinas e leva o que elas fazem', cost:[400, 1200, 2600], gems:[2, 3, 4], color:'#9333EA', cap:4, need:'machine'},
+  caixa:     {name:'Caixa', icon:'🧾', who:['cachorro', 'coelha'], whoName:['Cachorro', 'Coelha'], desc:'Fica no caixa e cobra os clientes', cost:[120, 450, 1200], gems:[2, 4, 6], color:'#2563EB'},
+  agricultor:{name:'Agricultora', icon:'🌾', who:['macaca'], whoName:['Macaca'], desc:'Colhe nas plantações', cost:[150, 450, 1000, 2000], gems:[2, 4, 6, 8], color:'#16A34A', cap:3},
+  repositor: {name:'Repositor', icon:'📦', who:['gato'], whoName:['Gato'], desc:'Leva do depósito para as prateleiras', cost:[300, 900, 2000], gems:[2, 4, 6], color:'#EA580C', cap:5, need:'depot'},
+  auxiliar:  {name:'Auxiliar', icon:'🛒', who:['capivara'], whoName:['Capivara'], desc:'Abastece as máquinas e leva o que elas fazem', cost:[400, 1200, 2600], gems:[4, 6, 8], color:'#9333EA', cap:4, need:'machine'},
 };
 MM.WORKER_LEVELS = [0, 10, 25, 50, 90]; // viagens para subir de nível (nível 1..5)
 
@@ -140,7 +143,7 @@ MM.MISSIONS = [
   {t:'Forme 5 palavras', ev:'word', n:5, r:{m:100, g:2}, go:'booth'},
   {t:'Construa uma máquina', ev:'unlock:m_pipoca', n:1, r:{m:150, g:1}, go:'pad:m_pipoca'},
   {t:'Ganhe 💰 1000', ev:'earn', n:1000, r:{m:200, g:1}, go:'register'},
-  {t:'Monte 3 palavras com sílabas', ev:'syl', n:3, r:{m:120, g:2}, go:'booth'},
+  {t:'Forme 8 palavras', ev:'word', n:8, r:{m:120, g:2}, go:'booth'},
   {t:'Venda 30 pipocas', ev:'sell:pipoca', n:30, r:{m:250}, go:'register'},
   {t:'Tenha 4 funcionários', ev:'staff', n:4, r:{m:300, g:2}, go:'team', abs:true},
   {t:'Forme 15 palavras', ev:'word', n:15, r:{m:300, g:3}, go:'booth'},

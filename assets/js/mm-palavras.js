@@ -7,14 +7,12 @@
 //         5 palavras maiores · 6 sílabas · 7 vocabulário (depois: modo livre)
 // ============================================================
 const MMEdu = (function(){
+// o desafio é só formar palavras com as letras pegas pelo mercado (vogais, consoantes,
+// sílabas e leitura saíram em 2026-12-08)
 const LEVELS = [
-  {name:'Vogais', icon:'🅰️', type:'vowel', goal:4},
-  {name:'Consoantes', icon:'🅱️', type:'cons', goal:4},
   {name:'Palavras curtas', icon:'🔤', type:'form', min:3, max:3, goal:3},
   {name:'4 e 5 letras', icon:'📝', type:'form', min:4, max:5, goal:4},
   {name:'Palavras maiores', icon:'📚', type:'form', min:6, max:9, goal:4},
-  {name:'Sílabas', icon:'🧩', type:'syl', goal:4},
-  {name:'Vocabulário', icon:'🖼️', type:'vocab', goal:5},
 ];
 const VOW = 'AEIOU';
 const plain = w => /^[A-Z]+$/.test(w.word);
@@ -24,11 +22,48 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 let G = null, E = null, H = null, body = null, title = null, isOpen = false, tab = 'pal';
 let ch = null, chS = null; // desafio atual (palavras) e o das sílabas
 let hintNext = false, celebrating = null;
+// errou: perde o 💎 desta palavra e espera a próxima (segundos)
+const WAIT = 20;
+let failed = null, tick = null;
+const waitKey = () => tab === 'syl' ? 'waitS' : 'waitP';
+function waitLeft(k){ return Math.max(0, Math.ceil((((E && E[k || waitKey()]) || 0) - Date.now()) / 1000)); }
+function startTick(){
+  if(tick) return;
+  tick = setInterval(() => {
+    const left = waitLeft('waitP') || waitLeft('waitS');
+    if(isOpen && !celebrating && tab !== 'stats') render();
+    H.paint && H.paint();
+    if(!left){ clearInterval(tick); tick = null; failed = null; if(isOpen && !celebrating){ render(); sayChallenge(); } }
+  }, 1000);
+}
+function fail(c){
+  const k = waitKey();
+  E[k] = Date.now() + WAIT * 1000;
+  failed = {type:c.type, word:c.word, art:c.art, ans:c.ans};
+  // a próxima palavra já fica sorteada (só aparece quando acabar a espera)
+  if(tab === 'syl') chS = E.curS = makeSyl(); else ch = E.cur = makeChallenge();
+  hintNext = false; H.sfx('bad');
+  setTimeout(() => say(c.type === 'vowel' || c.type === 'cons' ? `Ops! ${c.word.toLowerCase()} começa com ${c.ans.toLowerCase()}` : `Ops! A palavra era ${c.word.toLowerCase()}`), 250);
+  H.save(); render(); startTick();
+}
+function waitHTML(){
+  const left = waitLeft(), f = failed && failed.type ? failed : null;
+  const ans = f ? (f.type === 'vowel' || f.type === 'cons' ? `<b>${f.word}</b> começa com <b>${f.ans}</b>` : `A palavra era <b>${f.word}</b>`) : '';
+  return `<div class="mme-q mme-wait">
+    <div class="mme-ask">Não foi dessa vez!</div>
+    ${f ? `<img class="mme-pic" src="${f.art}" alt=""><p class="mme-waitans">${ans}</p>` : ''}
+    <p class="mme-waitmsg">Você perdeu o 💎 desta palavra.<br>Uma nova palavra aparece em</p>
+    <div class="mme-waitt">${left}s</div>
+    <button class="mm-big mm-alt mme-back">🛒 Voltar ao mercado</button></div>`;
+}
 
 function init(g, hooks){
   G = g; H = hooks;
   E = G.edu = Object.assign({lvl:0, done:0, words:0, syl:0, quiz:0, learned:[], vowels:[], cons:[], recent:[], hats:0}, G.edu || {});
-  ch = E.cur || null; chS = E.curS || null;
+  // salvamentos antigos (7 níveis): 0-2 → curtas, 3 → 4 e 5 letras, 4 → maiores, 5+ → todos completos
+  if(!E.v2){ const o = E.lvl || 0; E.lvl = o <= 2 ? 0 : o === 3 ? 1 : o === 4 ? 2 : 3; if(o <= 2 || o >= 5) E.done = 0; E.play = null; E.v2 = true; if(E.cur && E.cur.type !== 'form') E.cur = null; }
+  ch = E.cur || null; chS = null; tab = 'pal';
+  if(waitLeft('waitP') || waitLeft('waitS')) startTick();
 }
 const words = () => (typeof ALL_WORDS !== 'undefined' ? ALL_WORDS : []);
 function fresh(list){
@@ -46,7 +81,7 @@ function levelFor(){
 function makeChallenge(li){
   if(li === undefined) li = levelFor();
   let L = LEVELS[li];
-  if(E.lvl >= LEVELS.length) L = LEVELS[pick([3, 4, 5, 6])];
+  if(E.lvl >= LEVELS.length) L = LEVELS[pick([0, 1, 2, 2])];
   const W = words();
   if(L.type === 'vowel'){
     const w = fresh(W.filter(x => VOW.includes(base(x.word[0])) && x.word.length <= 7));
@@ -97,8 +132,8 @@ function neededLetters(){
 function open(b, t){
   body = b; title = t; isOpen = true;
   if(!ch) ch = E.cur = makeChallenge();
-  if(!chS) chS = E.curS = makeSyl();
   celebrating = null; hintNext = false;
+  if(waitLeft('waitP') || waitLeft('waitS')) startTick();
   render();
   setTimeout(sayChallenge, 250);
 }
@@ -110,7 +145,7 @@ function close(){
 function sayChallenge(){
   if(!isOpen) return;
   const c = tab === 'syl' ? chS : ch;
-  if(!c) return;
+  if(!c || waitLeft()) return;
   if(c.type === 'vowel') say('Com que vogal começa ' + c.word.toLowerCase() + '?');
   else if(c.type === 'cons' || c.type === 'form' || c.type === 'syl') say(c.word.toLowerCase());
 }
@@ -121,10 +156,10 @@ function render(){
   title.textContent = '🔤 Desafio das Palavras';
   const tabs = `<div class="mme-tabs">
     <button class="${tab === 'pal' ? 'on' : ''}" data-tab="pal">🔤 Palavras</button>
-    <button class="${tab === 'syl' ? 'on' : ''}" data-tab="syl">🧩 Monte as sílabas</button>
     <button class="${tab === 'stats' ? 'on' : ''}" data-tab="stats">📊 Painel</button></div>`;
   let h = '';
   if(celebrating) h = celebrateHTML();
+  else if(tab !== 'stats' && waitLeft()) h = (tab === 'pal' ? levelsHTML() : '') + waitHTML();
   else if(tab === 'pal') h = levelsHTML() + tutor(ch) + challengeHTML(ch);
   else if(tab === 'syl') h = tutor(chS) + challengeHTML(chS);
   else h = tutor(null) + statsHTML();
@@ -182,9 +217,7 @@ function challengeHTML(c){
     const slots = c.word.split('').map((x, i) => `<span class="mme-slot ${i < c.placed ? 'on' : ''}">${i < c.placed ? x : ''}</span>`).join('');
     let tray;
     if(miss.length){
-      const mu = [...new Set(miss)];
       tray = `<div class="mme-missing"><p>Faltam ${miss.length === 1 ? 'a letra' : 'as letras'} <b>${miss.join(', ')}</b>. Procure as letras com ⭐ pelo mercado!</p>
-        <div class="mme-buyrow">${mu.map(x => `<button class="mme-buyl" data-buy="${x}" ${G.money < 5 ? 'disabled' : ''}>Comprar ${x} · 💰5</button>`).join('')}</div>
         <button class="mm-big mm-play mme-go">🔍 Procurar letras</button></div>`;
     }else{
       // as letras da palavra (que já estão na mochila) + 2 a mais, embaralhadas
@@ -214,8 +247,6 @@ function statsHTML(){
     <div class="mme-cards">
       <div><b>${E.words}</b><small>palavras formadas</small></div>
       <div><b>${G.stats.letters || 0}</b><small>letras coletadas</small></div>
-      <div><b>${E.syl}</b><small>sílabas montadas</small></div>
-      <div><b>${E.quiz}</b><small>acertos de letras e leitura</small></div>
     </div>
     <h4>Vogais identificadas</h4><div class="mme-abc">${vow}</div>
     <h4>Consoantes identificadas</h4><div class="mme-abc">${cons}</div>
@@ -265,14 +296,11 @@ function answerOpt(b, c){
     if(c.type === 'cons' && !E.cons.includes(c.ans)) E.cons.push(c.ans);
     E.quiz++;
     setTimeout(() => win(c), 350);
-  }else{
-    shake(b); b.disabled = true;
-    if(c.type !== 'vocab') say(b.dataset.o.toLowerCase());
-  }
+  }else{ shake(b); body.querySelectorAll('.mme-opt').forEach(x => x.disabled = true); setTimeout(() => fail(c), 500); }
 }
 function tapLetter(b, c){
   const t = c.tray[+b.dataset.t], next = c.word[c.placed];
-  if(t.x !== next){ shake(b); say(t.x.toLowerCase()); return; }
+  if(t.x !== next){ shake(b); body.querySelectorAll('[data-t]').forEach(x => x.disabled = true); setTimeout(() => fail(c), 500); return; }
   t.used = true; c.placed++; hintNext = false; H.sfx('pick');
   if(VOW.includes(t.x)){ if(!E.vowels.includes(t.x)) E.vowels.push(t.x); } else if(!E.cons.includes(t.x)) E.cons.push(t.x);
   if(c.placed >= c.word.length){
@@ -283,7 +311,7 @@ function tapLetter(b, c){
 }
 function tapSyl(b, c){
   const t = c.order[+b.dataset.s], next = c.syl[c.placed];
-  if(t.s !== next){ shake(b); speakS(t.s); return; }
+  if(t.s !== next){ shake(b); body.querySelectorAll('[data-s]').forEach(x => x.disabled = true); setTimeout(() => fail(c), 500); return; }
   t.used = true; c.placed++; hintNext = false; H.sfx('pick'); speakS(t.s);
   if(c.placed >= c.syl.length){ render(); setTimeout(() => win(c), 450); }
   else render();
@@ -356,5 +384,5 @@ function onLetter(ch2){
   if(isOpen && !celebrating) render();
 }
 function onEvent(){}
-return {init, open, close, neededLetters, onLetter, onEvent, get isOpen(){ return isOpen; }, LEVELS, get state(){ return E; }, get cur(){ return ch; }, get curS(){ return chS; }, render};
+return {waitLeft:() => waitLeft('waitP'), init, open, close, neededLetters, onLetter, onEvent, get isOpen(){ return isOpen; }, LEVELS, get state(){ return E; }, get cur(){ return ch; }, get curS(){ return chS; }, render};
 })();

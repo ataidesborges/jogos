@@ -616,7 +616,7 @@ function tapTo(px, py){
   const path = findPath(player.x, player.y, x, y);
   if(!path || !path.length){ player.walk = null; return; }
   if(!isBlocked(x | 0, y | 0)) path[path.length - 1] = [x, y];
-  player.walk = path; player.walkTo = [x, y]; player.walkStuck = 0;
+  player.walk = path; player.walkTo = [x, y]; player.walkStuck = 0; player.toBooth = false;
   // tocou numa plantação: no caminho até ela, ele não colhe das outras (não enche a mão de banana indo ao milho)
   player.tapField = places.find(p => p.owned && p.kind === 'field' && rectDist(p, x, y) < .6) || treeAt(X, Y);
   // tocou na copa de uma árvore (que fica bem acima do chão): vai até a árvore
@@ -635,7 +635,7 @@ function treeAt(X, Y){
 function movePlayer(dt){
   let [sx, sy] = panelOpen() ? [0, 0] : inputVec();
   let [wx, wy] = screenToWorldDir(sx, sy);
-  if(Math.hypot(sx, sy) > .1){ player.walk = null; player.tapField = null; }
+  if(Math.hypot(sx, sy) > .1){ player.walk = null; player.tapField = null; player.toBooth = false; }
   else if(panelOpen()) player.walk = null;
   else if(player.walk){
     let n = player.walk[0];
@@ -782,6 +782,8 @@ function playerInteract(dt){
   // (só abre quando o Chico para na barraquinha: passar perto não atrapalha)
   const atBooth = near.some(p => p.kind === 'booth');
   if(atBooth) offer = {kind:'booth'};
+  // chegou à barraca pelo botão Palavras: abre o desafio
+  if(atBooth && player.toBooth && state === 'play' && !panelOpen()){ player.toBooth = false; player.walk = null; openPanel('edu'); }
   else if(G.mis.i >= 1) escNear(near);
   // caixa: pegar o dinheiro e cobrar
   places.filter(p => p.owned && p.kind === 'register').forEach(r => {
@@ -1271,8 +1273,13 @@ function paintWord(){
   const el = $('mmWord'); if(!el || !(typeof MMEdu !== "undefined")) return;
   try{ MMEdu.neededLetters(); }catch(e){ return; }   // garante que existe um desafio (só depois do init)
   const ch = MMEdu.cur;
+  // sem aviso do desafio na tela: a criança vai à barraca quando precisar de 💎 para comprar
+  el.hidden = true; return;
   if(!ch){ el.hidden = true; return; }
   el.hidden = false;
+  // errou a última palavra: espera a próxima
+  const wl = MMEdu.waitLeft ? MMEdu.waitLeft() : 0;
+  if(wl){ el.innerHTML = `<span class="mm-word-lbl">Desafio das Palavras</span><span class="mm-word-t">Nova palavra em <b>${wl}s</b></span>`; el.classList.remove('ready'); return; }
   if(ch.type === 'form'){
     const used = {}; let miss = 0;
     const tiles = ch.word.split('').map(x => { used[x] = (used[x] || 0) + 1; const ok = (G.letters[x] || 0) >= used[x]; if(!ok) miss++; return `<i class="${ok ? 'ok' : ''}">${ok ? x : '?'}</i>`; }).join('');
@@ -1326,7 +1333,17 @@ function paintMission(){
 let currentPanel = null;
 const panel = $('mmPanel'), panelBody = $('mmPanelBody'), panelTitle = $('mmPanelTitle');
 function panelOpen(){ return !!currentPanel; }
+// o Desafio das Palavras só abre na barraca ABC: de outro lugar, o Tio Tatá vai andando até ela
+function boothNear(){ return places.some(p => p.owned && p.kind === 'booth' && rectDist(p, player.x, player.y) < 1); }
+function walkToBooth(){
+  const b = places.find(p => p.owned && p.kind === 'booth'); if(!b) return;
+  if(panelOpen()) closePanel();
+  const path = findPath(player.x, player.y, b.x + .5, b.y + .5);
+  if(!path || !path.length) return;
+  player.walk = path; player.walkTo = [b.x + .5, b.y + .5]; player.walkStuck = 0; player.tapField = null; player.toBooth = true;
+}
 function openPanel(kind){
+  if(kind === 'edu' && !boothNear()){ walkToBooth(); return; }
   if(kind === 'edu'){ currentPanel = 'edu'; panel.classList.add('show', 'edu'); MMEdu.open(panelBody, panelTitle); return; }
   currentPanel = kind; panel.classList.remove('edu'); panel.classList.add('show');
   renderPanel(kind);
@@ -1361,7 +1378,7 @@ function renderPanel(kind){
       const lock = u.need === 'worker' && !workers.length ? 'Contrate alguém primeiro' : u.need === 'machine' && !built('machine').length ? 'Construa uma máquina primeiro' : '';
       const dots = u.cost.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
       return `<div class="mm-row"><span class="mm-ic">${u.icon}</span><div class="mm-info"><b>${u.name}</b><small>${u.desc}</small><span class="mm-dots">${dots}</span></div>
-        ${max ? '<span class="mm-max">Máximo!</span>' : lock ? `<span class="mm-lock">🔒 ${lock}</span>` : `<button class="mm-buy" data-upg="${u.id}" ${G.money < cost ? 'disabled' : ''}>💰 ${cost}</button>`}</div>`;
+        ${max ? '<span class="mm-max">Máximo!</span>' : lock ? `<span class="mm-lock">🔒 ${lock}</span>` : `<button class="mm-buy" data-upg="${u.id}" ${G.money < cost || G.gems < (u.gems[l] || 0) ? 'disabled' : ''}>💰 ${cost}${u.gems[l] ? ' · 💎 ' + u.gems[l] : ''}</button>`}</div>`;
     }).join('') + '</div>';
   }else if(kind === 'team'){
     panelTitle.textContent = '👥 Equipe';
@@ -1416,9 +1433,9 @@ function renderPanel(kind){
   }
   panelBody.innerHTML = h;
   panelBody.querySelectorAll('[data-upg]').forEach(b => b.addEventListener('click', () => {
-    const u = MM.UPGRADES.find(x => x.id === b.dataset.upg), l = G.upg[u.id] || 0, cost = u.cost[l];
-    if(G.money < cost) return;
-    G.money -= cost; G.upg[u.id] = l + 1; sfx('buy'); confettiAt(player.x, player.y, 16); emit('upgrade'); dirty = true; paintHud();
+    const u = MM.UPGRADES.find(x => x.id === b.dataset.upg), l = G.upg[u.id] || 0, cost = u.cost[l], gm = u.gems[l] || 0;
+    if(G.money < cost || G.gems < gm) return;
+    G.money -= cost; G.gems -= gm; G.upg[u.id] = l + 1; sfx('buy'); confettiAt(player.x, player.y, 16); emit('upgrade'); dirty = true; paintHud();
   }));
   panelBody.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { closePanel(); openPanel(b.dataset.go); }));
   panelBody.querySelectorAll('[data-hire]').forEach(b => b.addEventListener('click', () => hire(b.dataset.hire)));

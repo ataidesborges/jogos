@@ -440,3 +440,10 @@
 .mm-stat small{font-size:12.5px; font-weight:800; color:#6B7280; line-height:1.2;}
 .mm-statbtn{margin:4px 0 10px; width:100%;}
 @media (min-width:700px){ .mm-statgrid{grid-template-columns:repeat(3, 1fr);} }
+
+/* errou no desafio: perde o diamante e espera a próxima palavra */
+.mme-wait .mme-ask{color:#B91C1C;}
+.mme-waitans{margin:6px 0 0; font-size:18px; font-weight:800; color:#1F2937;}
+.mme-waitans b{color:#15803D; letter-spacing:.04em;}
+.mme-waitmsg{margin:8px 0 2px; font-weight:700; color:#6B7280; text-align:center;}
+.mme-waitt{font-family:var(--font-display); font-size:44px; font-weight:600; color:#F59E0B; line-height:1.1; margin-bottom:10px;}
