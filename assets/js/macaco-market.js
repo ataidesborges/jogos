@@ -824,8 +824,8 @@ function playerInteract(dt){
     r.playerCashier = atCashier(r, player.x, player.y);
     if(r.playerCashier && !was && G.mis.i <= 3) showBanner(r.queue && r.queue.length ? '🧾 Você está no caixa! Os clientes pagam aqui.' : '🧾 Você está no caixa! Espere o cliente chegar.', 2.2, 'good');
   });
-  if(near.some(p => p.kind === 'field' && p.stock > 0) && player.carry.length >= cap) hint('🧺 Mãos cheias! Leve as frutas para a prateleira.');
-  else if(near.some(p => p.kind === 'shelf' && p.stock >= MM.SHELF_MAX && player.carry.includes(p.item))) hint('📦 Prateleira cheia! Espere os clientes comprarem.');
+  // (sem o aviso de mãos cheias: a palavra CHEIO já aparece em cima da pilha)
+  // (sem o aviso de prateleira cheia)
   if(player.cd > 0) return;
   for(const p of near){
     if(p.kind === 'field' && p.stock > 0 && player.carry.length < cap && (!player.tapField || player.tapField === p)){
