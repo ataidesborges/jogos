@@ -264,7 +264,7 @@ function celebrateHTML(){
     <div class="mme-prize">${c.prize}</div>
     ${c.next ? `<div class="mme-goal"><span class="mme-stars">${'<i class="on">⭐</i>'.repeat(c.next.done)}${'<i>⭐</i>'.repeat(c.next.goal - c.next.done)}</span>${c.next.txt}</div>` : ''}
     <button class="mm-big mm-play mme-nextb">▶ Próximo desafio</button>
-    <button class="mm-big mm-alt mme-back">🐵 Voltar ao mercado</button></div>`;
+    <button class="mm-big mm-alt mme-back">🛒 Voltar ao mercado</button></div>`;
 }
 
 // ---------- toques ----------

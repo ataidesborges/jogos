@@ -89,7 +89,7 @@ MM.DEPOT_EACH = 12; // de cada produto
 
 // ---------- melhorias ----------
 MM.UPGRADES = [
-  {id:'speed', icon:'👟', name:'Velocidade', desc:'O macaquinho anda mais rápido', cost:[40, 120, 300, 700, 1500], gems:[1, 2, 3, 4, 5]},
+  {id:'speed', icon:'👟', name:'Velocidade', desc:'O Tio Tatá anda mais rápido', cost:[40, 120, 300, 700, 1500], gems:[1, 2, 3, 4, 5]},
   {id:'cap', icon:'🧺', name:'Capacidade', desc:'Carrega mais produtos de uma vez', cost:[50, 150, 350, 800, 1600], gems:[1, 2, 3, 4, 5]},
   {id:'prod', icon:'🌱', name:'Produtividade', desc:'As plantações crescem mais rápido', cost:[100, 300, 700, 1500, 3000], gems:[1, 2, 3, 4, 5]},
   {id:'wspeed', icon:'⚡', name:'Velocidade da equipe', desc:'Os funcionários trabalham mais rápido', cost:[200, 500, 1000, 2000, 4000], gems:[2, 3, 4, 5, 6], need:'worker'},

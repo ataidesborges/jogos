@@ -736,7 +736,7 @@ function escHTML(){
     return `<div class="mme-body"><div class="mme-win"><div class="mme-confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
       <img class="mme-winchico" src="assets/images/mercadinho/tio-tata-festa.webp" alt=""><div class="mme-wintitle ribbon">Muito bem! 🎉</div>
       ${escArt(e.w, e.item, 'mme-winpic')}<div class="mme-winword ${e.w.length > 5 ? 'long' : ''}">${letters}</div><div class="mme-prize">${e.done}</div>
-      <button class="mm-big mm-play" data-esc="ok">🐵 Voltar ao mercado</button></div></div>`;
+      <button class="mm-big mm-play" data-esc="ok">🛒 Voltar ao mercado</button></div></div>`;
   }
   const next = e.w[e.placed];
   const slots = e.w.split('').map((x, i) => `<span class="mme-slot ${i < e.placed ? 'on' : ''}">${i < e.placed ? x : ''}</span>`).join('');
@@ -1257,7 +1257,7 @@ function reward(r){
     }else if(s === 'unlock'){
       // abre de graça a próxima placa que estiver à mostra
       const p = places.filter(padVisible).sort((a, b) => a.cost - b.cost)[0];
-      if(p && !(p.gems > 0)){ buildPlace(p); msg.push(`🎁 ${p.name} de presente!`); pendingFx.push(() => celebrate('🎁', 'Presente!', p.name + ' de graça', 'gift')); }
+      if(p && p.kind !== 'zone' && p.kind !== 'machine'){ buildPlace(p); msg.push(`🎁 ${p.name} de presente!`); pendingFx.push(() => celebrate('🎁', 'Presente!', p.name + ' de graça', 'gift')); }
       else { G.money += 200; msg.push('+💰200'); }
     }
   }
@@ -1942,7 +1942,7 @@ function paintStart(){
   const has = G.playT > 5;
   $('mmPlayBtn').textContent = has ? '▶ CONTINUAR' : '▶ JOGAR';
   if($('mmStartInfo')) $('mmStartInfo').innerHTML = has ? `💰 ${Math.floor(G.money)} · 💎 ${G.gems} · 🏪 ${G.owned.length} lugares · 📚 ${(G.edu.words || 0)} palavras` : 'Colha, abasteça, venda e forme palavras para o mercado crescer!';
-  const pill = $('mmWordsPill'); if(pill){ const n = G.edu.words || 0; pill.textContent = `🐵 ${n} ${n === 1 ? 'palavra' : 'palavras'}`; }
+  const pill = $('mmWordsPill'); if(pill){ const n = G.edu.words || 0; pill.textContent = `🔤 ${n} ${n === 1 ? 'palavra' : 'palavras'}`; }
 }
 
 function resetGame(){ resetting = true; Store.clear(); location.reload(); }
