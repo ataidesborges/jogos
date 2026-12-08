@@ -12,6 +12,7 @@ const cImg = document.getElementById('cTargetImg');
 const cScoreText = document.getElementById('cScoreText');
 const cLivesText = document.getElementById('cLivesText');
 const cStartOv = document.getElementById('cStartOverlay');
+const START_MSG = cStartOv.querySelector('.c-ov-msg').innerHTML;
 const cDoneOv = document.getElementById('cWordOverlay');
 const cOverOv = document.getElementById('cOverOverlay');
 
@@ -68,6 +69,7 @@ function reset(){
   monkey.x = monkey.px = 150 - 110; monkey.y = monkey.py = 110 + 87;
   updateHud();
   cOverOv.classList.remove('show'); cDoneOv.classList.remove('show');
+  cStartOv.querySelector('.c-ov-msg').innerHTML = START_MSG;
   cStartOv.classList.add('show');
 }
 
@@ -212,6 +214,8 @@ function nearestAnchor(){
 function press(){
   if(phase === 'over') return;
   if(phase === 'idle'){ start(); return; }
+  if(phase === 'ready'){ resume(); return; }
+  if(phase === 'word') return;
   holdDown = true;
   grab();
 }
@@ -587,7 +591,25 @@ function nextWord(){
   if(phase !== 'word') return;
   cDoneOv.classList.remove('show');
   newWord();
+  // volta pendurado e PARADO no cipó mais perto (sem cair na água): as estrelas continuam
+  const m = monkey;
+  const ahead = anchors.filter(a => a.x >= camX + 60 && a.x <= camX + W - 120);
+  const a = (ahead.length ? ahead : anchors).reduce((b, x) => Math.abs(x.x - m.x) < Math.abs(b.x - m.x) ? x : b);
+  rope = {a, len:a.len, target:a.len, turn:0}; lastAnchor = null; holdDown = false;
+  m.x = m.px = a.x; m.y = m.py = a.y + a.len; m.spin = 0;
+  beasts = []; noGrab = 0;
+  phase = 'ready';
+  cStartOv.querySelector('.c-ov-msg').innerHTML = `⭐ ${wordsDone} ${wordsDone === 1 ? 'estrela' : 'estrelas'}<br><small>Toque para continuar</small>`;
+  cStartOv.classList.add('show');
+}
+// tocou depois da próxima fase: começa a balançar (igual ao começo do jogo)
+function resume(){
   phase = 'play';
+  cStartOv.classList.remove('show');
+  cStartOv.querySelector('.c-ov-msg').innerHTML = START_MSG;
+  holdDown = true; skipRelease = true;
+  // está bem embaixo da argola: um empurrãozinho para a frente
+  monkey.px = monkey.x - 320 * subDt; monkey.py = monkey.y;
 }
 cDoneOv.addEventListener('click', e => {
   if(e.target.closest('#cNextBtn')){ e.stopPropagation(); nextWord(); }
