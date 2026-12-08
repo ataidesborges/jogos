@@ -492,3 +492,11 @@
   .mm-hb{width:min(52px, calc((100vw - 70px) / 6)); height:50px;}
   .mm-hb small{font-size:8.5px;}
 }
+
+/* loja de acessórios (outro lado da rua) */
+.mm-accgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; margin-top:8px;}
+.mm-accit{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 6px; border-radius:16px; border:2px solid #E5E7EB; background:#EFF6FF; text-align:center;}
+.mm-accit.on{border-color:#16A34A; background:#F0FDF4;}
+.mm-accit b{font-size:13px; color:#1E3A8A; line-height:1.15;}
+.mm-accon{font-weight:800; color:#15803D; font-size:13px;}
+.mm-small2{border:0; border-radius:999px; padding:6px 14px; background:#2563EB; color:#fff; font-weight:800; cursor:pointer;}

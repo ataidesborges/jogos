@@ -1131,6 +1131,98 @@ function plate(c, px, py, it){
   rr(c, px - tw / 2, py - 10, tw, 16, 5, '#FFD23F', OUT, 1.6);
   c.fillStyle = '#7C2D12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, px, py - 1.5); c.textBaseline = 'alphabetic';
 }
+// carrinho da rua (x..x+len no eixo da rua, y no meio da faixa); a frente vai para +x
+function car(c, x, y, len, col, t, moving, kind){
+  const key = 'carro-' + (kind || 'a'), [sx, sy] = P(x + len / 2, y);
+  shadow(c, sx, sy + 3, 30, 10, .25);
+  if(CEN.ok && MM.CEN.p[key]){ pic(c, key, sx, sy + 10 - (moving ? Math.abs(Math.sin(t * 20)) : 0), .14, false); return; }
+  const b = moving ? Math.abs(Math.sin(t * 20)) * .8 : 0;
+  c.save(); c.translate(0, -b);
+  for(const k of [.35, len - .35]){ const [wx, wy] = P(x + k, y - .3); ell(c, wx, wy - 4, 5, 5, '#1F2937', OUT, 1.8); }
+  box(c, x, y - .3, len, .6, 12, shade(col, .25), col, shade(col, -.2), 4);
+  box(c, x + .3, y - .26, len - .75, .52, 11, '#E0F2FE', '#BFE6FF', '#93C5FD', 16);
+  box(c, x + .3, y - .26, len - .75, .52, 3, shade(col, .3), col, shade(col, -.2), 27);
+  for(const k of [.35, len - .35]){ const [wx, wy] = P(x + k, y + .3); ell(c, wx, wy - 4, 5.5, 5.5, '#1F2937', OUT, 1.8); ell(c, wx, wy - 4, 2, 2, '#9CA3AF'); }
+  const [hx, hy] = P(x + len, y + .15, 9); ell(c, hx, hy, 2.4, 2.4, '#FFF3B0', OUT, 1);
+  c.restore();
+}
+// semáforo de pedestre: bonequinho vermelho (parado) ou verde (andando), com a contagem no verde
+function trafficLight(c, x, y, walk, left, side){
+  if(CEN.ok && MM.CEN.p['semaforo']) pic(c, 'semaforo', x, y + 2, .14);
+  else { rr(c, x - 2, y - 58, 4, 58, 2, '#374151', OUT, 1.5); rr(c, x - 9, y - 84, 18, 30, 5, '#1F2937', OUT, 2); }
+  const cx = x, top = y - 80;
+  ell(c, cx, top + 6, 6, 6, walk ? '#3F1D1D' : '#EF4444', OUT, 1);
+  ell(c, cx, top + 19, 6, 6, walk ? '#22C55E' : '#14301F', OUT, 1);
+  // bonequinho
+  c.fillStyle = '#fff';
+  if(walk){ ell(c, cx, top + 15.5, 1.3, 1.3, '#fff'); c.fillRect(cx - .8, top + 17, 1.6, 3); c.fillRect(cx - 2.2, top + 20, 1.3, 2.4); c.fillRect(cx + .9, top + 20, 1.3, 2.4); }
+  else { ell(c, cx, top + 2.5, 1.3, 1.3, '#fff'); c.fillRect(cx - .8, top + 4, 1.6, 4); c.fillRect(cx - 1.6, top + 8, 1.2, 2.4); c.fillRect(cx + .4, top + 8, 1.2, 2.4); }
+  if(walk && left <= 5){ c.font = '800 9px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 2.5; c.strokeStyle = OUT; c.strokeText(Math.ceil(left), cx + 12, top + 22); c.fillStyle = '#FFE45C'; c.fillText(Math.ceil(left), cx + 12, top + 22); }
+}
+// brinquedos da pracinha (imagem se houver; senão desenhados aqui)
+function parkItem(c, it, t){
+  const key = it.k, [bx, by] = P(it.x + it.w, it.y + it.h), [cx, cy] = P(it.x + it.w / 2, it.y + it.h / 2);
+  if(CEN.ok && MM.CEN.p[key]){ pic(c, key, bx, by, .25); if(key === 'fonte') fountainWater(c, cx, cy, t); return; }
+  if(key === 'fonte'){
+    shadow(c, cx, cy + 4, 40, 16, .2);
+    ell(c, cx, cy, 38, 19, '#CBD5E1', OUT, 2.5); ell(c, cx, cy - 2, 31, 14, '#5BC0EB');
+    rr(c, cx - 4, cy - 26, 8, 24, 3, '#E2E8F0', OUT, 2); ell(c, cx, cy - 27, 11, 5, '#CBD5E1', OUT, 2);
+    fountainWater(c, cx, cy, t);
+  }else if(key === 'balanco'){
+    const [a1, a2] = [P(it.x + .1, it.y + .5), P(it.x + it.w - .1, it.y + .5)];
+    c.strokeStyle = OUT; c.lineWidth = 5; c.lineCap = 'round';
+    for(const q of [a1, a2]){ c.beginPath(); c.moveTo(q[0] - 9, q[1]); c.lineTo(q[0], q[1] - 48); c.lineTo(q[0] + 9, q[1]); c.stroke(); }
+    c.beginPath(); c.moveTo(a1[0], a1[1] - 48); c.lineTo(a2[0], a2[1] - 48); c.stroke();
+    c.strokeStyle = '#E8343F'; c.lineWidth = 3;
+    for(const q of [a1, a2]){ c.beginPath(); c.moveTo(q[0] - 9, q[1]); c.lineTo(q[0], q[1] - 48); c.lineTo(q[0] + 9, q[1]); c.stroke(); }
+    c.beginPath(); c.moveTo(a1[0], a1[1] - 48); c.lineTo(a2[0], a2[1] - 48); c.stroke();
+    // dois assentos balançando
+    for(let i = 0; i < 2; i++){ const k = (i + 1) / 3, tx = a1[0] + (a2[0] - a1[0]) * k, ty = a1[1] + (a2[1] - a1[1]) * k - 48, sw = Math.sin(t * 2.4 + i * 1.7) * .35;
+      c.save(); c.translate(tx, ty); c.rotate(sw); c.strokeStyle = '#6B7280'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-5, 0); c.lineTo(-5, 34); c.moveTo(5, 0); c.lineTo(5, 34); c.stroke(); rr(c, -8, 33, 16, 5, 2, '#FFD23F', OUT, 1.5); c.restore(); }
+  }else if(key === 'escorregador'){
+    shadow(c, cx, cy + 3, 22, 9, .2);
+    const top = [cx - 8, cy - 46];
+    poly(c, [[cx - 14, cy + 2], [cx - 10, cy + 2], [top[0] + 2, top[1]], [top[0] - 2, top[1]]], '#2F7DE1', OUT, 2);
+    rr(c, top[0] - 8, top[1] - 6, 16, 8, 3, '#2F7DE1', OUT, 2);
+    poly(c, [[top[0] + 6, top[1] - 2], [top[0] + 10, top[1] + 2], [cx + 22, cy + 6], [cx + 16, cy + 8]], '#F59E0B', OUT, 2);
+  }else if(key === 'banco'){
+    shadow(c, cx, cy + 2, 18, 7, .2);
+    box(c, it.x + .15, it.y + .35, .7, .3, 9, '#C98F4E', '#A87136', '#8E5E2B');
+    box(c, it.x + .15, it.y + .3, .7, .08, 16, '#C98F4E', '#A87136', '#8E5E2B', 9);
+  }
+}
+function fountainWater(c, x, y, t){
+  for(let i = 0; i < 6; i++){ const k = (t * 1.2 + i / 6) % 1, a = i * Math.PI / 3; ell(c, x + Math.cos(a) * k * 18, y - 30 + k * 26 - Math.sin(k * Math.PI) * 10, 2.2, 2.2, `rgba(191,230,255,${1 - k})`); }
+}
+// loja do outro lado da rua (2x2): prédio com toldo e o nome escrito em cima
+function shop(c, p, t){
+  const [bx, by] = P(p.x + p.w, p.y + p.h), key = p.shop === 'deco' ? 'loja-enfeites' : 'loja-acessorios';
+  if(!pic(c, key, bx, by, .25)){
+    const col = p.shop === 'deco' ? '#F472B6' : '#2F7DE1';
+    box(c, p.x + .1, p.y + .1, p.w - .2, p.h - .2, 56, '#FFF4DF', '#FDE7C3', '#F2DFC0');
+    box(c, p.x + .05, p.y + .05, p.w - .1, p.h - .1, 8, shade(col, .2), col, shade(col, -.2), 56);
+    // vitrine e porta na frente (lado de baixo, à esquerda)
+    const y1 = p.y + p.h - .1;
+    poly(c, [P(p.x + .3, y1, 14), P(p.x + 1, y1, 14), P(p.x + 1, y1, 40), P(p.x + .3, y1, 40)], '#BFE6FF', OUT, 1.8);
+    poly(c, [P(p.x + 1.2, y1, 0), P(p.x + 1.7, y1, 0), P(p.x + 1.7, y1, 36), P(p.x + 1.2, y1, 36)], '#9C6B3C', OUT, 1.8);
+    // toldo listrado
+    const A = P(p.x + .1, y1 + .35, 44), B = P(p.x + p.w - .1, y1 + .35, 44), C2 = P(p.x + p.w - .1, y1, 54), D = P(p.x + .1, y1, 54);
+    poly(c, [A, B, C2, D], col, OUT, 2);
+    c.save(); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.lineTo(C2[0], C2[1]); c.lineTo(D[0], D[1]); c.closePath(); c.clip();
+    c.fillStyle = '#fff'; for(let k = 0; k < 6; k++){ const a = P(p.x + .1 + k * .32, y1 + .35, 44), b = P(p.x + .1 + k * .32, y1, 54); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0] + 6, a[1] - 3); c.lineTo(b[0] + 6, b[1] - 3); c.lineTo(b[0], b[1]); c.fill(); }
+    c.restore(); poly(c, [A, B, C2, D], null, OUT, 2);
+    // vitrine com o que vende
+    const [vx, vy] = P(p.x + .65, y1, 27);
+    if(p.shop === 'deco'){ ell(c, vx, vy, 5, 5, '#FFD23F', OUT, 1.2); ell(c, vx + 7, vy + 3, 5, 5, '#F472B6', OUT, 1.2); }
+    else accessory(c, 'oculos', vx, vy, .55, 'front');
+  }
+  // placa com o nome da loja (para ler)
+  const [sx, sy] = P(p.x + p.w / 2, p.y + p.h / 2, 84);
+  c.font = '800 11px Fredoka, Nunito, sans-serif';
+  const w = c.measureText(p.sign).width + 16;
+  rr(c, sx - w / 2, sy - 9, w, 18, 6, '#FFE7A8', OUT, 2);
+  c.fillStyle = '#7C2D12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.sign, sx, sy + 1); c.textBaseline = 'alphabetic';
+}
 // letreiro do mercado (o nome que a criança escreveu)
 function signboard(c, x, y, text){
   c.font = '800 13px Fredoka, Nunito, sans-serif';
@@ -1253,5 +1345,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {LABEL, plate, signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {shop, car, trafficLight, parkItem, LABEL, plate, signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();

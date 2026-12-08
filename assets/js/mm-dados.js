@@ -4,7 +4,7 @@
 // Mapa em quadradinhos (x para a direita, y para baixo); o jogo desenha em isométrico.
 // ============================================================
 const MM = {};
-MM.GW = 29; MM.GH = 26;
+MM.GW = 29; MM.GH = 32;   // depois da rua (y 23-24) fica o outro lado: a pracinha
 
 // ---------- produtos ----------
 // p: preço de venda · from: produto que a máquina transforma · raw: só ingrediente (não vai para a prateleira)
@@ -86,6 +86,11 @@ MM.PLACES = [
   {id:'mel1', kind:'field', item:'mel', look:'hive', name:'Colmeia', x:6, y:7, w:1, h:1, max:4, grow:4, cost:2600, req:['sh_mel']},
   {id:'sh_peixe', kind:'shelf', item:'peixe', name:'Prateleira de peixe', x:14, y:9, w:2, h:1, cost:2800, req:['zoneC', 'sh_mel']},
   {id:'peixe1', kind:'field', item:'peixe', look:'pond', name:'Laguinho', x:2, y:7, w:2, h:2, max:5, grow:3.8, cost:3300, req:['sh_peixe']},
+  // lojas do outro lado da rua: a criança entra andando (enfeites com 💎 e acessórios do Tio Tatá)
+  {id:'loja_enfeites', kind:'shop', shop:'deco', name:'Loja de Enfeites', sign:'ENFEITES', x:3, y:27, w:2, h:2, start:true},
+  {id:'loja_acess', kind:'shop', shop:'acc', name:'Loja do Tio Tatá', sign:'ACESSÓRIOS', x:23, y:27, w:2, h:2, start:true},
+  // pracinha do outro lado da rua (atravessa pela faixa de pedestre)
+  {id:'praca', kind:'park', name:'Pracinha', x:11, y:27, w:9, h:4, cost:1200, req:['zoneB']},
   // feira do lado de fora: barraquinhas entre a cerca e a calçada (funcionam como prateleiras de 1 quadradinho)
   {id:'feira_banana', kind:'shelf', look:'stall', item:'banana', name:'Barraca de banana', x:16, y:20, w:1, h:1, cost:350, req:['zoneB']},
   {id:'feira_maca', kind:'shelf', look:'stall', item:'maca', name:'Barraca de maçã', x:17, y:20, w:1, h:1, cost:500, req:['feira_banana', 'maca1']},
@@ -199,6 +204,8 @@ MM.FREE = [
 
 // ---------- acessórios do Tio Tatá (recompensa das palavras difíceis) ----------
 // (o campo continua se chamando "hat" no salvamento)
+// preço em 💎 na Loja do Tio Tatá (também dá para ganhar formando palavras grandes)
+MM.HAT_PRICE = {oculos:4, flor:3, capa:6, estrela:5, gravata:3, laco:3, mochila:5, coracao:4};
 MM.HATS = [
   {id:'bone', name:'Sem acessório'},
   {id:'oculos', name:'Óculos de sol'},

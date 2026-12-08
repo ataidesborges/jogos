@@ -156,7 +156,8 @@ function buildMap(){
     if(n || w || post) fences.push({x, y, wall:true, n, w, post, win:(x * 3 + y * 5) % 4 === 1});
     else fences.push({x, y, sides:sides.filter(([dx, dy]) => { const f2 = fences.find(o => o.x === x + dx && o.y === y + dy); return !f2 || !f2.wall; })});
   });
-  places.filter(p => p.owned && p.kind !== 'zone').forEach(p => { for(let y = p.y; y < p.y + p.h; y++) for(let x = p.x; x < p.x + p.w; x++) if(inMap(x, y)) blocked[y][x] = true; });
+  if(typeof PARK_ITEMS !== 'undefined' && places.some(p => p.owned && p.kind === 'park')) PARK_ITEMS.forEach(it => { for(let y = it.y; y < it.y + it.h; y++) for(let x = it.x; x < it.x + it.w; x++) blocked[y][x] = true; });
+  places.filter(p => p.owned && p.kind !== 'zone' && p.kind !== 'park').forEach(p => { for(let y = p.y; y < p.y + p.h; y++) for(let x = p.x; x < p.x + p.w; x++) if(inMap(x, y)) blocked[y][x] = true; });
   decos.forEach(d => { if(d.solid) blocked[d.ty][d.tx] = true; });
   buildQueues();
   if(typeof mapVer !== 'undefined') mapVer++;
@@ -193,7 +194,7 @@ function findPath(sx, sy, tx, ty){
       if(!inMap(nx, ny)) continue;
       const ni = ny * MM.GW + nx;
       if(prev[ni] !== -1) continue;
-      if(blocked[ny][nx] && ni !== goal) continue;
+      if((blocked[ny][nx] || roadTile(nx, ny)) && ni !== goal) continue;
       if(dx && dy && (blocked[cy][nx] || blocked[ny][cx])) continue;
       prev[ni] = cur; q.push(ni);
     }
@@ -568,6 +569,7 @@ function spawnLetter(ch, near){
   }
   let spot = null;
   if(near) spot = freeTileNear(near.x + near.w / 2, near.y + near.h / 2, 1.2, 3);
+  if(!spot && parkOwned() && Math.random() < .2) spot = freeTileNear(15.5, 28.5, 1.5, 4);
   if(!spot && Math.random() < .6){ const fs = built('field'); if(fs.length){ const f = pick(fs); spot = freeTileNear(f.x + f.w / 2, f.y + f.h / 2, 1.2, 2.6); } }
   if(!spot) spot = freeTileNear(player.x, player.y, 2.5, 7);
   if(!spot) return;
@@ -633,15 +635,89 @@ function free(x, y){
   for(const [dx, dy] of [[-R, -R], [R, -R], [R, R], [-R, R]]) if(isBlocked(Math.floor(x + dx), Math.floor(y + dy))) return false;
   return true;
 }
+// ============================================================
+// do outro lado da rua: faixa de pedestre com semáforo, carrinhos e a pracinha
+// O Tio Tatá só atravessa pela faixa e com o bonequinho verde aceso.
+// ============================================================
+const CROSS = {x0:19, x1:21};                 // a faixa ocupa as colunas 19 e 20 da rua
+const LIGHT = {cars:8, walk:7};                // segundos de cada sinal
+const traffic = {phase:'cars', t:LIGHT.cars, cars:[], spawnT:2};
+const inRoadY = y => y > MM.ROAD_Y - .22 && y < MM.ROAD_Y + 2.22;
+const onCross = x => x > CROSS.x0 + .22 && x < CROSS.x1 - .22;
+const roadTile = (x, y) => (y === MM.ROAD_Y || y === MM.ROAD_Y + 1) && !(x >= CROSS.x0 && x < CROSS.x1);
+// pode estar nesse ponto? (fora da faixa a rua é proibida; na faixa só entra com o sinal verde)
+function roadOK(x, y){
+  if(!inRoadY(y)) return true;
+  if(!onCross(x)) return false;
+  // só entra com o verde e sem carro passando em cima da faixa
+  return inRoadY(player.y) || (traffic.phase === 'walk' && !traffic.cars.some(c => c.x < CROSS.x1 && c.x + 1.5 > CROSS.x0));
+}
+function freeP(x, y){ return free(x, y) && roadOK(x, y); }
+// a pracinha (comprada): brinquedos com o lugar que ocupam no chão
+const PARK_ITEMS = [
+  {k:'fonte', x:15, y:28, w:2, h:2},
+  {k:'balanco', x:12, y:27, w:2, h:1},
+  {k:'escorregador', x:18, y:27, w:1, h:1},
+  {k:'banco', x:12, y:30, w:1, h:1},
+  {k:'banco', x:18, y:30, w:1, h:1},
+];
+const parkOwned = () => !!(byId.praca && byId.praca.owned);
+// caminho de pedra da faixa até a fonte
+function parkPath(x, y){
+  if(!parkOwned()) return false;
+  if(x >= CROSS.x0 && x < CROSS.x1 && y === MM.ROAD_Y + 3) return true;
+  return x >= 14 && x <= 17 && y >= 27 && y <= 30 && !(x >= 15 && x <= 16 && y >= 28 && y <= 29);
+}
+let parkKids = [];
+function updateParkKids(dt){
+  if(!parkOwned()){ parkKids = []; return; }
+  if(!parkKids.length) for(let i = 0; i < 3; i++) parkKids.push({look:MM.CUSTOMER_LOOKS[(i * 3 + 1) % MM.CUSTOMER_LOOKS.length], x:13 + i * 2.2, y:28.5 + (i % 2), t:Math.random() * 5, dir:1, wait:rnd(1, 3), path:null, sp:1.4, seed:i});
+  parkKids.forEach(k => {
+    k.t += dt; k.walk = false;
+    if(k.path && k.path.length){ stepAgent(k, dt, k.sp); return; }
+    if((k.wait -= dt) > 0){ k.happy = Math.sin(k.t * 2 + k.seed) > .6; return; }
+    k.wait = rnd(2, 5); k.happy = false;
+    for(let n = 0; n < 8; n++){
+      const x = 11 + Math.floor(Math.random() * 9), y = 27 + Math.floor(Math.random() * 4);
+      if(!isBlocked(x, y)){ goTo(k, x + .5, y + .5); break; }
+    }
+  });
+}
+function updateTraffic(dt){
+  traffic.t -= dt;
+  if(traffic.t <= 0){ traffic.phase = traffic.phase === 'cars' ? 'walk' : 'cars'; traffic.t = LIGHT[traffic.phase]; }
+  // carrinhos: uma faixa só, da esquerda para a direita
+  if((traffic.spawnT -= dt) <= 0){
+    traffic.spawnT = rnd(2.5, 6);
+    const last = traffic.cars[traffic.cars.length - 1];
+    if(!last || last.x > -1) traffic.cars.push({x:-5, col:pick(['#E8343F', '#2F7DE1', '#22A447', '#F59E0B', '#9225B8', '#0EA5E9']), sp:rnd(3.2, 4), v:0, kind:Math.random() < .5 ? 'a' : 'b'});
+  }
+  const stopX = CROSS.x0 - .35, L = 1.5;
+  const someoneOn = inRoadY(player.y) && player.x > CROSS.x0 - .5 && player.x < CROSS.x1 + .5;
+  traffic.cars.forEach((c, i) => {
+    let limit = Infinity;
+    const ahead = traffic.cars[i - 1];
+    if(ahead) limit = ahead.x - L - .45;
+    // parar antes da faixa: sinal de pedestre aberto ou alguém atravessando
+    if((traffic.phase === 'walk' || someoneOn) && c.x + L <= stopX + .05) limit = Math.min(limit, stopX - L);
+    const want = Math.min(c.sp, Math.max(0, (limit - c.x) * 3));
+    c.v += (want - c.v) * Math.min(1, dt * 4);
+    c.x = Math.min(c.x + c.v * dt, limit === Infinity ? 1e9 : Math.max(c.x, limit));
+  });
+  traffic.cars = traffic.cars.filter(c => c.x < MM.GW + 6);
+}
 // toque simples num lugar: o Chico vai andando até lá pelo caminho livre
 function tapTo(px, py){
   const X = (px - W / 2) / scale + cam.x, Y = (py - H / 2) / scale + cam.y;
   let x = (X / ART.HW + Y / ART.HH) / 2, y = (Y / ART.HH - X / ART.HW) / 2;
-  x = clamp(x, .5, MM.GW - .5); y = clamp(y, .5, MM.ROAD_Y - .5);
+  x = clamp(x, .5, MM.GW - .5); y = clamp(y, .5, MM.GH - .5);
+  // tocou na rua fora da faixa: vai até a calçada mais perto
+  if(inRoadY(y) && !onCross(x)) y = y < MM.ROAD_Y + 1 ? MM.ROAD_Y - .5 : MM.ROAD_Y + 2.5;
   const path = findPath(player.x, player.y, x, y);
   if(!path || !path.length){ player.walk = null; return; }
   if(!isBlocked(x | 0, y | 0)) path[path.length - 1] = [x, y];
   player.walk = path; player.walkTo = [x, y]; player.walkStuck = 0; player.toBooth = false;
+  player.toShop = places.find(p => p.owned && p.kind === 'shop' && rectDist(p, x, y) < .6) || null;
   // tocou numa plantação: no caminho até ela, ele não colhe das outras (não enche a mão de banana indo ao milho)
   player.tapField = places.find(p => p.owned && p.kind === 'field' && rectDist(p, x, y) < .6) || treeAt(X, Y);
   // tocou na copa de uma árvore (que fica bem acima do chão): vai até a árvore
@@ -660,7 +736,7 @@ function treeAt(X, Y){
 function movePlayer(dt){
   let [sx, sy] = panelOpen() ? [0, 0] : inputVec();
   let [wx, wy] = screenToWorldDir(sx, sy);
-  if(Math.hypot(sx, sy) > .1){ player.walk = null; player.tapField = null; player.toBooth = false; }
+  if(Math.hypot(sx, sy) > .1){ player.walk = null; player.tapField = null; player.toBooth = false; player.toShop = null; }
   else if(panelOpen()) player.walk = null;
   else if(player.walk){
     let n = player.walk[0];
@@ -678,23 +754,25 @@ function movePlayer(dt){
   player.vx = wx * sp; player.vy = wy * sp;
   const nx = player.x + player.vx * dt, ny = player.y + player.vy * dt;
   const step = sp * dt;
-  if(free(nx, player.y)) player.x = nx;
+  if(freeP(nx, player.y)) player.x = nx;
   else if(Math.abs(player.vy) < Math.abs(player.vx) * .5) slideCorner(nx, 'y', step);
-  if(free(player.x, ny)) player.y = ny;
+  if(freeP(player.x, ny)) player.y = ny;
   else if(Math.abs(player.vx) < Math.abs(player.vy) * .5) slideCorner(ny, 'x', step);
-  player.x = clamp(player.x, .3, MM.GW - .3); player.y = clamp(player.y, .3, MM.ROAD_Y - .3);
+  player.x = clamp(player.x, .3, MM.GW - .3); player.y = clamp(player.y, .3, MM.GH - .3);
   if(Math.abs(sx) > .1){ const nd = sx > 0 ? 1 : -1; if(nd !== player.dir) player.turnT = .16; player.dir = nd; }
   if(Math.hypot(sx, sy) > .1) player.back = sy < -.35;
   player.moving = Math.hypot(sx, sy) > .1;
-  if(player.walk) player.walkStuck = Math.hypot(player.x - ox, player.y - oy) < mm.speed() * dt * .2 ? player.walkStuck + dt : 0;
+  // esperando o sinal verde na beira da faixa: não desiste do caminho
+  const atLight = player.walk && player.walk[0] && inRoadY(player.walk[0][1]) && !inRoadY(player.y) && traffic.phase !== 'walk';
+  if(player.walk) player.walkStuck = !atLight && Math.hypot(player.x - ox, player.y - oy) < mm.speed() * dt * .2 ? player.walkStuck + dt : 0;
 }
 // esbarrou numa quina andando reto: se um pouquinho para o lado estiver livre, escorrega até lá
 function slideCorner(target, ax, step){
   for(const off of [.12, .24, .36, .48, .6]) for(const sg of [1, -1]){
     const o = player[ax] + sg * off;
-    const ok = ax === 'y' ? free(target, o) : free(o, target);
+    const ok = ax === 'y' ? freeP(target, o) : freeP(o, target);
     const nxt = player[ax] + sg * Math.min(off, step);
-    if(ok && (ax === 'y' ? free(player.x, nxt) : free(nxt, player.y))){ player[ax] = nxt; return; }
+    if(ok && (ax === 'y' ? freeP(player.x, nxt) : freeP(nxt, player.y))){ player[ax] = nxt; return; }
   }
 }
 // o Chico cobra quando está no tapete do caixa ou colado na registradora (frente, trás ou lado dele):
@@ -807,6 +885,9 @@ function playerInteract(dt){
   // (só abre quando o Chico para na barraquinha: passar perto não atrapalha)
   const atBooth = near.some(p => p.kind === 'booth');
   if(atBooth) offer = {kind:'booth'};
+  // lojas do outro lado da rua: chegou perto, aparece o botão de entrar (tocou na loja: entra sozinho)
+  const shopNear = near.find(p => p.kind === 'shop');
+  if(shopNear){ offer = {kind:'shop', p:shopNear}; if(player.toShop === shopNear && state === 'play' && !panelOpen()){ player.toShop = null; player.walk = null; openShop(shopNear); } }
   // chegou à barraca pelo botão Palavras: abre o desafio
   if(atBooth && player.toBooth && state === 'play' && !panelOpen()){ player.toBooth = false; player.walk = null; openPanel('edu'); }
   else if(G.mis.i >= 1) escNear(near);
@@ -884,7 +965,7 @@ function spawnCustomer(){
     list.push({shelf:s, item:s.item, n:Math.random() < .5 ? 1 : Math.random() < .7 ? 2 : 3, got:0});
   }
   const fromRight = Math.random() < .5;
-  const c = {x:fromRight ? MM.GW - .3 : .3, y:MM.ROAD_Y + .5 + Math.random() * .8, look:pick(MM.CUSTOMER_LOOKS), shirt:Math.floor(Math.random() * 8),
+  const c = {x:fromRight ? MM.GW - .3 : .3, y:MM.ROAD_Y - .5 + rnd(-.15, .15), look:pick(MM.CUSTOMER_LOOKS), shirt:Math.floor(Math.random() * 8),
     list, li:0, state:'shop', path:null, wait:0, basket:[], t:Math.random() * 5, dir:1, sp:rnd(1.9, 2.4), mood:null, moodT:0, paid:0};
   customers.push(c);
   goShelf(c);
@@ -968,7 +1049,7 @@ const PATIENCE = 30, PATIENCE_FROM = 3;   // segundos de espera no caixa · só 
 let patMsgT = 0;
 function leave(c, mood){
   c.state = 'leave'; if(mood){ c.mood = mood; c.moodT = 2.2; }
-  const ex = Math.random() < .5 ? [.4, MM.ROAD_Y + .8] : [MM.GW - .4, MM.ROAD_Y + .8];
+  const ex = Math.random() < .5 ? [.4, MM.ROAD_Y - .5] : [MM.GW - .4, MM.ROAD_Y - .5];
   goTo(c, ex[0], ex[1]);
 }
 function stepAgent(a, dt, sp){
@@ -1486,7 +1567,7 @@ function screenToTile(px, py){
 }
 // onde pode ter enfeite: grama livre (fora da loja, da rua, das placas, das portas e dos outros enfeites)
 function decoFree(tx, ty){
-  if(!inMap(tx, ty) || ty >= MM.ROAD_Y - 1 || isBlocked(tx, ty) || floor[ty][tx]) return false;
+  if(!inMap(tx, ty) || (ty >= MM.ROAD_Y - 1 && ty <= MM.ROAD_Y + 2) || isBlocked(tx, ty) || floor[ty][tx] || parkPath(tx, ty)) return false;
   if(paveSet.has(tx + ',' + ty) || fenceSet.has(tx + ',' + ty)) return false;
   if(MM.DOORS.some(([x, y]) => Math.abs(x - tx) + Math.abs(y - ty) <= 1)) return false;
   if(places.some(p => !p.owned && p.cost !== undefined && (({x, y, w, h}) => tx >= x - 1 && tx < x + w + 1 && ty >= y - 1 && ty < y + h + 1)(padRect(p)))) return false;
@@ -1501,9 +1582,29 @@ function decoHTML(){
     <div class="mm-decorow"><button type="button" class="mm-big mm-alt" data-deco="sign">✏️ Letreiro do mercado${G.sign ? ': <b>' + G.sign + '</b>' : ''}</button>
     ${G.deco.length ? '<button type="button" class="mm-big mm-alt" data-deco="remove">🧹 Tirar um enfeite</button>' : ''}</div></div>`;
 }
+// lojas do outro lado da rua
+function openShop(p){ if(p.shop === 'deco') openDeco(); else openAccShop(); }
+function openAccShop(){
+  currentPanel = 'acc'; panel.classList.remove('edu'); panel.classList.add('show');
+  panelTitle.textContent = '🛍️ Loja do Tio Tatá';
+  const items = MM.HATS.map(h => {
+    const have = G.hats.includes(h.id), on = G.hat === h.id, price = MM.HAT_PRICE[h.id] || 0;
+    const btn = on ? '<span class="mm-accon">✔️ Usando</span>' : have ? `<button type="button" class="mm-small2" data-use="${h.id}">Usar</button>`
+      : `<button type="button" class="mm-buy" data-buyacc="${h.id}" ${G.gems < price ? 'disabled' : ''}>💎 ${price}</button>`;
+    return `<div class="mm-accit ${on ? 'on' : ''}"><canvas width="72" height="60" data-accc="${h.id}"></canvas><b>${h.name}</b>${btn}</div>`;
+  }).join('');
+  panelBody.innerHTML = `<div class="mm-accshop"><p class="mm-tip">Compre acessórios para o Tio Tatá com 💎. Os 💎 você ganha formando palavras na barraca ABC!</p><div class="mm-accgrid">${items}</div></div>`;
+  panelBody.querySelectorAll('[data-accc]').forEach(c2 => ART.hat(c2.getContext('2d'), c2.dataset.accc, 36, 30, 1.5));
+  panelBody.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => { G.hat = b.dataset.use; dirty = true; sfx('pick'); openAccShop(); }));
+  panelBody.querySelectorAll('[data-buyacc]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.buyacc, price = MM.HAT_PRICE[id] || 0;
+    if(G.gems < price || G.hats.includes(id)) return;
+    G.gems -= price; G.hats.push(id); G.hat = id; dirty = true; sfx('win'); confettiAt(player.x, player.y, 24); paintHud(); openAccShop();
+  }));
+}
 function openDeco(){
   currentPanel = 'deco'; panel.classList.remove('edu'); panel.classList.add('show');
-  panelTitle.textContent = '🎨 Decorar o mercado';
+  panelTitle.textContent = '🎨 Loja de Enfeites';
   panelBody.innerHTML = decoHTML();
   panelBody.querySelectorAll('[data-decoc]').forEach(cv2 => { const k = cv2.getContext('2d'); const sc = {flower:2.4, rock:2.6, bush:1.6, lamp:.9, tree:.62}[cv2.dataset.decoc] || 1; k.translate(32, 60); k.scale(sc, sc); ART.deco(k, {k:cv2.dataset.decoc, x:0, y:0, v:1}, 0); });
   panelBody.querySelectorAll('[data-deco]').forEach(b => b.addEventListener('click', () => {
@@ -1624,7 +1725,6 @@ function renderPanel(kind){
         <div class="mm-cfg"><span>🖼️ Gráficos</span><button class="mm-tog ${G.gfx === 'leve' ? '' : 'on'}" id="mmCfgGfx">${G.gfx === 'leve' ? 'Leve (aparelho simples)' : 'Bonito'}</button></div>
         <div class="mm-cfg"><span>💡 Dicas do Tio Tatá</span><button class="mm-tog ${G.tutOff ? '' : 'on'}" id="mmCfgTut">${G.tutOff ? 'Escondidas' : 'Aparecendo'}</button></div>
       </div>
-      <div class="mm-hats"><b>Acessórios do Tio Tatá</b><div>${MM.HATS.map(x => `<button class="mm-hat ${G.hat === x.id ? 'on' : ''} ${G.hats.includes(x.id) ? '' : 'lockd'}" data-hat="${x.id}" title="${x.name}">${G.hats.includes(x.id) ? '' : '🔒'}<canvas width="56" height="44" data-hatc="${x.id}"></canvas></button>`).join('')}</div><small>Ganhe acessórios formando palavras grandes!</small></div>
       <button class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button>
       <button class="mm-big mm-play" id="mmResume">▶ Continuar</button>
       <button class="mm-big mm-alt" id="mmExit">✕ Sair do jogo</button>
@@ -1719,7 +1819,7 @@ function drawGround(c){
     else if(isPave(x, y)) col = (x + y) & 1 ? '#D8D2C4' : '#CCC5B5';
     else { const v = hsh(x, y); col = v < .18 ? '#7FCB52' : v > .86 ? '#92DA66' : GROUND.grass[(x + y) & 1]; }
     // piso com imagem (se já chegou); senão, a cor
-    const kind = y === MM.ROAD_Y - 1 || y === MM.ROAD_Y + 2 || isPave(x, y) ? 'calcada' : y === MM.ROAD_Y || y === MM.ROAD_Y + 1 ? 'rua' : isFloor(x, y) ? 'piso' : hsh(x + 5, y + 11) < .1 ? 'grama-flor' : 'grama';
+    const kind = y === MM.ROAD_Y - 1 || y === MM.ROAD_Y + 2 || isPave(x, y) || parkPath(x, y) ? 'calcada' : y === MM.ROAD_Y || y === MM.ROAD_Y + 1 ? 'rua' : isFloor(x, y) ? 'piso' : hsh(x + 5, y + 11) < .1 ? 'grama-flor' : 'grama';
     if(ART.CEN.ok){ ART.floorTile(c, x, y, kind); continue; }
     ART.tile(c, x, y, col, isFloor(x, y) ? 'rgba(170,130,80,.28)' : isPave(x, y) ? 'rgba(110,100,85,.45)' : null);
     if(isPave(x, y)){ const [a, b] = P(x, y + .5), [d, e] = P(x + 1, y + .5); c.strokeStyle = 'rgba(110,100,85,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
@@ -1751,10 +1851,12 @@ function drawGround(c){
     if(!isFloor(x - 1, y)) ART.poly(c, [P(x, y), P(x + .35, y), P(x + .35, y + 1), P(x, y + 1)], 'rgba(90,60,20,.1)');
   }
   // sombra no chão debaixo de cada coisa construída
-  places.forEach(p => { if(p.owned && p.kind !== 'zone' && p.kind !== 'field') ART.contactShadow(c, p.x, p.y, p.w, p.h, p.kind === 'machine' ? 1.3 : 1); });
+  places.forEach(p => { if(p.owned && p.kind !== 'zone' && p.kind !== 'field' && p.kind !== 'park') ART.contactShadow(c, p.x, p.y, p.w, p.h, p.kind === 'machine' ? 1.3 : 1); });
   // faixa da rua
   c.strokeStyle = '#FDE68A'; c.lineWidth = 3; c.setLineDash([16, 14]);
   const a = P(-3, MM.ROAD_Y + 1), b = P(MM.GW + 3, MM.ROAD_Y + 1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]);
+  // faixa de pedestre (listras brancas atravessando a rua)
+  for(let i = 0; i < 5; i++){ const x0 = CROSS.x0 + .1 + i * .38; ART.poly(c, [P(x0, MM.ROAD_Y + .05), P(x0 + .22, MM.ROAD_Y + .05), P(x0 + .22, MM.ROAD_Y + 1.95), P(x0, MM.ROAD_Y + 1.95)], 'rgba(255,255,255,.92)'); }
   // caminho de terra até as plantações e as máquinas
   [[9, 14, 1, 2], [25, 13, 1, 2]].forEach(([x, y, w, h]) => { for(let j = 0; j < h; j++) for(let i = 0; i < w; i++) if(!(floor[y + j] && floor[y + j][x + i])) ART.tile(c, x + i, y + j, '#E9D9B8'); });
   // tapete na porta
@@ -1787,7 +1889,7 @@ function drawScene(){
   // enfeites que a criança comprou e o letreiro do mercado
   myDecos().forEach(d => { if(vis(d.x, d.y)) box(d.tx + .2, d.ty + .2, d.tx + .8, d.ty + .8, d.k === 'tree' ? 130 : d.k === 'lamp' ? 120 : 30, () => ART.deco(c, d, time)); });
   if(G.sign) box(SIGN.x - .6, SIGN.y - .1, SIGN.x + .6, SIGN.y + .1, 50, () => { const [sx, sy] = P(SIGN.x, SIGN.y); ART.signboard(c, sx, sy, G.sign); });
-  if(placing && placing.k !== 'remove') over.push(() => { for(let y = 0; y < MM.ROAD_Y - 1; y++) for(let x = 0; x < MM.GW; x++){ if(!vis(x + .5, y + .5) || !decoFree(x, y)) continue; const [cx, cy] = P(x + .5, y + .5); ART.ell(c, cx, cy, 9, 4.5, 'rgba(255,255,255,.45)'); } });
+  if(placing && placing.k !== 'remove') over.push(() => { for(let y = 0; y < MM.GH; y++) for(let x = 0; x < MM.GW; x++){ if(!vis(x + .5, y + .5) || !decoFree(x, y)) continue; const [cx, cy] = P(x + .5, y + .5); ART.ell(c, cx, cy, 9, 4.5, 'rgba(255,255,255,.45)'); } });
   if(placing && placing.k === 'remove') over.push(() => myDecos().forEach(d => { const [cx, cy] = P(d.x, d.y); ART.ell(c, cx, cy, 16, 8, null, '#EF4444', 3); }));
   decos.forEach(d => { if(vis(d.x, d.y) && (d.solid || !paveSet.has(d.tx + ',' + d.ty))) box(d.tx, d.ty, d.tx + 1, d.ty + 1, d.k === 'tree' ? 130 : d.k === 'lamp' ? 120 : 30, () => ART.deco(c, d, time)); });
   fences.forEach(f => {
@@ -1800,7 +1902,7 @@ function drawScene(){
     }else box(f.x + .2, f.y + .2, f.x + .8, f.y + .8, 40, () => ART.fence(c, f.x, f.y, f.sides));
   });
   places.forEach(p => {
-    if(!p.owned || p.kind === 'zone' || !vis(p.x + p.w / 2, p.y + p.h / 2)) return;
+    if(!p.owned || p.kind === 'zone' || p.kind === 'park' || !vis(p.x + p.w / 2, p.y + p.h / 2)) return;
     box(p.x, p.y, p.x + p.w, p.y + p.h, p.kind === 'machine' ? 130 : p.kind === 'field' ? 140 : p.kind === 'depot' ? 120 : 100, () => {
       const born = p.bornT !== undefined ? clamp((time - p.bornT) / .5, 0, 1) : 1;
       if(born < 1){ const [bx, by] = P(p.x + p.w / 2, p.y + p.h / 2); const k = 1 - Math.pow(1 - born, 3) + Math.sin(born * Math.PI) * .15; c.save(); c.translate(bx, by); c.scale(k, k); c.translate(-bx, -by); }
@@ -1811,9 +1913,17 @@ function drawScene(){
       else if(p.kind === 'depot') ART.depot(c, p, G.depot, time);
       else if(p.kind === 'booth') ART.booth(c, p, time, true);
       else if(p.kind === 'trash') ART.trash(c, p);
+      else if(p.kind === 'shop') ART.shop(c, p, time);
       if(born < 1) c.restore();
     });
   });
+  // carrinhos, semáforos, brinquedos da pracinha e as crianças brincando
+  traffic.cars.forEach(car => { if(vis(car.x + .75, MM.ROAD_Y + 1.5)) box(car.x, MM.ROAD_Y + 1.15, car.x + 1.5, MM.ROAD_Y + 1.85, 30, () => ART.car(c, car.x, MM.ROAD_Y + 1.5, 1.5, car.col, time, car.v > .2, car.kind)); });
+  for(const [lx, ly, side] of [[CROSS.x0 - .25, MM.ROAD_Y - .3, 0], [CROSS.x1 + .25, MM.ROAD_Y + 2.3, 1]]) if(vis(lx, ly)) pt(lx, ly, 70, () => { const [sx, sy] = P(lx, ly); ART.trafficLight(c, sx, sy, traffic.phase === 'walk', traffic.t, side); });
+  if(parkOwned()){
+    PARK_ITEMS.forEach(it => { if(vis(it.x + it.w / 2, it.y + it.h / 2)) box(it.x, it.y, it.x + it.w, it.y + it.h, it.k === 'escorregador' ? 70 : 50, () => ART.parkItem(c, it, time)); });
+    parkKids.forEach(k => pt(k.x, k.y, 70, () => { const [sx, sy] = P(k.x, k.y); ART.sprite(c, k.look, sx, sy, {t:k.t, mode:k.walk ? 'walk' : 'idle', dir:k.dir, back:k.back, mood:k.happy ? 'happy' : null, h:sprH(k.look, .45), seed:k.seed}); }));
+  }
   // caminhão das entregas (na rua) e o pedido em cima dele
   if(deliv){
     const dx = deliv.x, dy = DELIV.y;
@@ -2003,6 +2113,8 @@ function update(dt){
     playerInteract(dt);
     updatePads(dt);
     updateDelivery(dt);
+    updateTraffic(dt);
+    updateParkKids(dt);
     updateLetters(dt);
     updateDirt(dt);
     updateProduction(dt);
@@ -2065,6 +2177,7 @@ function paintAct(){
   let txt = '';
   if(o && o.kind === 'booth') txt = '🔤 Abrir o Desafio das Palavras';
   else if(o && o.kind === 'deliv') txt = deliv && deliv.read ? '📝 Ver o bilhete' : '📝 Ler o bilhete';
+  else if(o && o.kind === 'shop') txt = `🛍️ Entrar na ${o.p.name}`;
   else if(o && o.kind === 'lock') txt = `🔒 ${o.p.name}<b>Antes: ${o.need}</b>`;
   else if(o && o.kind === 'esc') txt = `✏️ Escrever ${o.w}<b>ganhe 💰 ${escPrize(o.w)}</b>`;
   else if(o && o.kind === 'pad'){
@@ -2081,6 +2194,7 @@ function useAct(){
   const o = offer; if(!o || state !== 'play' || panelOpen()) return;
   if(o.kind === 'booth') openPanel('edu');
   else if(o.kind === 'deliv') openDeliv();
+  else if(o.kind === 'shop') openShop(o.p);
   else if(o.kind === 'esc') openEsc(o);
   else if(o.kind === 'pad' && G.money > 0){ o.p.go = true; sfx('coin'); }
 }
@@ -2192,5 +2306,5 @@ resize(); snapCam(); paintHud(); paintStart();
 requestAnimationFrame(frame);
 
 // para os testes
-window.MMG = {get deliv(){ return deliv; }, openDeliv, get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
+window.MMG = {traffic, get parkKids(){ return parkKids; }, get deliv(){ return deliv; }, openDeliv, get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
 })();
