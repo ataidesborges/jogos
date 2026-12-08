@@ -366,7 +366,7 @@ function checkMission(){
   if(G.mis.c >= m.n){
     G.money += m.r.m || 0; G.gems += m.r.g || 0;
     sfx('win'); confettiAt(player.x, player.y, 30); player.act = 'cheer'; player.actT = 1;
-    showBanner(`✅ Missão cumprida! +💰${m.r.m || 0}${m.r.g ? ' +💎' + m.r.g : ''}`, 2.8, 'good');
+    // sem aviso na tela: o prêmio voa para a barra de cima (2026-12-08)
     flyTo(player.x, player.y, 'money', 'money', 5); if(m.r.g) flyTo(player.x, player.y, 'gems', 'gem', m.r.g);
     G.mis.i++; G.mis.c = 0; dirty = true;
     turmaMission();
@@ -413,7 +413,6 @@ function freeEv(ev, n){
   if(f.c >= f.n){
     G.money += f.r.m; G.gems += f.r.g;
     sfx('win'); confettiAt(player.x, player.y, 24);
-    showBanner(`🔁 Objetivo livre cumprido! +💰${f.r.m}${f.r.g ? ' +💎' + f.r.g : ''}`, 2.8, 'good');
     pendingFx.push(() => flyTo(player.x, player.y, 'money', 'money', 5));
     G.freeN = (G.freeN || 0) + 1; G.free = null; freeGoal();
     paintHud();
@@ -496,9 +495,7 @@ function dailyEv(ev, n){
       G.money += q.r.m || 0; G.gems += q.r.g || 0;
       sfx('win'); confettiAt(player.x, player.y, 20);
       pendingFx.push(() => { flyTo(player.x, player.y, 'money', 'money', 4); if(q.r.g) flyTo(player.x, player.y, 'gems', 'gem', q.r.g); });
-      let t = `📅 Diária cumprida! +💰${q.r.m || 0}${q.r.g ? ' +💎' + q.r.g : ''}`;
-      if(!G.daily.all && G.daily.list.every(x => x.done)){ G.daily.all = true; G.gems += MM.DAILY_ALL.g; t = `🌟 As 5 diárias de hoje! +💎${MM.DAILY_ALL.g} extra`; }
-      showBanner(t, 2.8, 'good');
+      if(!G.daily.all && G.daily.list.every(x => x.done)){ G.daily.all = true; G.gems += MM.DAILY_ALL.g; }
       paintHud();
     }
   });
@@ -556,7 +553,7 @@ function updateLetters(dt){
   if(letterT <= 0){ letterT = need ? rnd(5, 8) : rnd(10, 16); if(wletters.length < want) spawnLetter(); }
   // chuva de letras de vez em quando
   rainT -= dt;
-  if(rainT <= 0){ rainT = rnd(220, 300); showBanner('🌟 Chuva de letras! Pegue todas!', 2.6, 'good'); for(let i = 0; i < 5; i++) spawnLetter(); }
+  if(rainT <= 0){ rainT = rnd(220, 300); for(let i = 0; i < 5; i++) spawnLetter(); }
   for(let i = wletters.length - 1; i >= 0; i--){
     const L = wletters[i];
     // ímã: perto do Chico a letra vem voando até ele

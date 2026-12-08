@@ -447,3 +447,6 @@
 .mme-waitans b{color:#15803D; letter-spacing:.04em;}
 .mme-waitmsg{margin:8px 0 2px; font-weight:700; color:#6B7280; text-align:center;}
 .mme-waitt{font-family:var(--font-display); font-size:44px; font-weight:600; color:#F59E0B; line-height:1.1; margin-bottom:10px;}
+
+/* a missão atual não fica na tela (vê-se no botão Missões) */
+.mm-mission{display:none !important;}
