@@ -61,7 +61,10 @@ const DELIV = {park:11, y:23.5, len:2.4, wait:150, first:45, every:[120, 180]};
 const DWORD = {banana:['BANANA', 'BANANAS', 1], milho:['MILHO', 'MILHOS'], maca:['MAÇÃ', 'MAÇÃS', 1], ovo:['OVO', 'OVOS'],
   morango:['MORANGO', 'MORANGOS'], leite:['LEITE', 'LEITES'], pipoca:['PIPOCA', 'PIPOCAS', 1], suco:['SUCO', 'SUCOS'],
   iogurte:['IOGURTE', 'IOGURTES'], farinha:['FARINHA', 'FARINHAS', 1], cafe:['CAFÉ', 'CAFÉS'], chocolate:['CHOCOLATE', 'CHOCOLATES'],
-  uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1], queijo:['QUEIJO', 'QUEIJOS'], pao:['PÃO', 'PÃES']};
+  uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1], queijo:['QUEIJO', 'QUEIJOS'], pao:['PÃO', 'PÃES'],
+  mel:['POTE DE MEL', 'POTES DE MEL', 0, 'MEL'], peixe:['PEIXE', 'PEIXES']};
+// nome curto (plaquinha e balão do cliente): MEL em vez de POTE DE MEL
+const dShort = k => DWORD[k] && (DWORD[k][3] || DWORD[k][0]);
 const dWord = l => DWORD[l.k][l.n === 1 ? 0 : 1];
 // a criança já passou do 1º nível do desafio (palavras curtas): os clientes pedem por escrito
 const readsWords = () => !!(G.edu && G.edu.v2 && G.edu.lvl >= 1);
@@ -282,9 +285,9 @@ function stackTop(a, id, H, extra = 0){
   return [hx, hy - n * step];
 }
 function placeTop(p, z){
-  if(p.kind === 'shelf') return P(p.x + 1, p.y + .55, z || 26);
+  if(p.kind === 'shelf') return p.look === 'stall' ? P(p.x + .5, p.y + .6, z || 26) : P(p.x + 1, p.y + .55, z || 26);
   if(p.kind === 'machine') return P(p.x + 1, p.y + 1, z || 44);
-  if(p.kind === 'field') return P(p.x + p.w / 2, p.y + p.h / 2, z || (p.look === 'tree' || p.look === 'appletree' ? 50 : 22));
+  if(p.kind === 'field') return P(p.x + p.w / 2, p.y + p.h / 2, z || (p.look === 'tree' || p.look === 'appletree' ? 50 : p.look === 'hive' ? 40 : 22));
   return P(p.x + p.w / 2, p.y + p.h / 2, z || 30);
 }
 function fly(item, from, to, d, onLand, size = 22){
@@ -1760,6 +1763,8 @@ function drawGround(c){
 let vign = null;
 function drawScene(){
   const c = ctx;
+  // plaquinhas das prateleiras escritas, para quem já lê palavras
+  ART.LABEL.words = readsWords() ? Object.fromEntries(Object.keys(DWORD).map(k => [k, dShort(k)])) : null;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.fillStyle = ART.CEN.ok ? '#83BE51' : '#7BC94E'; c.fillRect(0, 0, W, H);
   c.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (W / 2 - cam.x * scale), dpr * (H / 2 - cam.y * scale));
@@ -1836,7 +1841,7 @@ function drawScene(){
       ART.critter(c, sx, sy, {look:'urso', shirt:cu.shirt, t:cu.t, walk:cu.walk, dir:cu.dir, back:cu.back, basket:bk});
     if(cu.mood) over.push(() => ART.bubble(c, sx, sy, null, cu.mood, time));
     // pedido do cliente: depois do 1º nível do Desafio das Palavras, vem escrito (MAÇÃ) em vez da figura
-    else if(cu.state === 'shelf' && cu.wait > .6){ const it = cu.list[cu.li].item; over.push(() => readsWords() && DWORD[it] ? ART.bubbleWord(c, sx, sy, DWORD[it][0], time) : ART.bubble(c, sx, sy, it, null, time)); }
+    else if(cu.state === 'shelf' && cu.wait > .6){ const it = cu.list[cu.li].item; over.push(() => readsWords() && DWORD[it] ? ART.bubbleWord(c, sx, sy, dShort(it), time) : ART.bubble(c, sx, sy, it, null, time)); }
     else if(cu.state === 'queue' && cu.payWait > 1 && cu.reg && !cu.reg.prog) over.push(() => ART.bubble(c, sx, sy, 'dinheiro', null, time));   // "quero pagar!"
     if(cu.state === 'queue' && cu.patT > 3 && cu.reg && !cu.reg.prog) over.push(() => ART.patience(c, sx + 26, sy - 40, cu.patT / PATIENCE, time));
 

@@ -169,6 +169,17 @@ const ICON_DRAW = {
     rr(c, 23, 34, 18, 11, 3, '#FFF8EC', OUT, 1.8);
     ell(c, 32, 39.5, 3.4, 3.4, '#7C3AED');
   },
+  // reserva até chegarem os ícones desenhados (p-mel, p-peixe)
+  mel(c){
+    rr(c, 16, 24, 32, 30, 9, '#F2A900', OUT, 3); rr(c, 19, 30, 26, 20, 6, '#FFC93C');
+    rr(c, 13, 14, 38, 12, 4, '#E8343F', OUT, 3); c.fillStyle = '#fff'; for(let i = 0; i < 4; i++) c.fillRect(16 + i * 9, 16, 4, 8);
+    ell(c, 24, 36, 3, 5, 'rgba(255,255,255,.55)');
+  },
+  peixe(c){
+    c.beginPath(); c.ellipse(30, 34, 20, 11, 0, 0, 7); c.fillStyle = '#4FA3E0'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
+    poly(c, [[48, 34], [58, 24], [58, 44]], '#2F7DE1', OUT, 3);
+    ell(c, 30, 38, 14, 5, '#BFE3FF'); ell(c, 18, 31, 3, 3, '#fff', OUT, 1.5); ell(c, 18, 31, 1.3, 1.3, OUT);
+  },
   // reserva até chegarem os ícones desenhados (p-pao, p-queijo)
   pao(c){
     c.beginPath(); c.ellipse(32, 36, 24, 13, -.25, 0, 7); c.fillStyle = '#E0A050'; c.fill(); c.strokeStyle = OUT; c.lineWidth = 3; c.stroke();
@@ -615,6 +626,32 @@ function field2(c, f, t){
     }
     return true;
   }
+  if(look === 'hive'){
+    shadow(c, sx, sy + 4, 22, 9, .22);
+    if(!pic(c, 'colmeia', sx + 0, sy + 16, .2)){
+      box(c, f.x + .2, f.y + .2, .6, .6, 8, '#9C6B3C', '#7A4A2A', '#5E3820');
+      for(let i = 0; i < 3; i++) box(c, f.x + .25, f.y + .25, .5, .5, 13, i % 2 ? '#F6C453' : '#E9B949', i % 2 ? '#D99A16' : '#C98A12', '#B07F12', 8 + i * 13);
+      box(c, f.x + .2, f.y + .2, .6, .6, 4, '#F7DDB0', '#C9904C', '#B07F45', 47);
+    }
+    for(let i = 0; i < 3; i++){ const a = t * 2.2 + i * 2.1, bx = sx + Math.cos(a) * 18, by = sy - 46 + Math.sin(a * 1.3) * 10; ell(c, bx, by, 3.2, 2.6, '#FFD23F', OUT, 1.2); ell(c, bx - 1, by - 3, 2, 1.4, 'rgba(255,255,255,.85)'); }
+    for(let i = 0; i < Math.min(n, 4); i++){ const [ix, iy] = P(f.x + .25 + (i % 2) * .5, f.y + 1.05 + Math.floor(i / 2) * .1); item(c, 'mel', ix, iy - 6, 14); }
+    return true;
+  }
+  if(look === 'pond'){
+    const [bx, by] = P(f.x + f.w, f.y + f.h);
+    if(!pic(c, 'lago', bx, by, .25)){
+      poly(c, [P(f.x + .1, f.y + .1), P(f.x + f.w - .1, f.y + .1), P(f.x + f.w - .1, f.y + f.h - .1), P(f.x + .1, f.y + f.h - .1)], '#9CA3AF', OUT, 2);
+      poly(c, [P(f.x + .3, f.y + .3), P(f.x + f.w - .3, f.y + .3), P(f.x + f.w - .3, f.y + f.h - .3), P(f.x + .3, f.y + f.h - .3)], '#5BC0EB');
+      ell(c, sx - 10, sy - 2, 7, 3.5, '#4CB85A', OUT, 1.2); ell(c, sx + 14, sy + 4, 6, 3, '#4CB85A', OUT, 1.2);
+    }
+    // peixinhos: pulam de vez em quando (um por peixe pronto)
+    for(let i = 0; i < Math.min(n, 5); i++){
+      const ph = (t * .7 + i * .37) % 1, jump = Math.max(0, Math.sin(ph * Math.PI * 2)), [fx, fy] = P(f.x + .5 + (i % 3) * .5, f.y + .6 + Math.floor(i / 3) * .7);
+      if(jump > .05){ c.save(); c.translate(fx, fy - 4 - jump * 16); c.rotate((ph - .25) * 2); item(c, 'peixe', 0, 0, 15); c.restore(); }
+      else ell(c, fx, fy - 2, 6, 2.5, 'rgba(255,255,255,.6)');
+    }
+    return true;
+  }
   if(look === 'vine'){
     shadow(c, sx, sy + 2, 36, 12, .2);
     const [bx, by] = P(f.x + f.w, f.y + f.h);
@@ -673,8 +710,7 @@ function shelf2(c, s){
   let i = 0;
   for(const [yy, z, m] of lv) for(let j = 0; j < m && i < st; j++, i++){ const [ix, iy] = P(x + .45 + j * .55 + (m === 2 ? .27 : 0), y + yy, z); item(c, s.item, ix, iy - 6, 19); }
   const [px, py] = P(x + 1, y + .95, 6);
-  rr(c, px - 15, py - 9, 30, 15, 5, '#FFD23F', OUT, 1.6);
-  item(c, s.item, px, py - 1.5, 13);
+  plate(c, px, py, s.item);
   if(s.stock === 0){ const [qx, qy] = P(x + 1, y + .5, 86); c.font = '800 13px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText('VAZIA', qx, qy); c.fillStyle = '#DC2626'; c.fillText('VAZIA', qx, qy); }
   return true;
 }
@@ -886,6 +922,7 @@ function cow(c, x, y, t){
 
 // ---------- prateleira ----------
 function shelf(c, s, t){
+  if(s.look === 'stall') return stall(c, s, t);
   if(CEN.ok) return shelf2(c, s);
   const x = s.x, y = s.y;
   // painel do fundo, base com faixa colorida e uma tábua no meio
@@ -900,8 +937,7 @@ function shelf(c, s, t){
   for(let i = 0; i < Math.min(4, st); i++){ const [ix, iy] = P(x + .3 + i * .46, y + .62, 14); item(c, s.item, ix, iy - 8, 21); }
   // plaquinha com o produto
   const [px, py] = P(x + 1, y + .92, 8);
-  rr(c, px - 15, py - 9, 30, 15, 5, '#FFD23F', OUT, 1.6);
-  item(c, s.item, px, py - 1.5, 13);
+  plate(c, px, py, s.item);
   if(s.stock === 0){ const [qx, qy] = P(x + 1, y + .5, 70); c.font = '800 13px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText('VAZIA', qx, qy); c.fillStyle = '#DC2626'; c.fillText('VAZIA', qx, qy); }
 }
 // ---------- caixa registradora ----------
@@ -1049,6 +1085,8 @@ function truck(c, x, y, len, t, moving){
   const b = moving ? Math.abs(Math.sin(t * 18)) * 1.2 : 0;
   const [sx, sy] = P(x + len / 2, y);
   shadow(c, sx, sy + 4, 46, 14, .25);
+  // desenho novo (lote 10): andando, alterna as rodas A/B
+  if(CEN.ok && MM.CEN.p['caminhao-a']){ pic(c, moving && Math.sin(t * 22) > 0 ? 'caminhao-b' : 'caminhao-a', sx, sy + 13 - b, .16); return; }
   c.save(); c.translate(0, -b);
   // rodas de trás (atrás da carroceria)
   for(const k of [.45, len - .45]){ const [wx, wy] = P(x + k, y - .36); ell(c, wx, wy - 5, 6, 6, '#1F2937', OUT, 2); }
@@ -1064,6 +1102,34 @@ function truck(c, x, y, len, t, moving){
   // rodas da frente
   for(const k of [.45, len - .45]){ const [wx, wy] = P(x + k, y + .36); ell(c, wx, wy - 5, 7, 7, '#1F2937', OUT, 2); ell(c, wx, wy - 5, 2.6, 2.6, '#9CA3AF'); }
   c.restore();
+}
+// barraquinha da feira (1 quadradinho): balcão, toldo e os produtos em cima
+function stall(c, s, t){
+  const x = s.x, y = s.y, [bx, by] = P(x + 1, y + 1);
+  if(!pic(c, 'barraca-feira', bx, by, .25)){
+    box(c, x + .08, y + .2, .84, .7, 22, '#E7C48A', '#C99A5B', '#B07F45');
+    for(const [px, py] of [[x + .12, y + .88], [x + .88, y + .88], [x + .88, y + .12]]){ const a = P(px, py, 22), e = P(px, py, 54); c.strokeStyle = OUT; c.lineWidth = 4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke(); c.strokeStyle = '#D9A563'; c.lineWidth = 2; c.stroke(); }
+    const A = P(x - .05, y + 1.05, 54), B = P(x + 1.05, y + 1.05, 54), C = P(x + 1.05, y - .05, 54), T = P(x + .5, y + .5, 68);
+    poly(c, [A, B, T], '#4ADE80', OUT, 2); poly(c, [B, C, T], '#22A447', OUT, 2);
+    c.save(); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.lineTo(T[0], T[1]); c.closePath(); c.clip();
+    c.fillStyle = '#fff'; for(let k = 0; k < 5; k++){ const p1 = P(x - .05 + k * .24, y + 1.05, 54); c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(T[0], T[1]); c.lineTo(p1[0] + 7, p1[1] - 3); c.fill(); }
+    c.restore(); poly(c, [A, B, T], null, OUT, 2);
+  }
+  const st = Math.max(0, s.stock - (s.hideN || 0));
+  for(let i = 0; i < Math.min(st, 6); i++){ const [ix, iy] = P(x + .28 + (i % 3) * .24, y + .62 - Math.floor(i / 3) * .2, 24 + Math.floor(i / 3) * 5); item(c, s.item, ix, iy - 5, 15); }
+  const [px, py] = P(x + .5, y + 1, 4);
+  plate(c, px, py, s.item);
+  if(s.stock === 0){ const [qx, qy] = P(x + .5, y + .5, 78); c.font = '800 12px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText('VAZIA', qx, qy); c.fillStyle = '#DC2626'; c.fillText('VAZIA', qx, qy); }
+}
+// plaquinha da prateleira: figura do produto, ou o nome escrito (BANANA) quando a criança já lê palavras
+const LABEL = {words:null};   // o jogo põe aqui {banana:'BANANA', ...} depois do 1º nível do desafio
+function plate(c, px, py, it){
+  const w = LABEL.words && LABEL.words[it];
+  if(!w){ rr(c, px - 15, py - 9, 30, 15, 5, '#FFD23F', OUT, 1.6); item(c, it, px, py - 1.5, 13); return; }
+  c.font = '800 10px Nunito, sans-serif';
+  const tw = Math.max(30, c.measureText(w).width + 12);
+  rr(c, px - tw / 2, py - 10, tw, 16, 5, '#FFD23F', OUT, 1.6);
+  c.fillStyle = '#7C2D12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, px, py - 1.5); c.textBaseline = 'alphabetic';
 }
 // letreiro do mercado (o nome que a criança escreveu)
 function signboard(c, x, y, text){
@@ -1187,5 +1253,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {LABEL, plate, signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();

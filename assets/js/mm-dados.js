@@ -27,6 +27,8 @@ MM.PRODUCTS = {
   geleia:   {n:'Geleia',   p:48, from:'uva'},
   // produtos novos (2026-12-08): no mercado novo, depois da parreira
   queijo:   {n:'Queijo',   p:44, from:'leite'},
+  mel:      {n:'Mel',      p:34},
+  peixe:    {n:'Peixe',    p:30},
   pao:      {n:'Pão',      p:46, from:'farinha'},
 };
 
@@ -79,6 +81,16 @@ MM.PLACES = [
   {id:'uva1', kind:'field', item:'uva', look:'vine', name:'Parreira', x:2, y:2, w:2, h:1, max:6, grow:3, cost:5800, req:['sh_uva']},
   {id:'sh_geleia', kind:'shelf', item:'geleia', name:'Prateleira de geleia', x:14, y:2, w:2, h:1, cost:6500, req:['uva1']},
   {id:'m_geleia', kind:'machine', item:'geleia', name:'Máquina de geleia', x:26, y:2, w:2, h:2, cost:7500, gems:10, req:['sh_geleia']},
+  // mel (colmeia) e peixe (laguinho), no mercado grande
+  {id:'sh_mel', kind:'shelf', item:'mel', name:'Prateleira de mel', x:11, y:9, w:2, h:1, cost:2200, req:['zoneC']},
+  {id:'mel1', kind:'field', item:'mel', look:'hive', name:'Colmeia', x:6, y:7, w:1, h:1, max:4, grow:4, cost:2600, req:['sh_mel']},
+  {id:'sh_peixe', kind:'shelf', item:'peixe', name:'Prateleira de peixe', x:14, y:9, w:2, h:1, cost:2800, req:['zoneC', 'sh_mel']},
+  {id:'peixe1', kind:'field', item:'peixe', look:'pond', name:'Laguinho', x:2, y:7, w:2, h:2, max:5, grow:3.8, cost:3300, req:['sh_peixe']},
+  // feira do lado de fora: barraquinhas entre a cerca e a calçada (funcionam como prateleiras de 1 quadradinho)
+  {id:'feira_banana', kind:'shelf', look:'stall', item:'banana', name:'Barraca de banana', x:16, y:20, w:1, h:1, cost:350, req:['zoneB']},
+  {id:'feira_maca', kind:'shelf', look:'stall', item:'maca', name:'Barraca de maçã', x:17, y:20, w:1, h:1, cost:500, req:['feira_banana', 'maca1']},
+  {id:'feira_milho', kind:'shelf', look:'stall', item:'milho', name:'Barraca de milho', x:18, y:20, w:1, h:1, cost:650, req:['feira_maca']},
+  {id:'feira_ovo', kind:'shelf', look:'stall', item:'ovo', name:'Barraca de ovos', x:23, y:20, w:1, h:1, cost:800, req:['feira_milho', 'ovo1']},
   // queijaria (leite → queijo) e padaria (farinha → pão)
   {id:'sh_queijo', kind:'shelf', item:'queijo', name:'Prateleira de queijo', x:17, y:2, w:2, h:1, cost:6000, req:['zoneD', 'vaca1']},
   {id:'m_queijo', kind:'machine', item:'queijo', name:'Queijaria', x:26, y:4, w:2, h:2, cost:7000, gems:9, req:['sh_queijo']},
@@ -132,7 +144,7 @@ MM.CUSTOMER_LOOKS = ['menino', 'menina', 'menino2', 'menina2', 'tartaruga', 'gua
 // altura de cada um na tela (número x fator do jogo): o Tio Tatá ("macaco") é o mais alto
 MM.CAST_H = {macaco:189, coelha:175, macaca:164, cachorro:159, gato:157, capivara:138, menino:120, robo:119, menino2:117, menina:116, menina2:112, tartaruga:101, papagaio:99, guaxinim:98, pinguim:94};
 MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612081650';
-MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612081600';
+MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612081740';
 
 // ---------- missões ----------
 // ev: o que conta · n: quanto precisa · go: para onde a seta aponta
@@ -174,7 +186,7 @@ MM.DAILY = [
   {t:'Contrate ou melhore 1 ajudante', evs:['hire', 'upgrade'], n:[1, 1, 1, 1], r:[{m:40}, {m:80}, {m:150}, {m:300}]},
 ];
 MM.DAILY_ALL = {g:1};   // prêmio extra por cumprir as 5 do dia
-MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia', queijo:'queijos', pao:'pães'};
+MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia', queijo:'queijos', pao:'pães', mel:'potes de mel', peixe:'peixes'};
 
 // ---------- modo livre (depois da missão 24): objetivos que se repetem, cada vez um pouco maiores ----------
 MM.FREE = [
