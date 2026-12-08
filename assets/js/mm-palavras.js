@@ -151,7 +151,7 @@ function tutor(c){
   else if(c.type === 'syl') t = `Junte as sílabas na ordem: <b>${c.syl.join(' + ')}</b> forma uma palavra!`;
   else if(missing(c.word).length) t = 'Faltam letras! Procure as letras com ⭐ pelo mercado.';
   else t = 'Toque nas letras na ordem certa para montar a palavra.';
-  return `<div class="mme-tutor"><img src="assets/images/mercadinho/robo.webp" alt="Robô tutor"><p>${t}</p></div>`;
+  return `<div class="mme-tutor"><img src="assets/images/mercadinho/robo-falando.webp" alt="Robô tutor"><p>${t}</p></div>`;
 }
 function hints(c){
   const b = [`<button class="mme-hint" data-h="say">🔊 Ouvir</button>`];
@@ -228,7 +228,7 @@ function celebrateHTML(){
   const letters = (c.type === 'syl' ? c.syl : c.word.split('')).map((x, i) => `<span style="animation-delay:${i * .08}s">${x}</span>`).join('');
   const head = c.levelUp ? '🏆 ' + c.levelUp : c.type === 'form' || c.type === 'syl' ? 'PALAVRA COMPLETA!' : 'Muito bem! 🎉';
   return `<div class="mme-win"><div class="mme-confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
-    <img class="mme-winchico" src="assets/images/mercadinho/chico.webp" alt="">
+    <img class="mme-winchico" src="assets/images/mercadinho/tio-tata-festa.webp" alt="">
     <div class="mme-wintitle ribbon">${head}</div>
     <img class="mme-winpic" src="${c.art}" alt=""><div class="mme-winword ${c.type === 'syl' ? 'syl' : ''}">${letters}</div>
     <div class="mme-prize">${c.prize}</div>

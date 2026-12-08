@@ -117,10 +117,11 @@ MM.WORKER_LEVELS = [0, 10, 25, 50, 90]; // viagens para subir de nível (nível 
 // ---------- clientes ----------
 MM.CUSTOMER_LOOKS = ['menino', 'menina', 'menino2', 'menina2', 'tartaruga', 'guaxinim', 'pinguim', 'papagaio'];
 
-// ---------- personagens (atlas assets/images/mercadinho/personagens.webp; pés no meio da base) ----------
-// [x, y, largura, altura] no atlas · ver personagens.json
-MM.SPRITES = {macaco:[0,0,160,189],coelha:[162,0,104,175],macaca:[268,0,139,164],cachorro:[409,0,123,159],gato:[534,0,117,157],capivara:[653,0,97,138],menino:[752,0,82,120],robo:[836,0,102,119],menino2:[940,0,68,117],menina:[0,191,73,116],menina2:[75,191,80,112],tartaruga:[157,191,82,101],papagaio:[241,191,78,99],guaxinim:[321,191,84,98],pinguim:[407,191,78,94]};
-MM.SPRITE_SRC = 'assets/images/mercadinho/personagens.webp';
+// ---------- personagens (atlas assets/images/mercadinho/elenco.webp; poses e âncoras em mm-elenco.js) ----------
+// altura de cada um na tela (número x fator do jogo): o Tio Tatá ("macaco") é o mais alto
+MM.CAST_H = {macaco:189, coelha:175, macaca:164, cachorro:159, gato:157, capivara:138, menino:120, robo:119, menino2:117, menina:116, menina2:112, tartaruga:101, papagaio:99, guaxinim:98, pinguim:94};
+MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612081500';
+MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612081600';
 
 // ---------- missões ----------
 // ev: o que conta · n: quanto precisa · go: para onde a seta aponta
@@ -173,18 +174,16 @@ MM.FREE = [
   {t:'Pegue {n} letras', ev:'letter', n:10, r:{m:150, g:1}},
 ];
 
-// ---------- acessórios do Chico (recompensa das palavras difíceis) ----------
+// ---------- acessórios do Tio Tatá (recompensa das palavras difíceis) ----------
 // (o campo continua se chamando "hat" no salvamento)
 MM.HATS = [
-  {id:'bone', name:'Só o boné'},
+  {id:'bone', name:'Sem acessório'},
   {id:'oculos', name:'Óculos de sol'},
-  {id:'coroa', name:'Coroa'},
-  {id:'flor', name:'Flor no boné'},
+  {id:'flor', name:'Flor na camisa'},
   {id:'capa', name:'Capa de herói'},
   {id:'estrela', name:'Estrela brilhante'},
   {id:'gravata', name:'Gravata-borboleta'},
   // novos (auditoria v2): continuam vindo das palavras grandes
-  {id:'fazendeiro', name:'Chapéu de fazendeiro'},
   {id:'laco', name:'Laço de fita'},
   {id:'mochila', name:'Mochila'},
   {id:'coracao', name:'Óculos de coração'},

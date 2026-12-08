@@ -1,5 +1,5 @@
 // ============================================================
-// Mercadinho do Macaco — o mercado do macaquinho Chico
+// Mercado do Tio Tatá (antes Mercadinho do Macaco)
 // Colher → levar → abastecer → os clientes compram → cobrar no caixa → pegar o dinheiro
 // → comprar placas (prateleiras, plantações, máquinas, corredores) → contratar a equipe.
 // As palavras (Alfabeto do Mercado, mm-palavras.js) dão gemas 💎, que abrem as partes grandes.
@@ -49,6 +49,10 @@ function migrate(d){
   return d;
 }
 let G = Object.assign(freshGame(), migrate(Store.load()) || {});
+// a coroa e o chapéu de fazendeiro saíram do jogo: quem estava com um deles volta para "Sem acessório"
+G.hats = (G.hats || ['bone']).filter(id => MM.HATS.some(x => x.id === id));
+if(!G.hats.includes('bone')) G.hats.unshift('bone');
+if(!G.hats.includes(G.hat)) G.hat = 'bone';
 ['upg', 'st', 'depot', 'cash', 'letters', 'stats', 'mis', 'edu', 'paid'].forEach(k => { G[k] = Object.assign(freshGame()[k], G[k] || {}); });
 G.stats.soldBy = G.stats.soldBy || {};
 let dirty = false, resetting = false;
@@ -77,13 +81,15 @@ const places = MM.PLACES.map(p => Object.assign({}, p));
 const byId = {}; places.forEach(p => byId[p.id] = p);
 const owned = id => G.owned.includes(id);
 // altura do personagem na tela (proporção igual à do desenho do elenco)
-const sprH = (id, k) => (MM.SPRITES[id] ? MM.SPRITES[id][3] : 150) * k;
+const sprH = (id, k) => (MM.CAST_H[id] || 150) * k;
 // quem é o funcionário: o 1º caixa é o Cachorro, os outros a Coelha; Macaca colhe, Gato repõe, Capivara ajuda
 function workerWho(w){
   const R2 = MM.ROLES[w.role], i = workers.filter(x => x.role === w.role).indexOf(w);
   return R2.who[Math.min(Math.max(i, 0), R2.who.length - 1)];
 }
 ART.loadSprites(MM.SPRITE_SRC);
+// cenário (loja, plantações, chão): ao chegar, o chão guardado é refeito
+ART.loadScenery(MM.SCENERY_SRC, () => { mapVer++; });
 const built = k => places.filter(p => p.owned && p.kind === k);
 let blocked = [], floor = [], fenceSet = new Set(), fences = [], decos = [];
 const inMap = (x, y) => x >= 0 && y >= 0 && x < MM.GW && y < MM.GH;
@@ -245,9 +251,10 @@ function flyTo(wx, wy, target, kind, n = 1){
 // de/para: funções que dão a posição na tela do mundo (px) na hora; onLand: quando chega
 const HPLAYER = () => sprH('macaco', .4);
 function stackTop(a, id, H, extra = 0){
-  const [x, y] = P(a.x, a.y), f = MM.SPRITES[id], w = f ? f[2] * H / f[3] : 30, s = Math.max(16, H * .27), step = s * .42;
+  const [x, y] = P(a.x, a.y), s = Math.max(16, H * .27), step = s * .42;
   const n = (a.carry ? a.carry.length : 0) - (a.hide || 0) + extra;
-  return [x + (a.dir || 1) * w * .38, y - H * .3 - n * step];
+  const [hx, hy] = ART.stackBase(id, x, y, H, a.dir || 1);
+  return [hx, hy - n * step];
 }
 function placeTop(p, z){
   if(p.kind === 'shelf') return P(p.x + 1, p.y + .55, z || 26);
@@ -456,7 +463,7 @@ function turmaStars(){
 }
 function turmaMission(){
   if(window.Turma) Turma.addCoins(TURMA_COINS);
-  if(turmaStars()) setTimeout(() => showBanner(`⭐ Estrela nova do Mercadinho! Veja na página dos jogos.`, 3, 'good'), 3000);
+  if(turmaStars()) setTimeout(() => showBanner(`⭐ Estrela nova do Mercado! Veja na página dos jogos.`, 3, 'good'), 3000);
 }
 turmaStars();   // quem já tinha cumprido missões antes ganha as estrelas agora
 
@@ -707,7 +714,7 @@ function escHTML(){
   if(e.done){
     const letters = e.w.split('').map((x, i) => `<span style="animation-delay:${i * .08}s">${x}</span>`).join('');
     return `<div class="mme-body"><div class="mme-win"><div class="mme-confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
-      <img class="mme-winchico" src="assets/images/mercadinho/chico.webp" alt=""><div class="mme-wintitle ribbon">Muito bem! 🎉</div>
+      <img class="mme-winchico" src="assets/images/mercadinho/tio-tata-festa.webp" alt=""><div class="mme-wintitle ribbon">Muito bem! 🎉</div>
       ${escArt(e.w, e.item, 'mme-winpic')}<div class="mme-winword ${e.w.length > 5 ? 'long' : ''}">${letters}</div><div class="mme-prize">${e.done}</div>
       <button class="mm-big mm-play" data-esc="ok">🐵 Voltar ao mercado</button></div></div>`;
   }
@@ -953,7 +960,7 @@ function updateCustomers(dt){
           s.stock--; it.got++; c.basket.push(it.item); c.takeT = .45; sfx('pick'); dirty = true;
           c.bhide = (c.bhide || 0) + 1; c.squash = .4;
           const from = placeTop(s), H2 = sprH(c.look, .45);
-          fly(it.item, () => from, () => { const [x, y] = P(c.x, c.y); return [x + c.dir * 10, y - H2 * .3]; }, .3, () => { c.bhide = Math.max(0, c.bhide - 1); }, 18);
+          fly(it.item, () => from, () => { const [x, y] = P(c.x, c.y); return [x - c.dir * H2 * .14, y - H2 * .32]; }, .3, () => { c.bhide = Math.max(0, c.bhide - 1); }, 18);
         }
       }else c.wait += dt;
       if(it.got >= it.n || c.wait > 6){
@@ -1221,7 +1228,7 @@ function reward(r){
       else { G.money += 150; msg.push('+💰150'); }
     }else if(s === 'hat'){
       const h = MM.HATS.find(x => !G.hats.includes(x.id));
-      if(h){ G.hats.push(h.id); G.hat = h.id; msg.push(`🎁 Acessório novo: ${h.name}!`); pendingFx.push(() => celebrate(accImg(h.id), 'Acessório novo!', h.name + ' para o Chico', 'hat')); }
+      if(h){ G.hats.push(h.id); G.hat = h.id; msg.push(`🎁 Acessório novo: ${h.name}!`); pendingFx.push(() => celebrate(accImg(h.id), 'Acessório novo!', h.name + ' para o Tio Tatá', 'hat')); }
       else { G.gems += 2; msg.push('+💎2'); }
     }else if(s === 'unlock'){
       // abre de graça a próxima placa que estiver à mostra
@@ -1321,9 +1328,8 @@ $('mmPanelClose').addEventListener('click', closePanel);
 panel.addEventListener('pointerdown', e => { if(e.target === panel) closePanel(); });
 // rostinho do personagem (do atlas) para os painéis
 function drawFace(cv2, id){
-  const f = MM.SPRITES[id], k = cv2.getContext('2d');
-  const paint = () => { const h = f[3] * .62, s = Math.min(cv2.width / f[2], cv2.height / h); k.clearRect(0, 0, cv2.width, cv2.height);
-    k.drawImage(ART.SPR.img, f[0], f[1], f[2], h, (cv2.width - f[2] * s) / 2, cv2.height - h * s, f[2] * s, h * s); };
+  const k = cv2.getContext('2d');
+  const paint = () => { k.clearRect(0, 0, cv2.width, cv2.height); ART.face(k, id, 0, 0, cv2.width, cv2.height); };
   if(ART.SPR.ok) paint(); else setTimeout(() => drawFace(cv2, id), 300);
 }
 const GEMTIP = `<p class="mm-tip mm-gemtip">💎 <b>Como ganhar diamantes:</b> forme palavras no Desafio das Palavras (barraca ABC). Cada desafio dá 💎1 a 💎3! As missões também dão 💎. <button type="button" class="mm-gembtn" data-go="edu">🔤 Ir ao Desafio</button></p>`;
@@ -1348,7 +1354,7 @@ function renderPanel(kind){
       const who = R2.who.map((id, i) => `<canvas class="mm-face" width="56" height="56" data-who="${id}" title="${R2.whoName[i]}"></canvas>`).join('');
       return `<div class="mm-row"><span class="mm-ic mm-ic-who" style="background:${R2.color}22">${who}</span><div class="mm-info"><b>${R2.whoName.join(' e ')} · ${R2.name} <em>(${n})</em></b><small>${R2.desc}</small>${team ? `<span class="mm-team">${team}</span>` : ''}</div>
         ${why ? `<span class="mm-lock">🔒 ${why}</span>` : `<button class="mm-buy" data-hire="${k}" ${G.money < c.m || G.gems < c.g ? 'disabled' : ''}>💰 ${c.m}${c.g ? ` · 💎 ${c.g}` : ''}</button>`}</div>`;
-    }).join('') + '<p class="mm-tip">⭐ A equipe sobe de nível trabalhando (mais rápida e carrega mais). 😴 Quem cochila acorda quando o Chico passa perto!</p></div>';
+    }).join('') + '<p class="mm-tip">⭐ A equipe sobe de nível trabalhando (mais rápida e carrega mais). 😴 Quem cochila acorda quando o Tio Tatá passa perto!</p></div>';
   }else if(kind === 'mis'){
     panelTitle.textContent = '📋 Missões';
     dailyRenew();
@@ -1366,7 +1372,7 @@ function renderPanel(kind){
     h = `<div class="mm-statgrid">
       ${card('🛒', S.sold, 'produtos vendidos')}
       ${card('💰', S.earned, 'dinheiro ganho')}
-      ${card('🧺', S.harvested, 'colheitas do Chico')}
+      ${card('🧺', S.harvested, 'colheitas do Tio Tatá')}
       ${card('🔤', S.letters, 'letras pegas')}
       ${card('📖', E2.words, 'palavras formadas')}
       ${card('🎯', Math.min(G.mis.i, MM.MISSIONS.length), 'missões cumpridas (de ' + MM.MISSIONS.length + ')')}
@@ -1382,14 +1388,14 @@ function renderPanel(kind){
       <div class="mm-hats mm-config"><b>⚙️ Configurações</b>
         <div class="mm-cfg"><span>🔊 Som e voz</span><button class="mm-tog ${somOn ? 'on' : ''}" id="mmCfgSom">${somOn ? 'Ligado' : 'Desligado'}</button></div>
         <div class="mm-cfg"><span>🖼️ Gráficos</span><button class="mm-tog ${G.gfx === 'leve' ? '' : 'on'}" id="mmCfgGfx">${G.gfx === 'leve' ? 'Leve (aparelho simples)' : 'Bonito'}</button></div>
-        <div class="mm-cfg"><span>🐵 Dicas do Chico</span><button class="mm-tog ${G.tutOff ? '' : 'on'}" id="mmCfgTut">${G.tutOff ? 'Escondidas' : 'Aparecendo'}</button></div>
+        <div class="mm-cfg"><span>💡 Dicas do Tio Tatá</span><button class="mm-tog ${G.tutOff ? '' : 'on'}" id="mmCfgTut">${G.tutOff ? 'Escondidas' : 'Aparecendo'}</button></div>
       </div>
-      <div class="mm-hats"><b>Acessórios do Chico</b><div>${MM.HATS.map(x => `<button class="mm-hat ${G.hat === x.id ? 'on' : ''} ${G.hats.includes(x.id) ? '' : 'lockd'}" data-hat="${x.id}" title="${x.name}">${G.hats.includes(x.id) ? '' : '🔒'}<canvas width="56" height="44" data-hatc="${x.id}"></canvas></button>`).join('')}</div><small>Ganhe acessórios formando palavras grandes!</small></div>
+      <div class="mm-hats"><b>Acessórios do Tio Tatá</b><div>${MM.HATS.map(x => `<button class="mm-hat ${G.hat === x.id ? 'on' : ''} ${G.hats.includes(x.id) ? '' : 'lockd'}" data-hat="${x.id}" title="${x.name}">${G.hats.includes(x.id) ? '' : '🔒'}<canvas width="56" height="44" data-hatc="${x.id}"></canvas></button>`).join('')}</div><small>Ganhe acessórios formando palavras grandes!</small></div>
       <button class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button>
       <button class="mm-big mm-play" id="mmResume">▶ Continuar</button>
       <button class="mm-big mm-alt" id="mmExit">✕ Sair do jogo</button>
       <button class="mm-small" id="mmReset">Começar o mercado do zero</button>
-      <p class="mm-keys">Computador: WASD ou setas para andar. O Chico faz as tarefas sozinho quando chega perto.</p></div>`;
+      <p class="mm-keys">Computador: WASD ou setas para andar. O Tio Tatá faz as tarefas sozinho quando chega perto.</p></div>`;
   }
   panelBody.innerHTML = h;
   panelBody.querySelectorAll('[data-upg]').forEach(b => b.addEventListener('click', () => {
@@ -1412,7 +1418,7 @@ function renderPanel(kind){
     zb.dataset.sure = 1; zb.textContent = 'Tem certeza? Toque de novo para apagar tudo'; zb.classList.add('danger');
   });
 }
-$('mmTutClose').addEventListener('click', e => { e.stopPropagation(); G.tutOff = true; dirty = true; paintTut(); showBanner('Para ver as dicas de novo: Pausa ⏸ → Dicas do Chico', 3); });
+$('mmTutClose').addEventListener('click', e => { e.stopPropagation(); G.tutOff = true; dirty = true; paintTut(); showBanner('Para ver as dicas de novo: Pausa ⏸ → Dicas do Tio Tatá', 3); });
 $('mmTut').addEventListener('pointerdown', e => e.stopPropagation());
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); unlockSound(); openPanel(b.dataset.open); }));
 
@@ -1448,7 +1454,7 @@ function drawGroundCached(){
     groundCv.width = Math.ceil(GWpx * k); groundCv.height = Math.ceil(GHpx * k);
     const g = groundCv.getContext('2d');
     g.setTransform(k, 0, 0, k, -GX0 * k, -GY0 * k);
-    g.fillStyle = '#7BC94E'; g.fillRect(GX0, GY0, GWpx, GHpx);
+    g.fillStyle = ART.CEN.ok ? '#83BE51' : '#7BC94E'; g.fillRect(GX0, GY0, GWpx, GHpx);
     drawGround(g);
     groundK = k; groundVer = mapVer;
   }
@@ -1478,6 +1484,9 @@ function drawGround(c){
     else if(isFloor(x, y)) col = GROUND.floor[(x + y) & 1];
     else if(isPave(x, y)) col = (x + y) & 1 ? '#D8D2C4' : '#CCC5B5';
     else { const v = hsh(x, y); col = v < .18 ? '#7FCB52' : v > .86 ? '#92DA66' : GROUND.grass[(x + y) & 1]; }
+    // piso com imagem (se já chegou); senão, a cor
+    const kind = y === MM.ROAD_Y - 1 || y === MM.ROAD_Y + 2 || isPave(x, y) ? 'calcada' : y === MM.ROAD_Y || y === MM.ROAD_Y + 1 ? 'rua' : isFloor(x, y) ? 'piso' : hsh(x + 5, y + 11) < .1 ? 'grama-flor' : 'grama';
+    if(ART.CEN.ok){ ART.floorTile(c, x, y, kind); continue; }
     ART.tile(c, x, y, col, isFloor(x, y) ? 'rgba(170,130,80,.28)' : isPave(x, y) ? 'rgba(110,100,85,.45)' : null);
     if(isPave(x, y)){ const [a, b] = P(x, y + .5), [d, e] = P(x + 1, y + .5); c.strokeStyle = 'rgba(110,100,85,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
     // tufinhos de grama
@@ -1521,7 +1530,7 @@ let vign = null;
 function drawScene(){
   const c = ctx;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.fillStyle = '#7BC94E'; c.fillRect(0, 0, W, H);
+  c.fillStyle = ART.CEN.ok ? '#83BE51' : '#7BC94E'; c.fillRect(0, 0, W, H);
   c.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (W / 2 - cam.x * scale), dpr * (H / 2 - cam.y * scale));
   const L = cam.x - W / 2 / scale, T = cam.y - H / 2 / scale, Rr = cam.x + W / 2 / scale, B = cam.y + H / 2 / scale;
   drawGroundCached();
@@ -1569,7 +1578,7 @@ function drawScene(){
   customers.forEach(cu => { if(vis(cu.x, cu.y)) pt(cu.x, cu.y, 80, () => {
     const [sx, sy] = P(cu.x, cu.y);
     const bk = cu.basket.length ? cu.basket : null;
-    if(!ART.sprite(c, cu.look, sx, sy, {t:cu.t, mode:cu.walk ? 'walk' : 'idle', dir:cu.dir, h:sprH(cu.look, .45), seed:cu.seed || 0, basket:bk, bhide:cu.bhide, squash:cu.squash}))
+    if(!ART.sprite(c, cu.look, sx, sy, {t:cu.t, mode:cu.walk ? 'walk' : 'idle', dir:cu.dir, back:cu.back, mood:cu.mood, h:sprH(cu.look, .45), seed:cu.seed || 0, basket:bk, bhide:cu.bhide, squash:cu.squash}))
       ART.critter(c, sx, sy, {look:'urso', shirt:cu.shirt, t:cu.t, walk:cu.walk, dir:cu.dir, back:cu.back, basket:bk});
     if(cu.mood) over.push(() => ART.bubble(c, sx, sy, null, cu.mood, time));
     else if(cu.state === 'shelf' && cu.wait > .6) over.push(() => ART.bubble(c, sx, sy, cu.list[cu.li].item, null, time));
@@ -1581,7 +1590,7 @@ function drawScene(){
     const [sx, sy] = P(w.x, w.y);
     const mode = w.sleep ? 'idle' : w.walk ? 'walk' : w.mode || (w.role === 'caixa' && w.reg && w.reg.prog > 0 ? 'cash' : 'idle');
     const who = workerWho(w);
-    if(!ART.sprite(c, who, sx, sy, {t:w.t, dir:w.dir, mode, carry:w.carry, sleep:w.sleep, h:sprH(who, .4), seed:w.seed, hide:w.hide, squash:w.squash, sway:w.sway}))
+    if(!ART.sprite(c, who, sx, sy, {t:w.t, dir:w.dir, back:w.back, mode, carry:w.carry, sleep:w.sleep, h:sprH(who, .4), seed:w.seed, hide:w.hide, squash:w.squash, sway:w.sway}))
       ART.monkey(c, sx, sy, {t:w.t, dir:w.dir, back:w.back && !w.sleep, mode, carry:w.carry, uniform:MM.ROLES[w.role].color, fur:'#B07A45', sleep:w.sleep, s:.92, seed:w.seed});
     const lv = w.data.lvl;
     over.push(() => { c.font = '800 10px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = ART.OUT; c.lineWidth = 3;
@@ -1592,7 +1601,7 @@ function drawScene(){
     // anel embaixo do jogador
     ART.ell(c, sx, sy, 20, 9, null, 'rgba(255,255,255,.75)', 2.5);
     const mode = player.actT > 0 ? player.act : player.moving ? (mm.speed() > 4.4 ? 'run' : 'walk') : 'idle';
-    if(!ART.sprite(c, 'macaco', sx, sy, {t:time, dir:player.dir, mode, carry:player.carry, h:sprH('macaco', .4), acc:G.hat, hide:player.hide, squash:player.squash, sway:player.sway, turn:player.turnT > 0 ? 1 - player.turnT / .16 : 0}))
+    if(!ART.sprite(c, 'macaco', sx, sy, {t:time, dir:player.dir, back:player.back && player.actT <= 0, mode, carry:player.carry, h:sprH('macaco', .4), acc:G.hat, hide:player.hide, squash:player.squash, sway:player.sway, turn:player.turnT > 0 ? 1 - player.turnT / .16 : 0}))
       ART.monkey(c, sx, sy, {t:time, dir:player.dir, back:player.back && player.actT <= 0, mode, carry:player.carry, hat:G.hat, uniform:'#F97316'});
     if(player.carry.length >= mm.cap()) over.push(() => { c.font = '800 12px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#B91C1C'; c.lineWidth = 4; const yy = sy - 84 - player.carry.length * 8.5; c.strokeText('CHEIO', sx, yy); c.fillText('CHEIO', sx, yy); });
   });

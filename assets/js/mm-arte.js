@@ -179,14 +179,17 @@ const ICON_DRAW = {
 const iconCache = {};
 function icon(type){
   if(iconCache[type]) return iconCache[type];
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96;
   const c = cv.getContext('2d'); c.lineJoin = 'round';
-  (ICON_DRAW[type] || ICON_DRAW.dinheiro)(c);
-  iconCache[type] = cv;
+  const pr = MM.ART && MM.ART.prod[type], N = MM.ART ? MM.ART.prodN : 96;
+  if(pr && SPR.pok) c.drawImage(SPR.prod, pr[0], pr[1], N, N, 0, 0, 96, 96);   // desenho novo (produtos.webp)
+  else { c.scale(1.5, 1.5); (ICON_DRAW[type] || ICON_DRAW.dinheiro)(c); }
+  // enquanto a imagem dos produtos não chega, o desenho feito no código não fica guardado
+  if(SPR.pok || !pr) iconCache[type] = cv;
   return cv;
 }
 const urlCache = {};
-function iconURL(type){ return urlCache[type] || (urlCache[type] = icon(type).toDataURL()); }
+function iconURL(type){ if(urlCache[type]) return urlCache[type]; const u = icon(type).toDataURL(); if(iconCache[type]) urlCache[type] = u; return u; }
 function item(c, type, x, y, s = 20){ c.drawImage(icon(type), x - s / 2, y - s / 2, s, s); }
 
 // ---------- acessórios do Chico (desenho do ícone e no personagem) ----------
@@ -243,85 +246,133 @@ function accessory(c, id, x, y, s, part){
   }
   c.restore();
 }
-function hat(c, id, x, y, s){ accessory(c, id, x, y, s * 1.1); }
+// ícone do acessório (menu e festa): o desenho novo cabe num quadrado de 30*s px
+// "Sem acessório" (id bone) mostra o rosto do Tio Tatá
+function hat(c, id, x, y, s){
+  const A = MM.ART, box = 30 * s;
+  if(A && SPR.ok){
+    if(id === 'bone'){ const f = A.cast.macaco.f.pf, h = f[3] * .42, k = Math.min(box / f[2], box / h); c.drawImage(SPR.img, f[0], f[1], f[2], h, x - f[2] * k / 2, y - h * k / 2, f[2] * k, h * k); return; }
+    const r = A.ico[id];
+    if(r){ const k = Math.min(box / r[2], box / r[3]); c.drawImage(SPR.img, r[0], r[1], r[2], r[3], x - r[2] * k / 2, y - r[3] * k / 2, r[2] * k, r[3] * k); return; }
+  }
+  accessory(c, id, x, y, s * 1.1);
+}
 
-// ---------- personagens do elenco (imagens do atlas, animadas aqui) ----------
-// O desenho de cada personagem é uma figura só; o jogo dá vida a ela:
-// andar (passinho e balanço), correr (inclina), colher/abastecer (curva para a frente),
-// caixa (pulinho), comemorar (pulo), dormir (Zz). Para a esquerda, espelha.
-const SPR = {img:null, ok:false};
+// ---------- personagens do elenco (imagens do atlas elenco.webp, animadas aqui) ----------
+// Cada personagem tem poses: parado e passo, de frente e de costas (a caminhada alterna passo ↔ parado).
+// Tio Tatá (id "macaco") tem ainda carregando, colhendo, abastecendo e comemorando;
+// a equipe tem a pose de trabalho; os clientes, feliz e bravo.
+// As poses de frente olham para baixo e a direita; as de costas, para cima e a esquerda. O resto espelha.
+const SPR = {img:null, ok:false, prod:null, pok:false};
 function loadSprites(src, done){
   const im = new Image(); im.decoding = 'async';
   im.onload = () => { SPR.ok = true; if(done) done(); };
   im.src = src; SPR.img = im;
+  // produtos: ao chegar, os ícones são refeitos com o desenho novo
+  const pr = new Image(); pr.decoding = 'async';
+  pr.onload = () => { SPR.pok = true; for(const k in iconCache) delete iconCache[k]; for(const k in urlCache) delete urlCache[k]; };
+  pr.src = src.replace(/elenco\.webp.*$/, 'produtos.webp' + (src.match(/\?.*$/) || [''])[0]); SPR.prod = pr;
 }
-// onde ficam olhos/boné/peito do Chico na figura (0..1 da largura/altura)
-const CHICO = {eyes:[.6, .35], top:[.42, .04], cap:[.62, .1], chest:[.58, .66], back:[.45, .5]};
-// o: {t, dir, mode, carry, h (altura na tela), sleep, seed, acc (acessório), basket,
+const castOf = id => MM.ART && MM.ART.cast[id];
+// largura do corpo na tela, para uma altura H
+function bodyW(id, H){ const C = castOf(id); return C ? C.bw * H / C.bh : H * .5; }
+// onde fica a pilha de produtos: o Tio Tatá leva acima da cabeça; a equipe, na frente do peito
+function stackBase(id, x, y, H, dir){
+  if(id === 'macaco') return [x + dir * H * .02, y - H * 1.02];
+  return [x + dir * bodyW(id, H) * .38, y - H * .3];
+}
+function pickPose(id, C, o, moving, ph, loaded){
+  const back = o.back && !o.sleep, mode = o.mode || 'idle';
+  if(id === 'macaco'){
+    if(mode === 'cheer' || mode === 'harvest' || mode === 'stock') return mode;
+    if(loaded && !back) return 'carry';
+  }else{
+    if(o.mood === 'happy' && C.f.happy) return 'happy';
+    if(o.mood === 'sad' && C.f.sad) return 'sad';
+    if((mode === 'harvest' || mode === 'stock' || mode === 'cash') && C.f.work) return 'work';
+  }
+  if(moving && Math.sin(ph) > 0) return back ? 'ac' : 'af';
+  return back ? 'pc' : 'pf';
+}
+// o: {t, dir, mode, back, mood, carry, h (altura na tela), sleep, seed, acc (acessório), basket,
 //     sway (balanço da pilha, px), squash (0..1 amassadinho ao pegar/largar), turn (0..1 virando), hide (itens ainda voando)}
 function sprite(c, id, x, y, o){
-  const f = MM.SPRITES[id];
-  if(!f || !SPR.ok) return false;
-  const t = o.t || 0, mode = o.mode || 'idle', dir = o.dir || 1, H = o.h || 60, w = f[2] * H / f[3], sd = o.seed || 0;
+  const C = castOf(id);
+  if(!C || !SPR.ok) return false;
+  const t = o.t || 0, mode = o.mode || 'idle', dir = o.dir || 1, H = o.h || 60, w = bodyW(id, H), sd = o.seed || 0;
   const moving = mode === 'walk' || mode === 'run';
   const loaded = o.carry && o.carry.length > 0;
   const ph = t * (mode === 'run' ? 15 : 10.5) + sd;
+  const pose = pickPose(id, C, o, moving, ph, loaded), f = C.f[pose] || C.f.pf;
+  const back = pose === 'pc' || pose === 'ac';
   let bob = 0, rot = 0, sx = 1, sy = 1, lean = 0;
   if(o.sleep){ sy = .96; rot = .12; }
   else if(moving){
-    // passinho: sobe e desce duas vezes por ciclo, amassa ao pisar, inclina para a frente
+    // passinho: sobe e desce duas vezes por ciclo, amassa ao pisar
     const step = Math.abs(Math.sin(ph));
-    bob = -step * H * (loaded ? .05 : .08);
-    rot = Math.sin(ph) * (mode === 'run' ? .06 : .08);
+    bob = -step * H * (loaded ? .04 : .06);
+    rot = Math.sin(ph) * (mode === 'run' ? .04 : .05);
     const contact = Math.pow(1 - step, 3);
-    sy = 1 - contact * .07 + step * .025; sx = 1 + contact * .05;
-    lean = (mode === 'run' ? .16 : .06) - (loaded ? .05 : 0);
-  }else if(mode === 'cheer'){
+    sy = 1 - contact * .05 + step * .02; sx = 1 + contact * .04;
+    lean = mode === 'run' ? .08 : 0;
+  }else if(pose === 'cheer' || pose === 'happy'){
     // pulo de alegria: agacha, sobe esticado, cai amassando
     const k = (t * 1.6) % 1, up = Math.max(0, Math.sin(k * Math.PI * 2));
-    bob = -up * H * .28; sy = 1 + up * .08 - (k > .5 ? Math.sin((k - .5) * Math.PI * 2) * .1 : 0); sx = 2 - sy; rot = Math.sin(t * 6) * .05;
+    bob = -up * H * (pose === 'happy' ? .1 : .18); sy = 1 + up * .06 - (k > .5 ? Math.sin((k - .5) * Math.PI * 2) * .08 : 0); sx = 2 - sy;
   }
-  else if(mode === 'harvest'){ const k = Math.abs(Math.sin(t * 11)); lean = .08 + k * .22; sy = 1 - k * .06; bob = k * 2; }
-  else if(mode === 'stock'){ const k = Math.abs(Math.sin(t * 12)); lean = .06 + k * .14; sx = 1 + k * .04; }
-  else if(mode === 'cash'){ const j = Math.abs(Math.sin(t * 10)); bob = -j * 3; rot = Math.sin(t * 10) * .04; }
-  else { sy = 1 + Math.sin(t * 2.4 + sd) * .022; sx = 2 - sy; if(loaded) lean = -.03; }
+  else if(mode === 'harvest'){ const k = Math.abs(Math.sin(t * 11)); sy = 1 + k * .04; bob = -k * 2; }
+  else if(mode === 'stock'){ const k = Math.abs(Math.sin(t * 12)); sx = 1 + k * .03; lean = k * .04; }
+  else if(mode === 'cash'){ const j = Math.abs(Math.sin(t * 10)); bob = -j * 3; rot = Math.sin(t * 10) * .03; }
+  else if(pose === 'sad'){ rot = Math.sin(t * 9) * .025; }
+  else { sy = 1 + Math.sin(t * 2.4 + sd) * .018; sx = 2 - sy; }
   if(o.squash > 0){ sy *= 1 - o.squash * .14; sx *= 1 + o.squash * .1; }
   if(o.turn > 0) sx *= 1 - Math.sin(o.turn * Math.PI) * .35;
-  shadow(c, x, y, Math.max(11, w * .34) * (1 + bob / H), Math.max(4.5, w * .13) * (1 + bob / H));
-  c.save(); c.translate(x, y + bob); c.rotate((rot + lean) * dir); c.scale(dir * sx, sy);
-  const L = -w / 2, T = -H, at = (p) => [L + p[0] * w, T + p[1] * H];
-  if(o.acc === 'mochila'){ const [bx, by] = at([.12, .5]); c.save(); c.translate(bx, by); c.rotate(-.15); accessory(c, 'mochila', 0, 0, H / 70, 'back'); c.restore(); }
-  if(o.acc === 'capa'){ const [bx, by] = at([.3, .38]); c.save(); c.translate(bx, by); c.rotate(.35 + (moving ? Math.sin(ph) * .08 : 0)); accessory(c, 'capa', 0, 0, H / 52, 'back'); c.restore(); }
-  c.drawImage(SPR.img, f[0], f[1], f[2], f[3], L, T, w, H);
-  if(o.acc && o.acc !== 'bone' && o.acc !== 'capa' && o.acc !== 'mochila'){
-    const k = H / 75;
-    if(o.acc === 'oculos'){ const [ex, ey] = at(CHICO.eyes); accessory(c, 'oculos', ex, ey, k * 1.25, 'front'); }
-    else if(o.acc === 'coroa'){ const [ex, ey] = at(CHICO.top); accessory(c, 'coroa', ex, ey - 2 * k, k * 1.45, 'front'); }
-    else if(o.acc === 'flor'){ const [ex, ey] = at(CHICO.cap); accessory(c, 'flor', ex + 10 * k, ey + 2 * k, k * .9, 'front'); }
-    else if(o.acc === 'estrela'){ const [ex, ey] = at(CHICO.top); accessory(c, 'estrela', ex, ey - 14 * k + Math.sin(t * 3) * 2, k * (1 + Math.sin(t * 5) * .08), 'front'); }
-    else if(o.acc === 'gravata'){ const [ex, ey] = at([.56, .56]); accessory(c, 'gravata', ex, ey, k * .8, 'front'); }
-    else if(o.acc === 'fazendeiro'){ const [ex, ey] = at(CHICO.top); accessory(c, 'fazendeiro', ex + 4 * k, ey + 3 * k, k * 1.6, 'front'); }
-    else if(o.acc === 'laco'){ const [ex, ey] = at(CHICO.cap); accessory(c, 'laco', ex - 14 * k, ey - 3 * k, k * 1.0, 'front'); }
-    else if(o.acc === 'coracao'){ const [ex, ey] = at(CHICO.eyes); accessory(c, 'coracao', ex, ey, k * 1.25, 'front'); }
+  shadow(c, x, y, Math.max(11, w * .42) * (1 + bob / H), Math.max(4.5, w * .16) * (1 + bob / H));
+  const k = H / C.bh, img = SPR.img;
+  // de costas o desenho olha para a esquerda: espelha ao contrário
+  const fl = back ? -dir : dir;
+  c.save(); c.translate(x, y + bob); c.rotate((rot + lean) * dir); c.scale(fl * sx, sy);
+  // acessório do Tio Tatá (âncoras da cabeça "h" e do corpo "b" em cada pose)
+  const A = id === 'macaco' && o.acc && o.acc !== 'bone' && MM.ART.acc ? MM.ART.acc : null;
+  const an = A && C.anch && C.anch[pose];
+  const drawAcc = (key, mirror) => {
+    const a = A[key]; if(!a || !an) return;
+    const off = a[6] === 'face' || a[6] === 'head' || a[6] === 'top' ? an.h : an.b;
+    let ax = a[4] + off[0], ay = a[5] + off[1];
+    if(mirror) ax = -ax - a[2];
+    if(key === 'estrela'){ ay += Math.sin(t * 3) * 6; }
+    c.drawImage(img, a[0], a[1], a[2], a[3], ax * k, ay * k, a[2] * k, a[3] * k);
+  };
+  if(an && o.acc === 'capa' && !back) drawAcc('capa');
+  c.drawImage(img, f[0], f[1], f[2], f[3], f[4] * k, f[5] * k, f[2] * k, f[3] * k);
+  if(an){
+    const g = o.acc;
+    if(g === 'capa' && back) drawAcc('capa');
+    else if(g === 'mochila') drawAcc(back ? 'mochila' : 'alcas');
+    else if((g === 'oculos' || g === 'coracao' || g === 'flor' || g === 'gravata') && !back) drawAcc(g);
+    else if(g === 'laco') drawAcc('laco', back);
+    else if(g === 'estrela') drawAcc('estrela');
+  }
+  // produtos dentro da cestinha (os clientes já são desenhados com a cesta vazia)
+  if(o.basket && C.bk){
+    const b = C.bk[pose] || C.bk.pf, n = Math.min(3, o.basket.length - (o.bhide || 0)), s = H * .26;
+    for(let i = 0; i < n; i++){
+      const ix = (b[0] - 1) * k + (i - (n - 1) / 2) * s * .42, iy = b[1] * k - s * .38 - (i % 2) * s * .12;
+      c.save(); c.translate(ix, iy); c.scale(fl, 1); c.drawImage(icon(o.basket[i]), -s / 2, -s / 2, s, s); c.restore();
+    }
   }
   c.restore();
-  // pilha de produtos na frente do peito
+  // pilha de produtos
   const carry = o.carry && o.carry.length ? o.carry : null;
   if(carry){
     // a pilha balança com atraso (sway): quanto mais alto, mais balança
     const s = Math.max(16, H * .27), step = s * .42, n = carry.length - (o.hide || 0), sw = o.sway || 0;
-    const hx = x + dir * w * .38, hy = y + bob - H * .3;
+    const [hx, hy0] = stackBase(id, x, y, H, dir), hy = hy0 + bob;
     for(let i = 0; i < n; i++){
-      const k = Math.pow(i / Math.max(1, n), 1.4);
-      const wob = sw * k * 1.6 + (moving ? Math.sin(ph - i * .5) * Math.min(2, i * .2) : 0);
-      c.drawImage(icon(carry[i]), hx + wob - s / 2, hy - i * step - s / 2 - Math.abs(sw) * k * .3, s, s);
+      const kk = Math.pow(i / Math.max(1, n), 1.4);
+      const wob = sw * kk * 1.6 + (moving ? Math.sin(ph - i * .5) * Math.min(2, i * .2) : 0);
+      c.drawImage(icon(carry[i]), hx + wob - s / 2, hy - i * step - s / 2 - Math.abs(sw) * kk * .3, s, s);
     }
-  }
-  if(o.basket){
-    const bx = x + dir * w * .32, by = y + bob - H * .32;
-    rr(c, bx - 7, by, 14, 10, 3, '#C98A47', OUT, 2);
-    c.beginPath(); c.arc(bx, by, 6, Math.PI, 0); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke();
-    o.basket.slice(0, Math.min(3, o.basket.length - (o.bhide || 0))).forEach((it, i) => c.drawImage(icon(it), bx - 10 + i * 5, by - 7 - (i % 2) * 2, 12, 12));
   }
   if(o.sleep){
     c.fillStyle = '#fff'; c.strokeStyle = OUT; c.lineWidth = 3; c.font = '800 14px Nunito, sans-serif'; c.textAlign = 'center';
@@ -329,6 +380,13 @@ function sprite(c, id, x, y, o){
     c.globalAlpha = 1 - zz; c.strokeText('z', x + 12 + zz * 8, y - H - 4 - zz * 14); c.fillText('z', x + 12 + zz * 8, y - H - 4 - zz * 14);
     c.globalAlpha = 1; c.strokeText('Z', x + 20, y - H - 16); c.fillText('Z', x + 20, y - H - 16);
   }
+  return true;
+}
+// rosto/busto do personagem numa área (painéis da equipe e festas)
+function face(c, id, x, y, wBox, hBox, part = .62){
+  const C = castOf(id); if(!C || !SPR.ok) return false;
+  const f = C.f.pf, h = f[3] * part, s = Math.min(wBox / f[2], hBox / h);
+  c.drawImage(SPR.img, f[0], f[1], f[2], h, x + (wBox - f[2] * s) / 2, y + hBox - h * s, f[2] * s, h * s);
   return true;
 }
 
@@ -472,8 +530,225 @@ function bubble(c, x, y, type, mood, t){
   else item(c, type, x, by - 1, 24);
 }
 
+// ---------- cenário com imagens (atlas cenario.webp; peças e âncoras em mm-cenario.js) ----------
+// Enquanto a imagem não chega, cada função usa o desenho antigo feito no código.
+const CEN = {img:null, ok:false, ver:0};
+function loadScenery(src, done){
+  const im = new Image(); im.decoding = 'async';
+  im.onload = () => { CEN.ok = true; CEN.ver++; if(done) done(); };
+  im.src = src; CEN.img = im;
+}
+// desenha uma peça com a âncora em (x, y); s = px da tela por px do desenho original (1 quadradinho = 256 px → .25)
+function pic(c, key, x, y, s = .25, flip = false){
+  const p = MM.CEN && MM.CEN.p[key];
+  if(!p || !CEN.ok) return false;
+  const k = s / MM.CEN.A;
+  if(flip){ c.save(); c.translate(x, y); c.scale(-1, 1); c.drawImage(CEN.img, p[0], p[1], p[2], p[3], p[4] * s, p[5] * s, p[2] * k, p[3] * k); c.restore(); }
+  else c.drawImage(CEN.img, p[0], p[1], p[2], p[3], x + p[4] * s, y + p[5] * s, p[2] * k, p[3] * k);
+  return true;
+}
+// estica uma peça comprida (tábua, parede) entre dois pontos da tela:
+// u0 e u1 são os pontos correspondentes no desenho (em relação à âncora); d = escala na vertical
+function span(c, key, x0, y0, x1, y1, u0, u1, d){
+  const p = MM.CEN && MM.CEN.p[key];
+  if(!p || !CEN.ok) return false;
+  const ux = u1[0] - u0[0], uy = u1[1] - u0[1];
+  const a = (x1 - x0) / ux, b = (y1 - y0 - d * uy) / ux;
+  c.save();
+  c.transform(a, b, 0, d, x0 - a * u0[0], y0 - b * u0[0] - d * u0[1]);
+  c.drawImage(CEN.img, p[0], p[1], p[2], p[3], p[4], p[5], p[2] / MM.CEN.A, p[3] / MM.CEN.A);
+  c.restore();
+  return true;
+}
+// piso de um quadradinho (um pouco maior, para não aparecer risca entre os vizinhos)
+function floorTile(c, x, y, kind){
+  const [tx, ty] = P(x, y), g = 1.035, s = .25 * g;
+  return pic(c, 'chao-' + kind, tx, ty + 16 - 16 * g, s);
+}
+// árvore em duas partes: tronco parado e copa balançando; devolve o centro da copa (para as frutas)
+function tree2(c, kind, x, y, s, sway){
+  const T = MM.CEN.tree[kind];
+  pic(c, kind + '-tronco', x, y, s);
+  const ay = y + T.lift * s;
+  pic(c, kind + '-copa', x + sway, ay, s);
+  return {x:x + sway, y:ay + T.cy * s, rx:T.cw * s / 2, ry:T.ch * s / 2};
+}
+function field2(c, f, t){
+  const look = f.look, n = f.stock, cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+  const [sx, sy] = P(cx, cy);
+  const sway = Math.sin(t * 1.3 + f.x) * 1.5;
+  if(look === 'tree' || look === 'appletree' || look === 'coffee' || look === 'cacao'){
+    shadow(c, sx, sy + 4, 24, 10, .22);
+    const kind = {tree:'bananeira', appletree:'macieira', coffee:'cafezal', cacao:'cacaueiro'}[look];
+    const C = tree2(c, kind, sx, sy + 6, look === 'tree' ? .2 : .16, sway);
+    if(look === 'tree'){
+      const spots = [[-.3, .2], [.3, .25], [0, .35], [-.15, .5], [.18, .52]];
+      for(let i = 0; i < Math.min(n, spots.length); i++) item(c, 'banana', C.x + spots[i][0] * C.rx, C.y + spots[i][1] * C.ry, 18);
+      return true;
+    }
+    const spots = [[-.55, .1], [.5, .15], [-.1, -.35], [.15, .45], [-.4, .55], [.6, .55]];
+    for(let i = 0; i < Math.min(n, spots.length); i++){
+      const x = C.x + spots[i][0] * C.rx, y = C.y + spots[i][1] * C.ry;
+      if(look === 'appletree') item(c, 'maca', x, y, 15);
+      else if(look === 'coffee'){ ell(c, x, y, 4, 4, '#D7263D', OUT, 1.5); ell(c, x + 5, y + 2, 3.5, 3.5, '#D7263D', OUT, 1.5); }
+      else { c.save(); c.translate(x, y + 4); c.rotate(.3); ell(c, 0, 0, 4.5, 8, '#E0A12B', OUT, 1.8); c.restore(); }
+    }
+    return true;
+  }
+  if(look === 'vine'){
+    shadow(c, sx, sy + 2, 36, 12, .2);
+    const [bx, by] = P(f.x + f.w, f.y + f.h);
+    pic(c, 'parreira', bx, by, .25);
+    const a = P(f.x + .3, f.y + .45, 40), b = P(f.x + f.w - .3, f.y + .45, 40);
+    for(let i = 0; i < Math.min(n, 6); i++){ const k = (i + .5) / 6, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k; item(c, 'uva', x + sway, y + (i % 2) * 5, 15); }
+    return true;
+  }
+  if(look === 'corn' || look === 'wheat' || look === 'bush'){
+    const [bx, by] = P(f.x + f.w, f.y + f.h);
+    pic(c, 'canteiro', bx, by, .25 * f.w / 2);
+    const plants = [];
+    for(let i = 0; i < f.w * 2; i++) for(let j = 0; j < f.h * 2; j++) plants.push([f.x + .25 + i * .5, f.y + .25 + j * .5]);
+    plants.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+    plants.forEach(([px, py], k) => {
+      const [x, y] = P(px, py), ripe = k < Math.ceil(n * plants.length / f.max);
+      const sw2 = Math.sin(t * 2 + px * 3 + py) * 1.2;
+      if(look === 'corn'){ pic(c, 'milho', x + sw2 * .3, y + 2, .12); if(ripe) item(c, 'milho', x + 5 + sw2, y - 20, 15); }
+      else if(look === 'wheat') pic(c, ripe ? 'trigo-maduro' : 'trigo', x + sw2 * .3, y + 2, .13);
+      else { pic(c, 'morango', x, y + 2, .13); if(ripe){ item(c, 'morango', x - 5, y - 8, 11); item(c, 'morango', x + 6, y - 11, 11); } }
+    });
+    return true;
+  }
+  if(look === 'coop'){
+    poly(c, [P(f.x, f.y), P(f.x + f.w, f.y), P(f.x + f.w, f.y + f.h), P(f.x, f.y + f.h)], '#D9C08E', OUT, 2);
+    const [gx, gy] = P(f.x + .75, f.y + .75);
+    shadow(c, gx, gy, 26, 10, .2);
+    pic(c, 'galinheiro', gx, gy + 8, .15);
+    for(let i = 0; i < 2; i++){
+      const [hx, hy2] = P(f.x + 1.5 - i * .3 + Math.sin(t * .7 + i) * .15, f.y + 1.4 + i * .35);
+      const peck = Math.sin(t * 2.2 + i * 2) > .55;
+      shadow(c, hx, hy2 + 1, 8, 3);
+      pic(c, peck ? 'galinha-b' : 'galinha-a', hx, hy2 + 2, .1, i ? true : false);
+    }
+    const [nx, ny] = P(f.x + .5, f.y + 1.6);
+    pic(c, 'ninho', nx, ny + 3, .14);
+    for(let i = 0; i < Math.min(n, 6); i++) ell(c, nx - 9 + (i % 3) * 9, ny - 6 - Math.floor(i / 3) * 5, 4, 5, '#FFF8EC', OUT, 1.5);
+    return true;
+  }
+  if(look === 'cow'){
+    poly(c, [P(f.x, f.y), P(f.x + f.w, f.y), P(f.x + f.w, f.y + f.h), P(f.x, f.y + f.h)], '#7CC95A', OUT, 2);
+    const [cx2, cy2] = P(f.x + .9, f.y + .5);
+    shadow(c, cx2, cy2, 26, 8);
+    pic(c, Math.sin(t * 1.4) > 0 ? 'vaca-b' : 'vaca-a', cx2, cy2 + 4, .17);
+    for(let i = 0; i < Math.min(n, 5); i++){ const [bx, by] = P(f.x + 1.6, f.y + .15 + i * .17); item(c, 'leite', bx + 4, by - 8, 16); }
+    return true;
+  }
+  return false;
+}
+function shelf2(c, s){
+  const x = s.x, y = s.y, [bx, by] = P(x + 2, y + 1);
+  pic(c, 'prateleira', bx, by, .25);
+  const st = Math.max(0, s.stock - (s.hideN || 0));
+  // 3 andares: de baixo para cima, até 3 + 3 + 2 produtos
+  const lv = [[.55, 9, 3], [.42, 33, 3], [.3, 57, 2]];
+  let i = 0;
+  for(const [yy, z, m] of lv) for(let j = 0; j < m && i < st; j++, i++){ const [ix, iy] = P(x + .45 + j * .55 + (m === 2 ? .27 : 0), y + yy, z); item(c, s.item, ix, iy - 6, 19); }
+  const [px, py] = P(x + 1, y + .95, 6);
+  rr(c, px - 15, py - 9, 30, 15, 5, '#FFD23F', OUT, 1.6);
+  item(c, s.item, px, py - 1.5, 13);
+  if(s.stock === 0){ const [qx, qy] = P(x + 1, y + .5, 86); c.font = '800 13px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText('VAZIA', qx, qy); c.fillStyle = '#DC2626'; c.fillText('VAZIA', qx, qy); }
+  return true;
+}
+function register2(c, r, cash){
+  const [bx, by] = P(r.x + 1, r.y + 1);
+  pic(c, 'caixa', bx, by, .25);
+  if(cash > 0){
+    const n = Math.min(12, Math.ceil(cash / 8));
+    for(let i = 0; i < n; i++){
+      const [x, y] = P(r.x + .2 + (i % 2) * .3, r.y + 1.15 + ((i >> 1) % 2) * .25, 3 + Math.floor(i / 4) * 5);
+      c.save(); c.translate(x, y); c.scale(1, .55); c.rotate(-.5); rr(c, -11, -6, 22, 12, 2, '#4DB33D', OUT, 1.5); ell(c, 0, 0, 3, 3, '#2E8B2E'); c.restore();
+    }
+  }
+  return true;
+}
+function machine2(c, m, t){
+  const col = MACHINE_COLOR[m.item] || '#64748B', work = m.in > 0;
+  const shake = work ? Math.sin(t * 30) * .5 : 0;
+  const [bx, by] = P(m.x + 2, m.y + 2);
+  pic(c, 'maquina', bx + shake, by, .25);
+  // faixa com a cor do produto, embaixo da tela branca
+  const [ix, iy] = P(m.x + 1, m.y + 1.1, 78);
+  rr(c, ix - 17, iy - 17, 34, 34, 9, '#fff', col, 3); item(c, m.item, ix, iy, 26);
+  if(work){
+    const [wx, wy] = P(m.x + 1.75, m.y + 1.05, 50);
+    c.save(); c.translate(wx, wy); c.rotate(t * 6); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.moveTo(0, -6); c.lineTo(0, 6); c.stroke(); c.restore();
+    for(let i = 0; i < 3; i++){ const k = (t * .8 + i / 3) % 1; ell(c, ix - 22 + Math.sin(i * 2 + t) * 4, iy - 34 - k * 26, 4 + k * 5, 4 + k * 5, `rgba(255,255,255,${.7 - k * .7})`); }
+  }
+  const ing = MM.PRODUCTS[m.item].from;
+  for(let i = 0; i < Math.min(m.in, 6); i++){ const [x2, y2] = P(m.x + .1, m.y + 1.85, 6 + i * 7); item(c, ing, x2 - 8, y2 - 4, 15); }
+  for(let i = 0; i < Math.min(m.out, 8); i++){ const [x2, y2] = P(m.x + 1.2 + (i % 2) * .4, m.y + 1.98, 6 + Math.floor(i / 2) * 8); item(c, m.item, x2, y2 - 4, 16); }
+  if(work){ const [qx, qy] = P(m.x + 1, m.y + 1, 128); rr(c, qx - 18, qy, 36, 6, 3, '#1F2937'); rr(c, qx - 18, qy, 36 * m.prog, 6, 3, '#69C442'); }
+  return true;
+}
+function depot2(c, d, stock){
+  const [bx, by] = P(d.x + 1, d.y + 1);
+  pic(c, 'deposito', bx, by, .25);
+  const types = Object.keys(stock).filter(k => stock[k] > 0);
+  let i = 0;
+  types.forEach(k => { for(let j = 0; j < Math.min(stock[k], 6) && i < 12; j++, i++){ const [x, y] = P(d.x + .3 + (i % 3) * .2, d.y + .7, 10 + Math.floor(i / 3) * 13); item(c, k, x, y - 4, 14); } });
+  const [sx, sy] = P(d.x + .5, d.y + .5, 96);
+  rr(c, sx - 26, sy - 9, 52, 15, 6, '#FFD23F', OUT, 1.8);
+  c.fillStyle = OUT; c.font = '800 9px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('DEPÓSITO', sx, sy + 2);
+  return true;
+}
+function booth2(c, b, t, glow){
+  if(glow){ const [gx, gy] = P(b.x + .5, b.y + .5); ell(c, gx, gy, 40 + Math.sin(t * 4) * 4, 18 + Math.sin(t * 4) * 2, 'rgba(255,210,63,.45)'); }
+  const [bx, by] = P(b.x + 1, b.y + 1);
+  pic(c, 'barraca', bx, by, .25);
+  // letras nos 3 blocos do balcão
+  const cols = ['#E8343F', '#2F7DE1', '#22A447'];
+  'ABC'.split('').forEach((ch, i) => {
+    const [lx, ly] = P(b.x + .22 + i * .28, b.y + .98, 40 + Math.sin(t * 3 + i) * 1.5);
+    c.font = '800 13px Fredoka, Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff';
+    c.strokeText(ch, lx, ly); c.fillStyle = cols[i]; c.fillText(ch, lx, ly);
+  });
+  return true;
+}
+function trash2(c, b){
+  const [x, y] = P(b.x + .5, b.y + .5);
+  shadow(c, x, y, 14, 6);
+  return pic(c, 'lixeira', x, y + 6, .2);
+}
+// tábua da cerca e parede: pontas no desenho (em relação à âncora)
+const PLANK = [[-117, -148], [116, -47]], WALLU = [[-88, -95], [88, -18]]   // um pouco para dentro: os painéis vizinhos se encostam;
+function fence2(c, x, y, sides){
+  const [px, py] = P(x + .5, y + .5);
+  for(const [nx, ny] of sides){
+    if(nx < 0 || ny < 0) continue;   // cada tábua é desenhada uma vez só (pelo lado de cima)
+    const [qx, qy] = P(x + .5 + nx, y + .5 + ny);
+    for(const h of [9, 19]) span(c, 'tabua', px, py - h, qx, qy - h, PLANK[0], PLANK[1], .17);
+  }
+  pic(c, 'poste-cerca', px, py + 2, .12);
+  return true;
+}
+function wall2(c, x, y, o){
+  const key = o.win ? 'parede-janela' : 'parede';
+  if(o.n){ const a = P(x, y + 1), b = P(x + 1, y + 1); span(c, key, a[0], a[1], b[0], b[1], WALLU[0], WALLU[1], .21); }
+  if(o.w){ const a = P(x + 1, y + 1), b = P(x + 1, y); span(c, key, a[0], a[1], b[0], b[1], WALLU[0], WALLU[1], .21); }
+  return true;
+}
+function deco2(c, d, t){
+  const [x, y] = P(d.x, d.y);
+  if(d.k === 'tree'){ shadow(c, x, y, 20, 8, .2); tree2(c, 'arvore', x, y + 4, .15, Math.sin(t * 1.1 + d.x) * 1.2); }
+  else if(d.k === 'bush') pic(c, 'arbusto', x, y + 3, .16);
+  else if(d.k === 'flower'){ const f = 'flor-' + (1 + d.v % 3); pic(c, f, x - 5, y + 1, .16); pic(c, 'flor-' + (1 + (d.v + 1) % 3), x + 6, y - 2, .14); }
+  else if(d.k === 'rock') pic(c, 'pedra', x, y + 2, .12);
+  else if(d.k === 'lamp') pic(c, 'poste', x, y + 2, .14);
+  return true;
+}
+
 // ---------- plantações ----------
 function field(c, f, t, gx, gy){
+  if(CEN.ok && field2(c, f, t)) return;
   const look = f.look, n = f.stock, cx = f.x + f.w / 2, cy = f.y + f.h / 2;
   const [sx, sy] = P(cx, cy);
   if(look === 'tree' || look === 'appletree' || look === 'coffee' || look === 'cacao'){
@@ -591,6 +866,7 @@ function cow(c, x, y, t){
 
 // ---------- prateleira ----------
 function shelf(c, s, t){
+  if(CEN.ok) return shelf2(c, s);
   const x = s.x, y = s.y;
   // painel do fundo, base com faixa colorida e uma tábua no meio
   box(c, x + .04, y + .08, 1.92, .14, 62, '#F3D3A0', '#D9A563', '#C08A4B');
@@ -610,6 +886,7 @@ function shelf(c, s, t){
 }
 // ---------- caixa registradora ----------
 function register(c, r, t, cash){
+  if(CEN.ok) return register2(c, r, cash);
   box(c, r.x + .05, r.y + .1, .9, .8, 26, '#5BC0EB', '#2F86C4', '#246DA3');
   box(c, r.x + .25, r.y + .3, .5, .45, 14, '#4B5563', '#374151', '#1F2937', 26);
   const [sx, sy] = P(r.x + .5, r.y + .5, 40);
@@ -627,6 +904,7 @@ function register(c, r, t, cash){
 // ---------- máquina ----------
 const MACHINE_COLOR = {pipoca:'#E8343F', suco:'#FF9F1C', iogurte:'#F472B6', farinha:'#C2A878', cafe:'#7A4520', geleia:'#7C3AED'};
 function machine(c, m, t){
+  if(CEN.ok) return machine2(c, m, t);
   const col = MACHINE_COLOR[m.item] || '#64748B';
   const work = m.in > 0;
   const shake = work ? Math.sin(t * 30) * .6 : 0;
@@ -647,6 +925,7 @@ function machine(c, m, t){
 }
 // ---------- depósito ----------
 function depot(c, d, stock, t){
+  if(CEN.ok) return depot2(c, d, stock);
   box(c, d.x, d.y + .1, 1, .9, 6, '#C98F4E', '#A87136', '#8E5E2B');
   box(c, d.x + .05, d.y + .05, .9, .08, 52, '#9CA3AF', '#6B7280', '#4B5563');
   const types = Object.keys(stock).filter(k => stock[k] > 0);
@@ -658,6 +937,7 @@ function depot(c, d, stock, t){
 }
 // ---------- Alfabeto do Mercado (barraquinha das letras) ----------
 function booth(c, b, t, glow){
+  if(CEN.ok) return booth2(c, b, t, glow);
   if(glow){ const [gx, gy] = P(b.x + .5, b.y + .5); ell(c, gx, gy, 40 + Math.sin(t * 4) * 4, 18 + Math.sin(t * 4) * 2, 'rgba(255,210,63,.45)'); }
   box(c, b.x + .05, b.y + .05, .9, .9, 24, '#A78BFA', '#7C3AED', '#6D28D9');
   for(const [px, py] of [[b.x + .1, b.y + .9], [b.x + .9, b.y + .9], [b.x + .9, b.y + .1]]){ const a = P(px, py, 24), e = P(px, py, 58); c.strokeStyle = OUT; c.lineWidth = 4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
@@ -676,6 +956,7 @@ function booth(c, b, t, glow){
   });
 }
 function trash(c, b){
+  if(CEN.ok) return trash2(c, b);
   const [x, y] = P(b.x + .5, b.y + .5);
   shadow(c, x, y, 14, 6);
   poly(c, [[x - 12, y - 30], [x + 12, y - 30], [x + 9, y], [x - 9, y]], '#2F86C4', OUT, 2.5);
@@ -684,6 +965,7 @@ function trash(c, b){
 }
 // ---------- cerca ----------
 function fence(c, x, y, sides){
+  if(CEN.ok) return fence2(c, x, y, sides);
   // sides: lados com vizinho de cerca (para ligar as tábuas)
   const [px, py] = P(x + .5, y + .5);
   c.lineCap = 'round';
@@ -697,6 +979,7 @@ function fence(c, x, y, sides){
 // o: {n: parede do lado norte (chão da loja em y+1), w: lado oeste (chão em x+1), post: quina}
 const WALL = {h:52, face:'#FFF4DF', faceR:'#F2DFC0', band:'#7FD1AE', bandR:'#5FB894', cap:'#E7B972', capD:'#C98F4E', win:'#BFE6FF'};
 function wall(c, x, y, o){
+  if(CEN.ok) return wall2(c, x, y, o);
   const H = WALL.h, T = .14;
   const seg = (a0, a1, b0, b1, face, band, isR) => {
     // a0-a1: linha de baixo da face que aparece; b0-b1: a mesma linha recuada (espessura)
@@ -723,6 +1006,7 @@ function contactShadow(c, x, y, w, h, k = 1){
 
 // ---------- decoração ----------
 function deco(c, d, t){
+  if(CEN.ok) return deco2(c, d, t);
   const [x, y] = P(d.x, d.y);
   if(d.k === 'tree'){
     shadow(c, x, y, 20, 8, .2);
@@ -852,5 +1136,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();
