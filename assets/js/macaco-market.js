@@ -617,11 +617,26 @@ function tapTo(px, py){
   if(!path || !path.length){ player.walk = null; return; }
   if(!isBlocked(x | 0, y | 0)) path[path.length - 1] = [x, y];
   player.walk = path; player.walkTo = [x, y]; player.walkStuck = 0;
+  // tocou numa plantação: no caminho até ela, ele não colhe das outras (não enche a mão de banana indo ao milho)
+  player.tapField = places.find(p => p.owned && p.kind === 'field' && rectDist(p, x, y) < .6) || treeAt(X, Y);
+  // tocou na copa de uma árvore (que fica bem acima do chão): vai até a árvore
+  if(player.tapField && rectDist(player.tapField, x, y) >= .6){ const f = player.tapField, p2 = findPath(player.x, player.y, f.x + f.w / 2, f.y + f.h / 2); if(p2 && p2.length){ player.walk = p2; player.walkTo = [f.x + f.w / 2, f.y + f.h / 2]; } }
+}
+// árvore cujo desenho (tronco + copa) está no ponto tocado da tela
+function treeAt(X, Y){
+  let best = null, bd = 1e9;
+  places.forEach(p => {
+    if(!p.owned || p.kind !== 'field' || p.w > 1 || p.h > 1) return;
+    const [sx, sy] = P(p.x + .5, p.y + .5), d = Math.hypot(X - sx, (Y - (sy - 55)) * .7);
+    if(Math.abs(X - sx) < 38 && Y > sy - 115 && Y < sy + 8 && d < bd){ bd = d; best = p; }
+  });
+  return best;
 }
 function movePlayer(dt){
   let [sx, sy] = panelOpen() ? [0, 0] : inputVec();
   let [wx, wy] = screenToWorldDir(sx, sy);
-  if(Math.hypot(sx, sy) > .1 || panelOpen()) player.walk = null;
+  if(Math.hypot(sx, sy) > .1){ player.walk = null; player.tapField = null; }
+  else if(panelOpen()) player.walk = null;
   else if(player.walk){
     let n = player.walk[0];
     while(n && !isBlocked(n[0] | 0, n[1] | 0) && Math.hypot(n[0] - player.x, n[1] - player.y) < .12){ player.walk.shift(); n = player.walk[0]; }
@@ -760,7 +775,9 @@ function shelfNeeds(type, carried){
 function playerInteract(dt){
   player.cd -= dt;
   const cap = mm.cap();
-  const near = places.filter(p => p.owned && p.kind !== 'zone' && rectDist(p, player.x, player.y) < .75);
+  // o mais perto primeiro: entre o milharal e a bananeira, vale o que o Tio Tatá está mais perto
+  const near = places.filter(p => p.owned && p.kind !== 'zone' && rectDist(p, player.x, player.y) < .75)
+    .sort((a, b) => rectDist(a, player.x, player.y) - rectDist(b, player.x, player.y));
   // Alfabeto do Mercado: abre o painel ao chegar
   // (só abre quando o Chico para na barraquinha: passar perto não atrapalha)
   const atBooth = near.some(p => p.kind === 'booth');
@@ -784,7 +801,7 @@ function playerInteract(dt){
   else if(near.some(p => p.kind === 'shelf' && p.stock >= MM.SHELF_MAX && player.carry.includes(p.item))) hint('📦 Prateleira cheia! Espere os clientes comprarem.');
   if(player.cd > 0) return;
   for(const p of near){
-    if(p.kind === 'field' && p.stock > 0 && player.carry.length < cap){
+    if(p.kind === 'field' && p.stock > 0 && player.carry.length < cap && (!player.tapField || player.tapField === p)){
       p.stock--; player.carry.push(p.item); player.cd = .14; act('harvest', .3);
       flyToStack(player, 'macaco', HPLAYER(), p.item, placeTop(p));
       sfx('pick'); G.stats.harvested++; emit('harvest:' + p.item); dirty = true; return;
@@ -1902,7 +1919,7 @@ document.addEventListener('visibilitychange', () => { if(document.hidden) save()
 function paintStart(){
   const has = G.playT > 5;
   $('mmPlayBtn').textContent = has ? '▶ CONTINUAR' : '▶ JOGAR';
-  $('mmStartInfo').innerHTML = has ? `💰 ${Math.floor(G.money)} · 💎 ${G.gems} · 🏪 ${G.owned.length} lugares · 📚 ${(G.edu.words || 0)} palavras` : 'Colha, abasteça, venda e forme palavras para o mercado crescer!';
+  if($('mmStartInfo')) $('mmStartInfo').innerHTML = has ? `💰 ${Math.floor(G.money)} · 💎 ${G.gems} · 🏪 ${G.owned.length} lugares · 📚 ${(G.edu.words || 0)} palavras` : 'Colha, abasteça, venda e forme palavras para o mercado crescer!';
   const pill = $('mmWordsPill'); if(pill){ const n = G.edu.words || 0; pill.textContent = `🐵 ${n} ${n === 1 ? 'palavra' : 'palavras'}`; }
 }
 
