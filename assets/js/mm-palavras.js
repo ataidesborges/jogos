@@ -1,10 +1,9 @@
 // ============================================================
-// Mercadinho do Macaco — Alfabeto do Mercado (o desafio das palavras)
-// As letras pegas pelo mercado vão para a mochila de letras. Na barraquinha,
-// a criança forma palavras com elas, monta sílabas, acha vogais e consoantes
-// e lê palavras. Cada acerto dá dinheiro 💰, gemas 💎 e prêmios para o mercado.
-// Níveis: 1 vogais · 2 consoantes · 3 palavras curtas · 4 palavras de 4 e 5 letras
-//         5 palavras maiores · 6 sílabas · 7 vocabulário (depois: modo livre)
+// Mercado do Tio Tatá — Desafio das Palavras (só na barraca ABC)
+// As letras pegas pelo mercado vão para a mochila de letras. Na barraca,
+// a criança forma palavras com elas. Acertou: dinheiro 💰, diamantes 💎 e prêmios.
+// Errou uma letra: perde o 💎 da palavra e espera WAIT segundos por outra.
+// Níveis: 1 palavras curtas · 2 palavras de 4 e 5 letras · 3 palavras maiores (depois: modo livre)
 // ============================================================
 const MMEdu = (function(){
 // o desafio é só formar palavras com as letras pegas pelo mercado (vogais, consoantes,

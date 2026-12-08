@@ -64,6 +64,14 @@ function save(){
     if(p.kind === 'field' || p.kind === 'shelf') G.st[p.id] = p.stock;
     else if(p.kind === 'machine') G.st[p.id] = {in:p.in, out:p.out};
   });
+  // clientes ainda comprando (fora da fila) não são guardados: o que está na cesta deles
+  // volta para a prateleira (ou o depósito) no salvamento, para não sumir ao recarregar
+  const back = {};
+  customers.forEach(c => { if(c.state !== 'queue') (c.basket || []).forEach(it => { back[it] = (back[it] || 0) + 1; }); });
+  for(const it in back){
+    places.filter(p => p.owned && p.kind === 'shelf' && p.item === it).forEach(s => { while(back[it] > 0 && G.st[s.id] < MM.SHELF_MAX){ G.st[s.id]++; back[it]--; } });
+    if(back[it] > 0 && owned('depot')) G.depot[it] = (G.depot[it] || 0) + back[it];
+  }
   // o que estava na mão do Chico e da equipe volta para o depósito ou prateleira (para não sumir)
   // o que a equipe tem na mão é guardado junto (volta para as prateleiras/depósito ao abrir)
   workers.forEach(w => { w.data.carry = w.carry.slice(); });
