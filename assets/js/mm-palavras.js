@@ -184,12 +184,12 @@ function tutor(c){
   else if(c.type === 'vocab') t = 'Leia as palavras com calma e escolha o nome da figura.';
   else if(c.type === 'syl') t = `Junte as sílabas na ordem: <b>${c.syl.join(' + ')}</b> forma uma palavra!`;
   else if(missing(c.word).length) t = 'Faltam letras! Procure as letras com ⭐ pelo mercado.';
-  else t = 'Toque nas letras na ordem certa para montar a palavra.';
+  else t = 'Olhe a figura, toque em 🔊 Ouvir e escreva a palavra tocando nas letras.';
   return `<div class="mme-tutor"><img src="assets/images/mercadinho/robo-falando.webp" alt="Robô tutor"><p>${t}</p></div>`;
 }
 function hints(c){
   const b = [`<button class="mme-hint" data-h="say">🔊 Ouvir</button>`];
-  if((c.type === 'form' && !missing(c.word).length) || c.type === 'syl'){ b.push(`<button class="mme-hint" data-h="first">1️⃣ ${c.type === 'syl' ? '1ª sílaba' : '1ª letra'}</button>`, `<button class="mme-hint" data-h="next">✨ Próxima</button>`); }
+  if(c.type === 'syl'){ b.push(`<button class="mme-hint" data-h="first">1️⃣ ${c.type === 'syl' ? '1ª sílaba' : '1ª letra'}</button>`, `<button class="mme-hint" data-h="next">✨ Próxima</button>`); }
   b.push(`<button class="mme-hint" data-h="pic">🖼️ Figura</button>`, `<button class="mme-hint mme-skip" data-h="skip">↻ Outra</button>`);
   return `<div class="mme-hints">${b.join('')}</div>`;
 }
@@ -213,7 +213,9 @@ function challengeHTML(c){
       const have = (G.letters[x] || 0) >= used[x];
       return `<span class="${i < c.placed ? 'ok' : have ? 'have' : 'miss'}">${x}</span>`;
     }).join('');
-    const slots = c.word.split('').map((x, i) => `<span class="mme-slot ${i < c.placed ? 'on' : ''}">${i < c.placed ? x : ''}</span>`).join('');
+    // a palavra não aparece: os campos ficam vazios e a letra tocada vai para o próximo campo
+    if(!c.typed){ c.typed = []; c.placed = 0; if(c.tray) c.tray.forEach(t => t.used = false); }   // desafio salvo no jeito antigo
+    const slots = c.word.split('').map((x, i) => { const t = c.typed[i]; return `<span class="mme-slot ${t !== undefined ? 'on' : ''}">${t !== undefined ? c.tray[t].x : ''}</span>`; }).join('');
     let tray;
     if(miss.length){
       tray = `<div class="mme-missing"><p>Faltam ${miss.length === 1 ? 'a letra' : 'as letras'} <b>${miss.join(', ')}</b>. Procure as letras com ⭐ pelo mercado!</p>
@@ -221,11 +223,11 @@ function challengeHTML(c){
     }else{
       // as letras da palavra (que já estão na mochila) + 2 a mais, embaralhadas
       if(!c.tray){ c.tray = shuffle2([...c.word.split(''), ...c.extra].map((x, i) => ({x, i, used:false}))); }
-      const next = c.word[c.placed];
-      tray = `<div class="mme-tray">${c.tray.map((t, k) => `<button class="mme-tile ${t.used ? 'used' : ''} ${hintNext && !t.used && t.x === next ? 'glow' : ''}" data-t="${k}" ${t.used ? 'disabled' : ''}>${t.x}</button>`).join('')}</div>`;
+      tray = `<div class="mme-tray">${c.tray.map((t, k) => `<button class="mme-tile ${t.used ? 'used' : ''}" data-t="${k}" ${t.used ? 'disabled' : ''}>${t.x}</button>`).join('')}</div>`
+        + (c.typed && c.typed.length ? `<button class="mme-hint mme-del" data-del="1">⌫ Apagar</button>` : '');
     }
-    return `<div class="mme-q"><div class="mme-ask">Forme a palavra <b>${c.word}</b> <small>(${c.word.length} letras)</small></div>
-      <div class="mme-formtop">${pic}<div><div class="mme-target">${target}</div><div class="mme-legend"><i class="have"></i> tenho <i class="miss"></i> falta</div></div></div>
+    return `<div class="mme-q"><div class="mme-ask">Escreva o nome da figura <small>(${c.word.length} letras)</small></div>
+      <div class="mme-formtop">${pic}</div>
       <div class="mme-slots">${slots}</div>${tray}${hints(c)}</div>`;
   }
   if(c.type === 'syl'){
@@ -277,6 +279,7 @@ function wire(){
   const c = tab === 'syl' ? chS : ch;
   body.querySelectorAll('.mme-opt').forEach(b => b.addEventListener('click', () => answerOpt(b, c)));
   body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => tapLetter(b, c)));
+  body.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => delLetter(c)));
   body.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => tapSyl(b, c)));
   body.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => hint(b.dataset.h, c)));
   body.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
@@ -298,15 +301,29 @@ function answerOpt(b, c){
   }else{ shake(b); body.querySelectorAll('.mme-opt').forEach(x => x.disabled = true); setTimeout(() => fail(c), 500); }
 }
 function tapLetter(b, c){
-  const t = c.tray[+b.dataset.t], next = c.word[c.placed];
-  if(t.x !== next){ shake(b); body.querySelectorAll('[data-t]').forEach(x => x.disabled = true); setTimeout(() => fail(c), 500); return; }
-  t.used = true; c.placed++; hintNext = false; H.sfx('pick');
-  if(VOW.includes(t.x)){ if(!E.vowels.includes(t.x)) E.vowels.push(t.x); } else if(!E.cons.includes(t.x)) E.cons.push(t.x);
-  if(c.placed >= c.word.length){
+  c.typed = c.typed || [];
+  if(c.typed.length >= c.word.length) return;
+  const k = +b.dataset.t, t = c.tray[k];
+  t.used = true; c.typed.push(k); H.sfx('pick'); speakLetter ? speakLetter(t.x) : say(t.x.toLowerCase());
+  if(c.typed.length < c.word.length){ render(); return; }
+  // completou os campos: confere a palavra escrita
+  const w = c.typed.map(i => c.tray[i].x).join('');
+  render();
+  if(w === c.word){
+    for(const x of c.word){ if(VOW.includes(x)){ if(!E.vowels.includes(x)) E.vowels.push(x); } else if(!E.cons.includes(x)) E.cons.push(x); }
     // usa as letras da mochila
     for(const x of c.word) G.letters[x] = Math.max(0, (G.letters[x] || 0) - 1);
-    render(); setTimeout(() => win(c), 300);
-  }else render();
+    setTimeout(() => win(c), 350);
+  }else{
+    body.querySelectorAll('.mme-slot').forEach(x => x.classList.add('bad'));
+    body.querySelectorAll('[data-t], [data-del]').forEach(x => x.disabled = true);
+    H.sfx('bad');
+    setTimeout(() => fail(c), 900);
+  }
+}
+function delLetter(c){
+  if(!c.typed || !c.typed.length) return;
+  const k = c.typed.pop(); c.tray[k].used = false; H.sfx('put'); render();
 }
 function tapSyl(b, c){
   const t = c.order[+b.dataset.s], next = c.syl[c.placed];

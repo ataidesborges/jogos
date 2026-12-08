@@ -1437,6 +1437,8 @@ function walkToBooth(){
   player.walk = path; player.walkTo = [b.x + .5, b.y + .5]; player.walkStuck = 0; player.tapField = null; player.toBooth = true;
 }
 function openPanel(kind){
+  if(placing){ placing = null; paintPlacing(); }
+  if(kind === 'deco'){ openDeco(); return; }
   if(kind === 'edu' && !boothNear()){ walkToBooth(); return; }
   if(kind === 'edu'){ currentPanel = 'edu'; panel.classList.add('show', 'edu'); MMEdu.open(panelBody, panelTitle); return; }
   currentPanel = kind; panel.classList.remove('edu'); panel.classList.add('show');
@@ -1461,6 +1463,107 @@ function drawFace(cv2, id){
   if(ART.SPR.ok) paint(); else setTimeout(() => drawFace(cv2, id), 300);
 }
 const GEMTIP = `<p class="mm-tip mm-gemtip">💎 <b>Como ganhar diamantes:</b> forme palavras no Desafio das Palavras (barraca ABC). Cada desafio dá 💎1 a 💎3! As missões também dão 💎. <button type="button" class="mm-gembtn" data-go="edu">🔤 Ir ao Desafio</button></p>`;
+// ============================================================
+// decorar o mercado: enfeites comprados com 💎 e o letreiro com o nome do mercado
+// ============================================================
+const DECO_SHOP = [
+  {k:'flower', name:'Flores', icon:'🌼', g:1},
+  {k:'rock', name:'Pedra', icon:'🪨', g:1},
+  {k:'bush', name:'Arbusto', icon:'🌳', g:2},
+  {k:'lamp', name:'Poste', icon:'💡', g:3},
+  {k:'tree', name:'Árvore', icon:'🌲', g:4},
+];
+const SIGN = {x:11.4, y:20.55, g:3, max:12};
+G.deco = Array.isArray(G.deco) ? G.deco : [];
+let placing = null;   // {k} colocando um enfeite · {k:'remove'} tirando
+const myDecos = () => G.deco.map((d, i) => ({k:d.k, tx:d.x, ty:d.y, x:d.x + .5, y:d.y + .5, v:d.v || 0, mine:i}));
+function screenToTile(px, py){
+  const X = (px - W / 2) / scale + cam.x, Y = (py - H / 2) / scale + cam.y;
+  return [(X / ART.HW + Y / ART.HH) / 2, (Y / ART.HH - X / ART.HW) / 2];
+}
+// onde pode ter enfeite: grama livre (fora da loja, da rua, das placas, das portas e dos outros enfeites)
+function decoFree(tx, ty){
+  if(!inMap(tx, ty) || ty >= MM.ROAD_Y - 1 || isBlocked(tx, ty) || floor[ty][tx]) return false;
+  if(paveSet.has(tx + ',' + ty) || fenceSet.has(tx + ',' + ty)) return false;
+  if(MM.DOORS.some(([x, y]) => Math.abs(x - tx) + Math.abs(y - ty) <= 1)) return false;
+  if(places.some(p => !p.owned && p.cost !== undefined && (({x, y, w, h}) => tx >= x - 1 && tx < x + w + 1 && ty >= y - 1 && ty < y + h + 1)(padRect(p)))) return false;
+  if(decos.some(d => d.tx === tx && d.ty === ty) || G.deco.some(d => d.x === tx && d.y === ty)) return false;
+  if(Math.abs(tx + .5 - SIGN.x) < 1.2 && Math.abs(ty + .5 - SIGN.y) < 1) return false;
+  return true;
+}
+function decoHTML(){
+  const items = DECO_SHOP.map(it => `<button type="button" class="mm-decoit" data-deco="${it.k}" ${G.gems < it.g ? 'disabled' : ''}><canvas width="64" height="64" data-decoc="${it.k}"></canvas><b>${it.name}</b><span>💎 ${it.g}</span></button>`).join('');
+  return `<div class="mm-deco"><p class="mm-tip">Escolha um enfeite e toque na grama para colocar. 💎 você ganha formando palavras na barraca ABC.</p>
+    <div class="mm-decogrid">${items}</div>
+    <div class="mm-decorow"><button type="button" class="mm-big mm-alt" data-deco="sign">✏️ Letreiro do mercado${G.sign ? ': <b>' + G.sign + '</b>' : ''}</button>
+    ${G.deco.length ? '<button type="button" class="mm-big mm-alt" data-deco="remove">🧹 Tirar um enfeite</button>' : ''}</div></div>`;
+}
+function openDeco(){
+  currentPanel = 'deco'; panel.classList.remove('edu'); panel.classList.add('show');
+  panelTitle.textContent = '🎨 Decorar o mercado';
+  panelBody.innerHTML = decoHTML();
+  panelBody.querySelectorAll('[data-decoc]').forEach(cv2 => { const k = cv2.getContext('2d'); const sc = {flower:2.4, rock:2.6, bush:1.6, lamp:.9, tree:.62}[cv2.dataset.decoc] || 1; k.translate(32, 60); k.scale(sc, sc); ART.deco(k, {k:cv2.dataset.decoc, x:0, y:0, v:1}, 0); });
+  panelBody.querySelectorAll('[data-deco]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.deco;
+    if(k === 'sign'){ openSign(); return; }
+    closePanel();
+    placing = {k};
+    paintPlacing();
+  }));
+}
+function paintPlacing(){
+  const el = $('mmPlace'); if(!el) return;
+  el.hidden = !placing;
+  if(!placing) return;
+  const it = DECO_SHOP.find(x => x.k === placing.k);
+  $('mmPlaceTxt').textContent = placing.k === 'remove' ? '🧹 Toque no enfeite que quer tirar' : `${it.icon} Toque na grama para colocar ${it.name.toLowerCase()} (💎 ${it.g})`;
+}
+function placeAt(px, py){
+  const [fx, fy] = screenToTile(px, py), tx = Math.floor(fx), ty = Math.floor(fy);
+  if(placing.k === 'remove'){
+    let best = -1, bd = 1.3;
+    G.deco.forEach((d, i) => { const dd = Math.hypot(d.x + .5 - fx, d.y + .5 - fy); if(dd < bd){ bd = dd; best = i; } });
+    if(best < 0){ sfx('bad'); return; }
+    const d = G.deco.splice(best, 1)[0], it = DECO_SHOP.find(x => x.k === d.k);
+    G.gems += it ? it.g : 0; sfx('put'); puff(d.x + .5, d.y + .5, 8); dirty = true; paintHud();
+    if(!G.deco.length){ placing = null; paintPlacing(); }
+    return;
+  }
+  const it = DECO_SHOP.find(x => x.k === placing.k);
+  if(!it || G.gems < it.g){ placing = null; paintPlacing(); return; }
+  if(!decoFree(tx, ty)){ sfx('bad'); return; }
+  G.gems -= it.g;
+  G.deco.push({k:it.k, x:tx, y:ty, v:Math.floor(Math.random() * 8)});
+  sfx('buy'); confettiAt(tx + .5, ty + .5, 14); dirty = true; paintHud();
+  if(G.gems < it.g){ placing = null; paintPlacing(); }
+}
+// letreiro: a criança escreve o nome do mercado com as letras do teclado
+let signDraft = '';
+function openSign(){
+  signDraft = G.sign || '';
+  currentPanel = 'sign'; panel.classList.remove('edu'); panel.classList.add('show');
+  panelTitle.textContent = '✏️ Letreiro do mercado';
+  paintSign();
+}
+function paintSign(){
+  const keys = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÇ'.split('');
+  const same = signDraft === (G.sign || ''), can = signDraft.trim().length >= 2 && !same && G.gems >= SIGN.g;
+  panelBody.innerHTML = `<div class="mm-sign"><p class="mm-tip">Escreva o nome do seu mercado. Ele aparece numa placa na frente da loja!</p>
+    <div class="mm-signboard">${signDraft ? signDraft.replace(/ /g, '&nbsp;') : '<i>…</i>'}</div>
+    <div class="mm-keys2">${keys.map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}<button type="button" data-k=" " class="wide">espaço</button><button type="button" data-k="del" class="wide">⌫ apagar</button></div>
+    <button type="button" class="mm-big mm-play" id="mmSignOk" ${can ? '' : 'disabled'}>✔️ Pendurar o letreiro · 💎 ${SIGN.g}</button></div>`;
+  panelBody.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    if(k === 'del') signDraft = signDraft.slice(0, -1);
+    else if(signDraft.length < SIGN.max && !(k === ' ' && (!signDraft || signDraft.endsWith(' ')))){ signDraft += k; if(k !== ' ') say2(k.toLowerCase()); }
+    paintSign();
+  }));
+  $('mmSignOk').addEventListener('click', () => {
+    const t = signDraft.trim(); if(t.length < 2 || G.gems < SIGN.g) return;
+    G.gems -= SIGN.g; G.sign = t; dirty = true; sfx('win'); confettiAt(SIGN.x, SIGN.y, 24); paintHud(); closePanel();
+  });
+}
+
 function renderPanel(kind){
   if(kind === 'edu') return;
   let h = '';
@@ -1676,6 +1779,11 @@ function drawScene(){
   // cada coisa em pé tem uma "caixa" no chão (x0..x1, y0..y1) e uma altura (h, em pixels)
   const box = (x0, y0, x1, y1, h, f) => list.push({x0, y0, x1, y1, h, f});
   const pt = (x, y, h, f) => box(x - .1, y - .1, x + .1, y + .1, h, f);
+  // enfeites que a criança comprou e o letreiro do mercado
+  myDecos().forEach(d => { if(vis(d.x, d.y)) box(d.tx + .2, d.ty + .2, d.tx + .8, d.ty + .8, d.k === 'tree' ? 130 : d.k === 'lamp' ? 120 : 30, () => ART.deco(c, d, time)); });
+  if(G.sign) box(SIGN.x - .6, SIGN.y - .1, SIGN.x + .6, SIGN.y + .1, 50, () => { const [sx, sy] = P(SIGN.x, SIGN.y); ART.signboard(c, sx, sy, G.sign); });
+  if(placing && placing.k !== 'remove') over.push(() => { for(let y = 0; y < MM.ROAD_Y - 1; y++) for(let x = 0; x < MM.GW; x++){ if(!vis(x + .5, y + .5) || !decoFree(x, y)) continue; const [cx, cy] = P(x + .5, y + .5); ART.ell(c, cx, cy, 9, 4.5, 'rgba(255,255,255,.45)'); } });
+  if(placing && placing.k === 'remove') over.push(() => myDecos().forEach(d => { const [cx, cy] = P(d.x, d.y); ART.ell(c, cx, cy, 16, 8, null, '#EF4444', 3); }));
   decos.forEach(d => { if(vis(d.x, d.y) && (d.solid || !paveSet.has(d.tx + ',' + d.ty))) box(d.tx, d.ty, d.tx + 1, d.ty + 1, d.k === 'tree' ? 130 : d.k === 'lamp' ? 120 : 30, () => ART.deco(c, d, time)); });
   fences.forEach(f => {
     if(!vis(f.x + .5, f.y + .5)) return;
@@ -2010,7 +2118,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => { if(joy.on && e.pointerId === joy.id){ const r = stage.getBoundingClientRect(); joy.x = e.clientX - r.left; joy.y = e.clientY - r.top; joy.max = Math.max(joy.max, Math.hypot(joy.x - joy.ox, joy.y - joy.oy)); } });
 const endJoy = e => { if(e.pointerId === joy.id) joy.on = false; };
 // toque rápido sem arrastar = andar até o lugar tocado
-cv.addEventListener('pointerup', e => { const tap = joy.on && e.pointerId === joy.id && joy.max < 12 && performance.now() - joy.t0 < 450; endJoy(e); if(tap && state === 'play' && !panelOpen()) tapTo(joy.ox, joy.oy); });
+cv.addEventListener('pointerup', e => { const tap = joy.on && e.pointerId === joy.id && joy.max < 12 && performance.now() - joy.t0 < 450; endJoy(e); if(tap && state === 'play' && !panelOpen()){ if(placing) placeAt(joy.ox, joy.oy); else tapTo(joy.ox, joy.oy); } });
 cv.addEventListener('pointercancel', endJoy);
 let soundOn = false;
 function unlockSound(){ if(soundOn) return; soundOn = true; try{ typeof unlockAudio === 'function' && unlockAudio(); }catch(e){} sfx('put'); }
@@ -2019,8 +2127,7 @@ function unlockSound(){ if(soundOn) return; soundOn = true; try{ typeof unlockAu
 function enterPlay(){
   unlockSound();
   gw.classList.add('mm-playing');
-  const b = $('fsBtn');
-  if(b && !gw.classList.contains('is-fs')) b.click();
+  // tela cheia só pelo botão "Tela cheia" (2026-12-08)
   $('mmStart').classList.remove('show');
   $('mmHud').hidden = false;
   state = 'play';
@@ -2041,6 +2148,8 @@ function exitPlay(){
   setTimeout(() => { resize(); snapCam(); }, 80);
 }
 $('mmPlayBtn').addEventListener('click', enterPlay);
+$('mmPlaceX').addEventListener('click', e => { e.stopPropagation(); placing = null; paintPlacing(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && placing){ placing = null; paintPlacing(); } });
 let wasFs = false;
 new MutationObserver(() => {
   const fs = gw.classList.contains('is-fs');

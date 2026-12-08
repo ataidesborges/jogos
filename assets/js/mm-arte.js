@@ -1065,6 +1065,16 @@ function truck(c, x, y, len, t, moving){
   for(const k of [.45, len - .45]){ const [wx, wy] = P(x + k, y + .36); ell(c, wx, wy - 5, 7, 7, '#1F2937', OUT, 2); ell(c, wx, wy - 5, 2.6, 2.6, '#9CA3AF'); }
   c.restore();
 }
+// letreiro do mercado (o nome que a criança escreveu)
+function signboard(c, x, y, text){
+  c.font = '800 13px Fredoka, Nunito, sans-serif';
+  const w = Math.max(54, c.measureText(text).width + 22), h = 22, top = y - 44;
+  shadow(c, x, y, w * .45, 6, .2);
+  for(const k of [-1, 1]) rr(c, x + k * (w / 2 - 10) - 2.5, top + 8, 5, 38, 2, '#9C6B3C', OUT, 1.8);
+  rr(c, x - w / 2, top, w, h, 6, '#FFE7A8', OUT, 2.5);
+  rr(c, x - w / 2 + 3, top + 3, w - 6, h - 6, 4, null, '#E0B35A', 1.5);
+  c.fillStyle = '#7C2D12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, top + h / 2 + 1); c.textBaseline = 'alphabetic';
+}
 // placa de compra no chão
 function pad(c, p, t, price, gems, afford, fill){
   const x0 = p.x + .08, y0 = p.y + .08, x1 = p.x + p.w - .08, y1 = p.y + p.h - .08;
@@ -1177,5 +1187,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();
