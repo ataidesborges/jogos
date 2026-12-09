@@ -628,12 +628,13 @@ function field2(c, f, t){
   }
   if(look === 'hive'){
     shadow(c, sx, sy + 4, 22, 9, .22);
-    if(!pic(c, 'colmeia', sx + 0, sy + 16, .2)){
+    const [hx, hy] = P(f.x + 1, f.y + 1);
+    if(!pic(c, 'colmeia', hx, hy, .22)){
       box(c, f.x + .2, f.y + .2, .6, .6, 8, '#9C6B3C', '#7A4A2A', '#5E3820');
       for(let i = 0; i < 3; i++) box(c, f.x + .25, f.y + .25, .5, .5, 13, i % 2 ? '#F6C453' : '#E9B949', i % 2 ? '#D99A16' : '#C98A12', '#B07F12', 8 + i * 13);
       box(c, f.x + .2, f.y + .2, .6, .6, 4, '#F7DDB0', '#C9904C', '#B07F45', 47);
     }
-    for(let i = 0; i < 3; i++){ const a = t * 2.2 + i * 2.1, bx = sx + Math.cos(a) * 18, by = sy - 46 + Math.sin(a * 1.3) * 10; ell(c, bx, by, 3.2, 2.6, '#FFD23F', OUT, 1.2); ell(c, bx - 1, by - 3, 2, 1.4, 'rgba(255,255,255,.85)'); }
+    for(let i = 0; i < (MM.CEN.p.colmeia ? 1 : 3); i++){ const a = t * 2.2 + i * 2.1, bx = sx + Math.cos(a) * 18, by = sy - 46 + Math.sin(a * 1.3) * 10; ell(c, bx, by, 3.2, 2.6, '#FFD23F', OUT, 1.2); ell(c, bx - 1, by - 3, 2, 1.4, 'rgba(255,255,255,.85)'); }
     for(let i = 0; i < Math.min(n, 4); i++){ const [ix, iy] = P(f.x + .25 + (i % 2) * .5, f.y + 1.05 + Math.floor(i / 2) * .1); item(c, 'mel', ix, iy - 6, 14); }
     return true;
   }
@@ -1148,12 +1149,21 @@ function car(c, x, y, len, col, t, moving, kind){
 }
 // semáforo de pedestre: bonequinho vermelho (parado) ou verde (andando), com a contagem no verde
 function trafficLight(c, x, y, walk, left, side){
-  if(CEN.ok && MM.CEN.p['semaforo']) pic(c, 'semaforo', x, y + 2, .14);
-  else { rr(c, x - 2, y - 58, 4, 58, 2, '#374151', OUT, 1.5); rr(c, x - 9, y - 84, 18, 30, 5, '#1F2937', OUT, 2); }
+  // desenho novo (lote 12): acende por cima a luz certa (centros medidos na imagem 128x448)
+  if(CEN.ok && MM.CEN.p['semaforo']){
+    const k = .18, at = (ix, iy) => [x + (ix - 64) * k, y + 2 - (448 - iy) * k];
+    pic(c, 'semaforo', x, y + 2, k);
+    const [lx, ly] = walk ? at(45.8, 99.4) : at(45.2, 44.1), col = walk ? '#4ADE80' : '#FF4D4D';
+    ell(c, lx, ly, 7, 7, walk ? 'rgba(74,222,128,.35)' : 'rgba(255,77,77,.35)');
+    ell(c, lx, ly, 3.6, 3.6, col, OUT, 1);
+    ell(c, lx - 1, ly - 1, 1.2, 1.2, 'rgba(255,255,255,.85)');
+    if(walk && left <= 5){ c.font = '800 9px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 2.5; c.strokeStyle = OUT; c.strokeText(Math.ceil(left), lx + 12, ly + 3); c.fillStyle = '#FFE45C'; c.fillText(Math.ceil(left), lx + 12, ly + 3); }
+    return;
+  }
+  rr(c, x - 2, y - 58, 4, 58, 2, '#374151', OUT, 1.5); rr(c, x - 9, y - 84, 18, 30, 5, '#1F2937', OUT, 2);
   const cx = x, top = y - 80;
   ell(c, cx, top + 6, 6, 6, walk ? '#3F1D1D' : '#EF4444', OUT, 1);
   ell(c, cx, top + 19, 6, 6, walk ? '#22C55E' : '#14301F', OUT, 1);
-  // bonequinho
   c.fillStyle = '#fff';
   if(walk){ ell(c, cx, top + 15.5, 1.3, 1.3, '#fff'); c.fillRect(cx - .8, top + 17, 1.6, 3); c.fillRect(cx - 2.2, top + 20, 1.3, 2.4); c.fillRect(cx + .9, top + 20, 1.3, 2.4); }
   else { ell(c, cx, top + 2.5, 1.3, 1.3, '#fff'); c.fillRect(cx - .8, top + 4, 1.6, 4); c.fillRect(cx - 1.6, top + 8, 1.2, 2.4); c.fillRect(cx + .4, top + 8, 1.2, 2.4); }
@@ -1162,7 +1172,7 @@ function trafficLight(c, x, y, walk, left, side){
 // brinquedos da pracinha (imagem se houver; senão desenhados aqui)
 function parkItem(c, it, t){
   const key = it.k, [bx, by] = P(it.x + it.w, it.y + it.h), [cx, cy] = P(it.x + it.w / 2, it.y + it.h / 2);
-  if(CEN.ok && MM.CEN.p[key]){ pic(c, key, bx, by, .25); if(key === 'fonte') fountainWater(c, cx, cy, t); return; }
+  if(CEN.ok && MM.CEN.p[key]){ pic(c, key, bx, by, .25); if(key === 'fonte') fountainWater(c, cx, cy - 22, t); return; }
   if(key === 'fonte'){
     shadow(c, cx, cy + 4, 40, 16, .2);
     ell(c, cx, cy, 38, 19, '#CBD5E1', OUT, 2.5); ell(c, cx, cy - 2, 31, 14, '#5BC0EB');

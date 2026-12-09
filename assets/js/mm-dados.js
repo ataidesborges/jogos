@@ -148,8 +148,8 @@ MM.CUSTOMER_LOOKS = ['menino', 'menina', 'menino2', 'menina2', 'tartaruga', 'gua
 // ---------- personagens (atlas assets/images/mercadinho/elenco.webp; poses e âncoras em mm-elenco.js) ----------
 // altura de cada um na tela (número x fator do jogo): o Tio Tatá ("macaco") é o mais alto
 MM.CAST_H = {macaco:189, coelha:175, macaca:164, cachorro:159, gato:157, capivara:138, menino:120, robo:119, menino2:117, menina:116, menina2:112, tartaruga:101, papagaio:99, guaxinim:98, pinguim:94};
-MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612081650';
-MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612081740';
+MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612082210';
+MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612082240';
 
 // ---------- missões ----------
 // ev: o que conta · n: quanto precisa · go: para onde a seta aponta
