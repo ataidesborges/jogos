@@ -1277,7 +1277,7 @@ function landmark(c, p, t){
     if(SPR.ok && castOf('macaco')){ c.save(); c.filter = 'sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.08)'; sprite(c, 'macaco', cx, cy - 16, {t:0, mode:'idle', dir:1, h:62}); c.restore(); }
     return;
   }
-  if(pic(c, p.look === 'roda' ? 'roda-gigante' : 'coreto', bx, by, .25) && p.look !== 'roda') return;
+  if(pic(c, p.look === 'roda' ? 'roda-gigante' : 'coreto', bx, by, .25)) return;
   if(p.look === 'coreto'){
     shadow(c, cx, cy + 4, 40, 16, .2);
     poly(c, [P(p.x + .2, p.y + 1), P(p.x + 1, p.y + .2), P(p.x + 1.8, p.y + 1), P(p.x + 1, p.y + 1.8)].map(([x, y]) => [x, y - 8]), '#F7DDB0', OUT, 2);
@@ -1344,7 +1344,8 @@ function home(c, p, house, t){
 function homeCar(c, p, car, t){ if(!car) return; const [bx, by] = P(p.x + 2.6, p.y + p.h + 1.35); if(!pic(c, car.replace('_', '-'), bx, by, .24)) carAt(c, car, p.x + .4, p.y + p.h + .7, t); }
 // ---------- jardim do terreno: cerca branca, portão, pergolado do carro e enfeites ----------
 function picket(c, x0, y0, x1, y1){
-  if(CEN.ok && MM.CEN.p['cerca-branca']){ if(y0 === y1){ const [ex, ey] = P(x1, y1); pic(c, 'cerca-branca', ex - 32, ey, .25); } else { const [ex, ey] = P(x1, y1); pic(c, 'cerca-branca', ex + 32, ey, .25, true); } return; }
+  // com imagem: meio lado por vez, em tamanho menor (cerca baixinha); ao longo de y a imagem é espelhada
+  if(CEN.ok && MM.CEN.p['cerca-branca']){ for(const k of [.5, 1]){ const [ex, ey] = P(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); pic(c, 'cerca-branca', y0 === y1 ? ex - 16 : ex + 16, ey, .125, y0 !== y1); } return; }
   const rail = z => { const a = P(x0, y0, z), b = P(x1, y1, z); c.lineCap = 'round'; c.strokeStyle = OUT; c.lineWidth = 4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.2; c.stroke(); };
   rail(5); rail(11);
   for(let i = 0; i <= 3; i++){ const k = i / 3, [px, py] = P(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); c.fillStyle = '#FFFFFF'; c.strokeStyle = OUT; c.lineWidth = 1.3; c.beginPath(); c.moveTo(px - 2, py); c.lineTo(px - 2, py - 13); c.lineTo(px, py - 16); c.lineTo(px + 2, py - 13); c.lineTo(px + 2, py); c.closePath(); c.fill(); c.stroke(); }
@@ -1387,7 +1388,7 @@ function gardenItem(c, id, r, t){
     const [sx, sy] = P(x + .4, y + .45, 62); for(let i = 0; i < 3; i++){ const k = (t * .6 + i / 3) % 1; ell(c, sx + Math.sin(k * 6 + i) * 4, sy - k * 22, 3 + k * 5, 3 + k * 4, `rgba(226,232,240,${.7 * (1 - k)})`); }
     return;
   }
-  if(id === 'cama' && CEN.ok && MM.CEN.p['cama-elastica']){ img('cama-elastica', x, y, w, h); const k = Math.abs(Math.sin(t * 3.2)), bx = cx + 4, by = cy - 18 - k * 34; ell(c, bx, by, 7, 7, '#FFD23F', OUT, 1.6); c.strokeStyle = '#E8343F'; c.lineWidth = 2; c.beginPath(); c.arc(bx, by, 7, -.6, 1.2); c.stroke(); return; }
+  if(id === 'cama' && CEN.ok && MM.CEN.p['cama-elastica']){ pic(c, 'cama-elastica', cx, cy + 32 * .78, .25 * .78); const k = Math.abs(Math.sin(t * 3.2)), bx = cx + 4, by = cy - 22 - k * 34; ell(c, bx, by, 7, 7, '#FFD23F', OUT, 1.6); c.strokeStyle = '#E8343F'; c.lineWidth = 2; c.beginPath(); c.arc(bx, by, 7, -.6, 1.2); c.stroke(); return; }
   if(id === 'flores'){
     poly(c, [P(x + .08, y + .15), P(x + .92, y + .15), P(x + .92, y + .85), P(x + .08, y + .85)], '#8B5E3C', OUT, 1.4);
     const cols = ['#F472B6', '#FFD23F', '#E8343F', '#A78BFA', '#FFFFFF'];
