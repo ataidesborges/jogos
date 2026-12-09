@@ -159,7 +159,7 @@ function render(){
   let h = '';
   if(celebrating) h = celebrateHTML();
   else if(tab !== 'stats' && waitLeft()) h = (tab === 'pal' ? levelsHTML() : '') + waitHTML();
-  else if(tab === 'pal') h = levelsHTML() + tutor(ch) + challengeHTML(ch);
+  else if(tab === 'pal') h = levelsHTML() + (ch && ch.type === 'form' ? '' : tutor(ch)) + challengeHTML(ch);
   else if(tab === 'syl') h = tutor(chS) + challengeHTML(chS);
   else h = tutor(null) + statsHTML();
   body.innerHTML = tabs + `<div class="mme-body">${h}</div>`;
@@ -173,7 +173,7 @@ function levelsHTML(){
   }).join('');
   const L = LEVELS[Math.min(cur, LEVELS.length - 1)];
   const prog = E.lvl >= LEVELS.length ? '<b>🏆 Todos os níveis completos! Modo livre</b>' : cur === E.lvl ? `Nível ${cur + 1}: <b>${L.name}</b> · ${E.done}/${L.goal}` : `Treinando o nível ${cur + 1}: <b>${L.name}</b>`;
-  return `<div class="mme-levels">${chips}</div><div class="mme-lvinfo">${prog}</div>`;
+  return `<div class="mme-lvrow"><div class="mme-levels">${chips}</div><div class="mme-lvinfo">${prog}</div></div>`;
 }
 // Robô tutor: uma dica curta, de acordo com o desafio
 function tutor(c){
@@ -189,6 +189,7 @@ function tutor(c){
 }
 function hints(c){
   const b = [`<button class="mme-hint" data-h="say">🔊 Ouvir</button>`];
+  if(c.type === 'form' && c.typed && c.typed.length && !missing(c.word).length) b.unshift(`<button class="mme-hint mme-del" data-del="1">⌫ Apagar</button>`);
   if(c.type === 'syl'){ b.push(`<button class="mme-hint" data-h="first">1️⃣ ${c.type === 'syl' ? '1ª sílaba' : '1ª letra'}</button>`, `<button class="mme-hint" data-h="next">✨ Próxima</button>`); }
   b.push(`<button class="mme-hint" data-h="pic">🖼️ Figura</button>`, `<button class="mme-hint mme-skip" data-h="skip">↻ Outra</button>`);
   return `<div class="mme-hints">${b.join('')}</div>`;
@@ -223,10 +224,9 @@ function challengeHTML(c){
     }else{
       // as letras da palavra (que já estão na mochila) + 2 a mais, embaralhadas
       if(!c.tray){ c.tray = shuffle2([...c.word.split(''), ...c.extra].map((x, i) => ({x, i, used:false}))); }
-      tray = `<div class="mme-tray">${c.tray.map((t, k) => `<button class="mme-tile ${t.used ? 'used' : ''}" data-t="${k}" ${t.used ? 'disabled' : ''}>${t.x}</button>`).join('')}</div>`
-        + (c.typed && c.typed.length ? `<button class="mme-hint mme-del" data-del="1">⌫ Apagar</button>` : '');
+      tray = `<div class="mme-tray">${c.tray.map((t, k) => `<button class="mme-tile ${t.used ? 'used' : ''}" data-t="${k}" ${t.used ? 'disabled' : ''}>${t.x}</button>`).join('')}</div>`;
     }
-    return `<div class="mme-q"><div class="mme-ask">Escreva o nome da figura <small>(${c.word.length} letras)</small></div>
+    return `<div class="mme-q form"><div class="mme-ask">Escreva o nome da figura <small>(${c.word.length} letras)</small></div>
       <div class="mme-formtop">${pic}</div>
       <div class="mme-slots">${slots}</div>${tray}${hints(c)}</div>`;
   }

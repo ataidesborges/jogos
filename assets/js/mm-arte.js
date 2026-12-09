@@ -315,7 +315,7 @@ function pickPose(id, C, o, moving, ph, loaded){
     if(mode === 'cheer' || mode === 'harvest' || mode === 'stock') return mode;
     if(loaded && !back) return 'carry';
   }else{
-    if(o.mood === 'happy' && C.f.happy) return 'happy';
+    if((o.mood === 'happy' || mode === 'cheer') && C.f.happy) return 'happy';
     if(o.mood === 'sad' && C.f.sad) return 'sad';
     if((mode === 'harvest' || mode === 'stock' || mode === 'cash') && C.f.work) return 'work';
   }
@@ -382,8 +382,14 @@ function sprite(c, id, x, y, o){
     else if(g === 'estrela') drawAcc('estrela');
   }
   // produtos dentro da cestinha (os clientes já são desenhados com a cesta vazia)
-  if(o.basket && C.bk){
-    const b = C.bk[pose] || C.bk.pf, n = Math.min(3, o.basket.length - (o.bhide || 0)), s = H * .26;
+  // o Tio Tatá como cliente não tem cestinha no desenho: uma cestinha de palha na mão
+  if(o.basket && !C.bk && !back){
+    const bx = -C.bw * .34, by = -C.bh * .4;
+    rr(c, (bx - 30) * k, (by - 6) * k, 60 * k, 34 * k, 10 * k, '#D6A15A', OUT, 2);
+    c.strokeStyle = OUT; c.lineWidth = 2; c.beginPath(); c.arc(bx * k, (by - 6) * k, 24 * k, Math.PI, 0); c.stroke();
+  }
+  if(o.basket && (C.bk || !back)){
+    const b = C.bk ? (C.bk[pose] || C.bk.pf) : [-C.bw * .34, -C.bh * .4 - 4], n = Math.min(3, o.basket.length - (o.bhide || 0)), s = H * .26;
     for(let i = 0; i < n; i++){
       const ix = (b[0] - 1) * k + (i - (n - 1) / 2) * s * .42, iy = b[1] * k - s * .38 - (i % 2) * s * .12;
       c.save(); c.translate(ix, iy); c.scale(fl, 1); c.drawImage(icon(o.basket[i]), -s / 2, -s / 2, s, s); c.restore();

@@ -501,3 +501,39 @@
 .mm-accon{font-weight:800; color:#15803D; font-size:13px;}
 .mm-small2{border:0; border-radius:999px; padding:6px 14px; background:#2563EB; color:#fff; font-weight:800; cursor:pointer;}
 .mm-accshop .mm-subt{margin:16px 0 4px;font:800 1.05rem Fredoka,Nunito,sans-serif;color:#166534}
+
+/* Desafio das Palavras compacto: tudo cabe na tela sem precisar rolar */
+.mme-tabs{margin-bottom:8px;}
+.mme-tabs button{min-height:40px; font-size:16px;}
+.mme-lvrow{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;}
+.mme-lvrow .mme-lv{width:42px; height:44px; border-radius:12px;}
+.mme-lvrow .mme-lv span{font-size:18px;}
+.mme-lvrow .mme-lvinfo{margin:0; font-size:14px;}
+.mme-q{gap:8px;}
+.mme-q.form .mme-ask{font-size:21px;}
+.mme-del{color:#B91C1C;}
+/* tela baixa (celular deitado, tablet pequeno): figura à esquerda, letras à direita */
+@media (max-height:640px){
+  .mm-panel.edu{padding:6px;}
+  .mm-panel.edu .mm-card-head{padding:5px 8px 5px 14px; font-size:19px;}
+  .mm-panel.edu .mm-card-head button{width:36px; height:36px; font-size:16px;}
+  .mm-panel.edu .mm-card-body{padding:8px 10px;}
+  .mme-tabs{margin-bottom:6px;}
+  .mme-tabs button{min-height:34px; font-size:15px; border-radius:11px;}
+  .mme-lvrow{margin-bottom:4px; gap:8px;}
+  .mme-lvrow .mme-lv{width:34px; height:34px; border-radius:10px;}
+  .mme-lvrow .mme-lv span{font-size:15px;}
+  .mme-lvrow .mme-lv small{display:none;}
+  .mme-lvrow .mme-lvinfo{font-size:13px;}
+  .mme-q.form{display:grid; grid-template-columns:auto 1fr; grid-template-areas:"pic ask" "pic slots" "pic tray" "pic hints"; column-gap:14px; row-gap:6px; align-items:center; justify-items:center;}
+  .mme-q.form .mme-ask{grid-area:ask; font-size:18px;}
+  .mme-q.form .mme-formtop{grid-area:pic;}
+  .mme-q.form .mme-slots{grid-area:slots;}
+  .mme-q.form .mme-tray, .mme-q.form .mme-missing{grid-area:tray;}
+  .mme-q.form .mme-hints{grid-area:hints;}
+  .mme-q.form .mme-pic{width:96px; height:96px;}
+  .mme-slot{width:42px; height:46px; font-size:27px;}
+  .mme-tray{padding:6px; min-height:0; gap:7px;}
+  .mme-tile{width:52px; height:52px; font-size:28px;}
+  .mme-hint{min-height:34px; font-size:13px;}
+}

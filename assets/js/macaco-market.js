@@ -62,6 +62,12 @@ const gardenParts = () => G.garden.flatMap(id => { const it = MM.GARDEN.find(g =
 const yardPath = (x, y) => { const Y = MM.YARD, C = MM.CARPARK; return yardOn() && ((x === Y.gate && y >= Y.y + 5 && y < Y.y + Y.h) || (x >= C.x && x < C.x + C.w && y >= C.y && y < C.y + C.d)); };
 if(!G.hats.includes('bone')) G.hats.unshift('bone');
 if(!G.hats.includes(G.hat)) G.hat = 'bone';
+// personagem que a criança controla: o Tio Tatá ou um dos clientes. Quem for escolhido sai dos clientes
+// e o Tio Tatá entra no lugar dele (assim ele nunca aparece repetido).
+const HERO_CHOICES = ['macaco', ...MM.CUSTOMER_LOOKS];
+if(!HERO_CHOICES.includes(G.hero)) G.hero = 'macaco';
+const HERO = () => G.hero;
+const custLooks = () => G.hero === 'macaco' ? MM.CUSTOMER_LOOKS : [...MM.CUSTOMER_LOOKS.filter(l => l !== G.hero), 'macaco'];
 ['upg', 'st', 'depot', 'cash', 'letters', 'stats', 'mis', 'edu', 'paid'].forEach(k => { G[k] = Object.assign(freshGame()[k], G[k] || {}); });
 G.stats.soldBy = G.stats.soldBy || {};
 // entregas com bilhete (o resto fica junto de updateDelivery)
@@ -296,7 +302,7 @@ function flyTo(wx, wy, target, kind, n = 1){
 }
 // ---------- produtos voando em arco (colher, abastecer, comprar, pagar) ----------
 // de/para: funções que dão a posição na tela do mundo (px) na hora; onLand: quando chega
-const HPLAYER = () => sprH('macaco', .4);
+const HPLAYER = () => G.hero === 'macaco' ? sprH('macaco', .4) : Math.max(62, sprH(G.hero, .52));
 function stackTop(a, id, H, extra = 0){
   const [x, y] = P(a.x, a.y), s = Math.max(16, H * .27), step = s * .42;
   const n = (a.carry ? a.carry.length : 0) - (a.hide || 0) + extra;
@@ -435,7 +441,7 @@ function restoreLive(){
     const basket = q.b.filter(k => MM.PRODUCTS[k] && MM.PRODUCTS[k].p);
     if(!basket.length) return;
     const [qx, qy] = queueSpot(r, r.queue.length);
-    const c = {x:qx, y:qy, look:MM.CUSTOMER_LOOKS.includes(q.look) ? q.look : pick(MM.CUSTOMER_LOOKS), shirt:q.shirt | 0,
+    const c = {x:qx, y:qy, look:custLooks().includes(q.look) ? q.look : pick(custLooks()), shirt:q.shirt | 0,
       list:[], li:0, state:'queue', path:[], wait:0, basket, t:Math.random() * 5, dir:1, sp:q.sp || 2.1, mood:null, moodT:0, paid:0, qi:r.queue.length, reg:r};
     r.queue.push(c); customers.push(c);
   });
@@ -695,7 +701,7 @@ function parkPath(x, y){
 let parkKids = [];
 function updateParkKids(dt){
   if(!parkOwned()){ parkKids = []; return; }
-  if(!parkKids.length) for(let i = 0; i < 3; i++) parkKids.push({look:MM.CUSTOMER_LOOKS[(i * 3 + 1) % MM.CUSTOMER_LOOKS.length], x:13 + i * 2.2, y:28.5 + (i % 2), t:Math.random() * 5, dir:1, wait:rnd(1, 3), path:null, sp:1.4, seed:i});
+  if(!parkKids.length) for(let i = 0; i < 3; i++) parkKids.push({look:custLooks()[(i * 3 + 1) % custLooks().length], x:13 + i * 2.2, y:28.5 + (i % 2), t:Math.random() * 5, dir:1, wait:rnd(1, 3), path:null, sp:1.4, seed:i});
   parkKids.forEach(k => {
     k.t += dt; k.walk = false;
     if(k.path && k.path.length){ stepAgent(k, dt, k.sp); return; }
@@ -963,24 +969,24 @@ function playerInteract(dt){
   for(const p of near){
     if(p.kind === 'field' && p.stock > 0 && player.carry.length < cap && (!player.tapField || player.tapField === p)){
       p.stock--; player.carry.push(p.item); player.cd = .14; act('harvest', .3);
-      flyToStack(player, 'macaco', HPLAYER(), p.item, placeTop(p));
+      flyToStack(player, HERO(), HPLAYER(), p.item, placeTop(p));
       sfx('pick'); G.stats.harvested++; emit('harvest:' + p.item); dirty = true; return;
     }
     if(p.kind === 'shelf'){
       const i = player.carry.lastIndexOf(p.item);
-      if(i >= 0 && p.stock < MM.SHELF_MAX){ player.carry.splice(i, 1); p.stock++; flyFromStack(player, 'macaco', HPLAYER(), p.item, p); player.cd = .12; act('stock', .3); sfx('put'); emit('stock:' + p.item); dirty = true; return; }
+      if(i >= 0 && p.stock < MM.SHELF_MAX){ player.carry.splice(i, 1); p.stock++; flyFromStack(player, HERO(), HPLAYER(), p.item, p); player.cd = .12; act('stock', .3); sfx('put'); emit('stock:' + p.item); dirty = true; return; }
     }
     if(p.kind === 'machine'){
       const ing = MM.PRODUCTS[p.item].from, i = player.carry.lastIndexOf(ing);
-      if(i >= 0 && p.in < mm.mcap()){ player.carry.splice(i, 1); p.in++; flyFromStack(player, 'macaco', HPLAYER(), ing, p); player.cd = .12; act('stock', .3); sfx('put'); dirty = true; return; }
-      if(p.out > 0 && player.carry.length < cap){ p.out--; player.carry.push(p.item); flyToStack(player, 'macaco', HPLAYER(), p.item, placeTop(p)); player.cd = .14; act('harvest', .3); sfx('pick'); dirty = true; return; }
+      if(i >= 0 && p.in < mm.mcap()){ player.carry.splice(i, 1); p.in++; flyFromStack(player, HERO(), HPLAYER(), ing, p); player.cd = .12; act('stock', .3); sfx('put'); dirty = true; return; }
+      if(p.out > 0 && player.carry.length < cap){ p.out--; player.carry.push(p.item); flyToStack(player, HERO(), HPLAYER(), p.item, placeTop(p)); player.cd = .14; act('harvest', .3); sfx('pick'); dirty = true; return; }
     }
     if(p.kind === 'depot' && player.carry.length < cap){
       const types = Object.keys(G.depot).filter(k => G.depot[k] > 0 && shelfNeeds(k, player.carry.filter(c => c === k).length));
-      if(types.length){ const k = types[0]; G.depot[k]--; player.carry.push(k); flyToStack(player, 'macaco', HPLAYER(), k, placeTop(p)); player.cd = .14; act('harvest', .3); sfx('pick'); dirty = true; return; }
+      if(types.length){ const k = types[0]; G.depot[k]--; player.carry.push(k); flyToStack(player, HERO(), HPLAYER(), k, placeTop(p)); player.cd = .14; act('harvest', .3); sfx('pick'); dirty = true; return; }
     }
     if(p.kind === 'trash' && player.carry.length){
-      const it = player.carry.pop(); flyFromStack(player, 'macaco', HPLAYER(), it, p, () => puff(p.x + .5, p.y + .5, 3, '#ddd')); player.cd = .1; sfx('put'); return;
+      const it = player.carry.pop(); flyFromStack(player, HERO(), HPLAYER(), it, p, () => puff(p.x + .5, p.y + .5, 3, '#ddd')); player.cd = .1; sfx('put'); return;
     }
   }
 }
@@ -1017,7 +1023,7 @@ function spawnCustomer(){
     list.push({shelf:s, item:s.item, n:Math.random() < .5 ? 1 : Math.random() < .7 ? 2 : 3, got:0});
   }
   const fromRight = Math.random() < .5;
-  const c = {x:fromRight ? MM.GW - .3 : .3, y:MM.ROAD_Y - .5 + rnd(-.15, .15), look:pick(MM.CUSTOMER_LOOKS), shirt:Math.floor(Math.random() * 8),
+  const c = {x:fromRight ? MM.GW - .3 : .3, y:MM.ROAD_Y - .5 + rnd(-.15, .15), look:pick(custLooks()), shirt:Math.floor(Math.random() * 8),
     list, li:0, state:'shop', path:null, wait:0, basket:[], t:Math.random() * 5, dir:1, sp:rnd(1.9, 2.4), mood:null, moodT:0, paid:0};
   customers.push(c);
   goShelf(c);
@@ -1160,7 +1166,7 @@ function updateDelivery(dt){
   if(!l) return;
   player.carry.splice(player.carry.lastIndexOf(l.k), 1); l.got++;
   player.cd = .14; act('stock', .3); sfx('put'); dirty = true;
-  const from = stackTop(player, 'macaco', HPLAYER(), 1), to = P(deliv.x + DELIV.len / 2, DELIV.y, 34);
+  const from = stackTop(player, HERO(), HPLAYER(), 1), to = P(deliv.x + DELIV.len / 2, DELIV.y, 34);
   fly(l.k, () => from, () => to, .26);
   player.squash = Math.max(player.squash || 0, .35);
   delivCheckDone();
@@ -1744,6 +1750,15 @@ function gardenShopHtml(){
   }).join('');
   return `<h3 class="mm-subt">🌷 Jardim da casa</h3><p class="mm-tip">${G.house ? 'Deixe o jardim bem bonito: cada enfeite tem o seu lugar no terreno.' : 'Primeiro compre uma casa. Depois dá para enfeitar o jardim!'}</p><div class="mm-accgrid">${items}</div>`;
 }
+// troca o personagem da criança: quem ela escolheu sai dos clientes e o Tio Tatá entra no lugar
+function setHero(id){
+  if(!HERO_CHOICES.includes(id) || id === G.hero) return;
+  G.hero = id; dirty = true;
+  const fix = a => { if(a.look === id) a.look = pick(custLooks()); };
+  customers.forEach(fix); parkKids.forEach(fix);
+  sfx('win'); confettiAt(player.x, player.y, 24); player.squash = 1;
+  openAccShop();
+}
 function openAccShop(){
   currentPanel = 'acc'; panel.classList.remove('edu'); panel.classList.add('show');
   panelTitle.textContent = '🛍️ Loja do Tio Tatá';
@@ -1753,7 +1768,11 @@ function openAccShop(){
       : `<button type="button" class="mm-buy" data-buyacc="${h.id}" ${G.gems < price ? 'disabled' : ''}>💎 ${price}</button>`;
     return `<div class="mm-accit ${on ? 'on' : ''}"><canvas width="72" height="60" data-accc="${h.id}"></canvas><b>${h.name}</b>${btn}</div>`;
   }).join('');
-  panelBody.innerHTML = `<div class="mm-accshop"><p class="mm-tip">Compre acessórios para o Tio Tatá com 💎. Os 💎 você ganha formando palavras na barraca ABC!</p><div class="mm-accgrid">${items}</div></div>`;
+  const heroes = HERO_CHOICES.map(id => `<div class="mm-accit mm-hero ${G.hero === id ? 'on' : ''}"><canvas width="80" height="86" data-heroc="${id}"></canvas><b>${MM.HERO_NAMES[id] || id}</b>${G.hero === id ? '<span class="mm-accon">✔️ É você</span>' : `<button type="button" class="mm-small2" data-hero="${id}">Escolher</button>`}</div>`).join('');
+  panelBody.innerHTML = `<div class="mm-accshop"><h3 class="mm-subt">🧒 Seu personagem</h3><p class="mm-tip">Escolha quem você vai controlar no mercado. É de graça e dá para trocar quando quiser!</p><div class="mm-accgrid">${heroes}</div>
+    <h3 class="mm-subt">🎩 Acessórios do Tio Tatá</h3><p class="mm-tip">Compre acessórios para o Tio Tatá com 💎. Os 💎 você ganha formando palavras na barraca ABC!${G.hero !== 'macaco' ? ' (Eles aparecem quando você joga com o Tio Tatá.)' : ''}</p><div class="mm-accgrid">${items}</div></div>`;
+  panelBody.querySelectorAll('[data-heroc]').forEach(c2 => { const k = c2.getContext('2d'), id = c2.dataset.heroc; ART.sprite(k, id, 40, 82, {t:0, mode:'idle', dir:1, h:id === 'macaco' ? 76 : 70, acc:id === 'macaco' ? G.hat : null}); });
+  panelBody.querySelectorAll('[data-hero]').forEach(b => b.addEventListener('click', () => setHero(b.dataset.hero)));
   panelBody.querySelectorAll('[data-accc]').forEach(c2 => ART.hat(c2.getContext('2d'), c2.dataset.accc, 36, 30, 1.5));
   panelBody.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => { G.hat = b.dataset.use; dirty = true; sfx('pick'); openAccShop(); }));
   panelBody.querySelectorAll('[data-buyacc]').forEach(b => b.addEventListener('click', () => {
@@ -2150,7 +2169,7 @@ function drawScene(){
     // anel embaixo do jogador
     ART.ell(c, sx, sy, 20, 9, null, 'rgba(255,255,255,.75)', 2.5);
     const mode = player.actT > 0 ? player.act : player.moving ? (mm.speed() > 4.4 ? 'run' : 'walk') : 'idle';
-    if(!ART.sprite(c, 'macaco', sx, sy, {t:time, dir:player.dir, back:player.back && player.actT <= 0, mode, carry:player.carry, h:sprH('macaco', .4), acc:G.hat, hide:player.hide, squash:player.squash, sway:player.sway, turn:player.turnT > 0 ? 1 - player.turnT / .16 : 0}))
+    if(!ART.sprite(c, HERO(), sx, sy, {t:time, dir:player.dir, back:player.back && player.actT <= 0, mode, carry:player.carry, h:HPLAYER(), acc:G.hat, hide:player.hide, squash:player.squash, sway:player.sway, turn:player.turnT > 0 ? 1 - player.turnT / .16 : 0}))
       ART.monkey(c, sx, sy, {t:time, dir:player.dir, back:player.back && player.actT <= 0, mode, carry:player.carry, hat:G.hat, uniform:'#F97316'});
     if(player.carry.length >= mm.cap()) over.push(() => { c.font = '800 12px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = '#B91C1C'; c.lineWidth = 4; const yy = sy - 84 - player.carry.length * 8.5; c.strokeText('CHEIO', sx, yy); c.fillText('CHEIO', sx, yy); });
   });
