@@ -62,6 +62,9 @@ const gardenParts = () => G.garden.flatMap(id => { const it = MM.GARDEN.find(g =
 const yardPath = (x, y) => { const Y = MM.YARD, C = MM.CARPARK; return yardOn() && ((x === Y.gate && y >= Y.y + 5 && y < Y.y + Y.h) || (x >= C.x && x < C.x + C.w && y >= C.y && y < C.y + C.d)); };
 if(!G.hats.includes('bone')) G.hats.unshift('bone');
 if(!G.hats.includes(G.hat)) G.hat = 'bone';
+// códigos de presente: cada um só vale uma vez neste mercado (g = 💎, m = 💰)
+const GIFT_CODES = {TATA10:{g:10}, TATA3000:{m:3000}};
+G.codes = Array.isArray(G.codes) ? G.codes.filter(c => typeof c === 'string') : [];
 // personagem que a criança controla: o Tio Tatá ou um dos clientes. Quem for escolhido sai dos clientes
 // e o Tio Tatá entra no lugar dele (assim ele nunca aparece repetido).
 const HERO_CHOICES = ['macaco', ...MM.CUSTOMER_LOOKS];
@@ -1962,6 +1965,7 @@ function renderPanel(kind){
       <button class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button>
       <button class="mm-big mm-play" id="mmResume">▶ Continuar</button>
       <button class="mm-big mm-alt" id="mmExit">✕ Sair do jogo</button>
+      <div class="mm-codebox"><b>🎁 Código de presente</b><div class="mm-coderow"><input type="text" id="mmCodeIn" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Digite o código" aria-label="Código de presente"><button type="button" class="mm-big mm-play" id="mmCodeOk">Usar</button></div><p class="mm-codemsg" id="mmCodeMsg" hidden></p></div>
       <button class="mm-big mm-reset" id="mmReset">🔄 Recomeçar do início</button>
       <div class="mm-resetbox" id="mmResetBox" hidden></div>
       <p class="mm-keys">Computador: WASD ou setas para andar. O Tio Tatá faz as tarefas sozinho quando chega perto.</p></div>`;
@@ -1983,6 +1987,19 @@ function renderPanel(kind){
   const rb = $('mmResume'); if(rb) rb.addEventListener('click', closePanel);
   const eb = $('mmExit'); if(eb) eb.addEventListener('click', () => { closePanel(); exitPlay(); });
   const zb = $('mmReset'); if(zb) zb.addEventListener('click', () => resetAsk(zb));
+  const ci = $('mmCodeIn'), co = $('mmCodeOk');
+  if(co){ co.addEventListener('click', () => useCode(ci.value)); ci.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter') useCode(ci.value); }); }
+}
+function useCode(raw){
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const say = (t, ok) => { const msg = $('mmCodeMsg'); if(!msg) return; msg.textContent = t; msg.className = 'mm-codemsg ' + (ok ? 'ok' : 'bad'); msg.hidden = false; };
+  if(!code) return say('Digite o código primeiro.', false);
+  const gift = Object.prototype.hasOwnProperty.call(GIFT_CODES, code) ? GIFT_CODES[code] : null;
+  if(!gift){ sfx('bad'); return say('Esse código não existe. Confira as letras!', false); }
+  if(G.codes.includes(code)){ sfx('bad'); return say('Esse código já foi usado neste mercado.', false); }
+  G.codes.push(code); G.gems += gift.g || 0; G.money += gift.m || 0; dirty = true; sfx('win'); paintHud();
+  const won = [gift.m ? '💰 ' + gift.m.toLocaleString('pt-BR') : '', gift.g ? '💎 ' + gift.g : ''].filter(Boolean).join(' e ');
+  if($('mmCodeIn')) $('mmCodeIn').value = ''; say(`Você ganhou ${won}!`, true);
 }
 $('mmTutClose').addEventListener('click', e => { e.stopPropagation(); G.tutOff = true; dirty = true; paintTut(); showBanner('Para ver as dicas de novo: Pausa ⏸ → Dicas do Tio Tatá', 3); });
 $('mmTut').addEventListener('pointerdown', e => e.stopPropagation());

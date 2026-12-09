@@ -615,3 +615,12 @@
 .mme-win.fit-xs .mme-winchico{display:none;}
 .mme-win.fit-xs .mme-winpic{width:56px; height:56px;}
 .mme-win.fit-xs .mme-goal{flex-direction:row; gap:6px;}
+/* código de presente (Pausa) */
+.mm-codebox{background:#EFF6FF; border:2.5px solid #93C5FD; border-radius:16px; padding:10px 12px; text-align:left; display:flex; flex-direction:column; gap:6px;}
+.mm-codebox > b{color:#1D4ED8; font-size:16px;}
+.mm-coderow{display:flex; gap:8px;}
+.mm-coderow input{flex:1; min-width:0; font:800 18px/1 inherit; font-family:inherit; text-transform:uppercase; letter-spacing:1px; padding:8px 10px; border:2px solid #93C5FD; border-radius:12px;}
+.mm-coderow .mm-big{flex:0 0 auto; width:auto; margin:0; padding:8px 18px;}
+.mm-codemsg{margin:0; font-size:14px; font-weight:800;}
+.mm-codemsg.ok{color:#15803D;} .mm-codemsg.bad{color:#B91C1C;}
+.mm-resetbox[hidden]{display:none;}
