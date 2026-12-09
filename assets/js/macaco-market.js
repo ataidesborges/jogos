@@ -1945,7 +1945,8 @@ function renderPanel(kind){
       <button class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button>
       <button class="mm-big mm-play" id="mmResume">▶ Continuar</button>
       <button class="mm-big mm-alt" id="mmExit">✕ Sair do jogo</button>
-      <button class="mm-small" id="mmReset">Começar o mercado do zero</button>
+      <button class="mm-big mm-reset" id="mmReset">🔄 Recomeçar do início</button>
+      <div class="mm-resetbox" id="mmResetBox" hidden></div>
       <p class="mm-keys">Computador: WASD ou setas para andar. O Tio Tatá faz as tarefas sozinho quando chega perto.</p></div>`;
   }
   panelBody.innerHTML = h;
@@ -1964,10 +1965,7 @@ function renderPanel(kind){
   const ct = $('mmCfgTut'); if(ct) ct.addEventListener('click', () => { G.tutOff = !G.tutOff; dirty = true; renderPanel('menu'); paintTut(); });
   const rb = $('mmResume'); if(rb) rb.addEventListener('click', closePanel);
   const eb = $('mmExit'); if(eb) eb.addEventListener('click', () => { closePanel(); exitPlay(); });
-  const zb = $('mmReset'); if(zb) zb.addEventListener('click', () => {
-    if(zb.dataset.sure){ resetGame(); return; }
-    zb.dataset.sure = 1; zb.textContent = 'Tem certeza? Toque de novo para apagar tudo'; zb.classList.add('danger');
-  });
+  const zb = $('mmReset'); if(zb) zb.addEventListener('click', () => resetAsk(zb));
 }
 $('mmTutClose').addEventListener('click', e => { e.stopPropagation(); G.tutOff = true; dirty = true; paintTut(); showBanner('Para ver as dicas de novo: Pausa ⏸ → Dicas do Tio Tatá', 3); });
 $('mmTut').addEventListener('pointerdown', e => e.stopPropagation());
@@ -2520,6 +2518,25 @@ function paintStart(){
   const pill = $('mmWordsPill'); if(pill){ const n = G.edu.words || 0; pill.textContent = `🔤 ${n} ${n === 1 ? 'palavra' : 'palavras'}`; }
 }
 
+// recomeçar: apaga tudo e volta ao começo. Para a criança não apagar sem querer, um adulto resolve uma conta.
+function resetAsk(btn){
+  const box = $('mmResetBox'); if(!box) return;
+  const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6);
+  btn.hidden = true; box.hidden = false;
+  box.innerHTML = `<b>⚠️ Recomeçar do início</b>
+    <p>Isso apaga <b>tudo</b>: dinheiro, 💎, lugares, equipe, melhorias, casa, carro, jardim, missões e palavras. O mercado volta ao começo e não dá para desfazer.</p>
+    <p class="mm-reset-q">Para confirmar, um adulto resolve a conta:<span>${a} × ${b} = </span><input type="number" inputmode="numeric" id="mmResetAns" aria-label="Resultado da conta" autocomplete="off"></p>
+    <p class="mm-reset-err" id="mmResetErr" hidden>Conta errada. Tente de novo!</p>
+    <div class="mm-reset-btns"><button type="button" class="mm-big mm-alt" id="mmResetNo">Cancelar</button><button type="button" class="mm-big mm-danger" id="mmResetYes">🗑️ Apagar tudo</button></div>`;
+  const inp = $('mmResetAns'); setTimeout(() => inp.focus(), 50);
+  const go = () => {
+    if(parseInt(inp.value, 10) === a * b){ resetGame(); return; }
+    $('mmResetErr').hidden = false; inp.value = ''; box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); sfx('bad');
+  };
+  $('mmResetYes').addEventListener('click', go);
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Enter') go(); });
+  $('mmResetNo').addEventListener('click', () => { box.hidden = true; box.innerHTML = ''; btn.hidden = false; });
+}
 function resetGame(){ resetting = true; Store.clear(); location.reload(); }
 
 // ============================================================

@@ -552,3 +552,17 @@
 .mm-mlv-bars > div{display:flex; flex-direction:column; gap:2px;}
 .mm-mlv-bars > div > span:first-child{font-weight:800; font-size:13px; color:#374151;}
 .mm-mlevel .mm-pbar{display:block;}
+
+/* recomeçar do início (Pausa) */
+.mm-big.mm-reset{background:#fff; color:#B91C1C; border:2.5px solid #FCA5A5; box-shadow:0 3px 0 #FCA5A5;}
+.mm-resetbox{background:#FEF2F2; border:2.5px solid #FCA5A5; border-radius:16px; padding:10px 12px; text-align:left; display:flex; flex-direction:column; gap:6px;}
+.mm-resetbox > b{color:#B91C1C; font-size:16px;}
+.mm-resetbox p{margin:0; font-size:13.5px; font-weight:700; color:#374151; line-height:1.35;}
+.mm-reset-q{display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
+.mm-reset-q span{font-family:var(--font-display,'Fredoka'); font-size:22px; color:#1F2937;}
+.mm-reset-q input{width:80px; font-size:20px; font-weight:800; padding:4px 8px; border:2.5px solid #FCA5A5; border-radius:10px; text-align:center;}
+.mm-reset-err{color:#DC2626 !important;}
+.mm-reset-btns{display:flex; gap:8px;} .mm-reset-btns .mm-big{flex:1; margin:0;}
+.mm-big.mm-danger{background:#DC2626; color:#fff; box-shadow:0 4px 0 #991B1B;}
+.mm-resetbox.shake{animation:mmShake .35s;}
+@keyframes mmShake{25%{transform:translateX(-6px);} 50%{transform:translateX(6px);} 75%{transform:translateX(-3px);}}
