@@ -164,6 +164,20 @@ function render(){
   else h = tutor(null) + statsHTML();
   body.innerHTML = tabs + `<div class="mme-body">${h}</div>`;
   wire();
+  if(celebrating){ fitWin(); body.querySelectorAll('.mme-win img').forEach(im => { if(!im.complete) im.addEventListener('load', fitWin, {once:true}); }); }
+}
+// girou o tablet ou entrou em tela cheia: mede de novo
+window.addEventListener('resize', () => { if(isOpen && celebrating && body) setTimeout(fitWin, 120); });
+// "Palavra completa!": vai encolhendo até caber na janela, para o botão Próximo nunca ficar escondido
+function fitWin(){
+  const w = body.querySelector('.mme-win'); if(!w) return;
+  w.classList.remove('fit-row', 'fit-sm', 'fit-xs');
+  const fits = () => body.scrollHeight <= body.clientHeight + 1;
+  for(const k of ['fit-row', 'fit-sm', 'fit-xs']){
+    if(fits()) return;
+    if(k === 'fit-row' && body.clientWidth < 520) continue; // estreito demais para duas colunas
+    w.classList.add(k);
+  }
 }
 function levelsHTML(){
   const cur = levelFor();
@@ -261,13 +275,13 @@ function celebrateHTML(){
   const letters = (c.type === 'syl' ? c.syl : c.word.split('')).map((x, i) => `<span style="animation-delay:${i * .08}s">${x}</span>`).join('');
   const head = c.levelUp ? '🏆 ' + c.levelUp : c.type === 'form' || c.type === 'syl' ? 'PALAVRA COMPLETA!' : 'Muito bem! 🎉';
   return `<div class="mme-win"><div class="mme-confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
-    <img class="mme-winchico" src="assets/images/mercadinho/tio-tata-festa.webp" alt="">
+    <div class="mme-winL"><img class="mme-winchico" src="assets/images/mercadinho/tio-tata-festa.webp" alt="">
     <div class="mme-wintitle ribbon">${head}</div>
-    <img class="mme-winpic" src="${c.art}" alt=""><div class="mme-winword ${c.type === 'syl' ? 'syl' : ''}">${letters}</div>
-    <div class="mme-prize">${c.prize}</div>
+    <img class="mme-winpic" src="${c.art}" alt=""><div class="mme-winword ${c.type === 'syl' ? 'syl' : ''}">${letters}</div></div>
+    <div class="mme-winR"><div class="mme-prize">${c.prize}</div>
     ${c.next ? `<div class="mme-goal"><span class="mme-stars">${'<i class="on">⭐</i>'.repeat(c.next.done)}${'<i>⭐</i>'.repeat(c.next.goal - c.next.done)}</span>${c.next.txt}</div>` : ''}
-    <button class="mm-big mm-play mme-nextb">▶ Próximo desafio</button>
-    <button class="mm-big mm-alt mme-back">🛒 Voltar ao mercado</button></div>`;
+    <div class="mme-winbtns"><button class="mm-big mm-play mme-nextb">▶ Próximo desafio</button>
+    <button class="mm-big mm-alt mme-back">🛒 Voltar ao mercado</button></div></div></div>`;
 }
 
 // ---------- toques ----------

@@ -566,3 +566,52 @@
 .mm-big.mm-danger{background:#DC2626; color:#fff; box-shadow:0 4px 0 #991B1B;}
 .mm-resetbox.shake{animation:mmShake .35s;}
 @keyframes mmShake{25%{transform:translateX(-6px);} 50%{transform:translateX(6px);} 75%{transform:translateX(-3px);}}
+
+/* "Palavra completa!" compacta: cabe sem rolar (o botão Próximo sempre à vista) */
+.mme-winL, .mme-winR{display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; position:relative;}
+.mme-winbtns{display:flex; gap:8px; width:100%; max-width:520px; justify-content:center;}
+.mme-winbtns .mm-big{flex:1; margin:0; max-width:none; padding-left:8px; padding-right:8px;}
+.mme-win{gap:8px;}
+.mme-win .mme-winchico{width:72px;}
+.mme-win .mme-wintitle.ribbon{font-size:24px; padding:4px 22px;}
+.mme-win .mme-winpic{width:110px; height:110px;}
+.mme-win .mme-goal{margin:0;}
+@media (max-height:700px){
+  .mme-win{gap:6px;}
+  .mme-winL, .mme-winR{gap:6px;}
+  .mme-win .mme-winchico{width:54px;}
+  .mme-win .mme-wintitle.ribbon{font-size:20px; padding:3px 18px;}
+  .mme-win .mme-winpic{width:84px; height:84px;}
+  .mme-win .mme-winword span{min-width:42px; height:46px; font-size:26px;}
+  .mme-win .mme-prize{font-size:14px; padding:5px 10px;}
+  .mme-win .mme-goal{font-size:13px;} .mme-win .mme-stars{font-size:18px;}
+  .mme-winbtns .mm-big{font-size:16px; padding-top:9px; padding-bottom:9px;}
+}
+/* deitado e baixinho: duas colunas (figura e palavra à esquerda, prêmio e botões à direita) */
+@media (orientation:landscape) and (max-height:820px){
+  .mme-win{flex-direction:row; align-items:center; justify-content:center; gap:16px;}
+  .mme-winL, .mme-winR{flex:1; min-width:0;}
+  .mme-winbtns{flex-direction:column;}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .mme-win .mme-winchico{display:none;}
+  .mme-win .mme-winpic{width:72px; height:72px;}
+  .mme-win .mme-wintitle.ribbon{font-size:17px;}
+  .mme-win .mme-winword span{min-width:36px; height:40px; font-size:22px; border-radius:10px;}
+  .mme-winbtns .mm-big{font-size:15px; padding-top:7px; padding-bottom:7px;}
+}
+/* encolhe conforme o espaço da janela (mm-palavras.js: fitWin) */
+.mme-win.fit-row{flex-direction:row; align-items:center; justify-content:center; gap:16px;}
+.mme-win.fit-row .mme-winL, .mme-win.fit-row .mme-winR{flex:1; min-width:0;}
+.mme-win.fit-row .mme-winbtns{flex-direction:column;}
+.mme-win.fit-sm, .mme-win.fit-sm .mme-winL, .mme-win.fit-sm .mme-winR{gap:5px;}
+.mme-win.fit-sm .mme-winchico{width:50px;}
+.mme-win.fit-sm .mme-wintitle.ribbon{font-size:18px; padding:3px 16px;}
+.mme-win.fit-sm .mme-winpic{width:72px; height:72px;}
+.mme-win.fit-sm .mme-winword span{min-width:38px; height:42px; font-size:23px; border-radius:10px;}
+.mme-win.fit-sm .mme-prize{font-size:13.5px; padding:4px 10px;}
+.mme-win.fit-sm .mme-goal{font-size:12.5px;} .mme-win.fit-sm .mme-stars{font-size:16px;}
+.mme-win.fit-sm .mme-winbtns .mm-big{font-size:15px; padding-top:7px; padding-bottom:7px;}
+.mme-win.fit-xs .mme-winchico{display:none;}
+.mme-win.fit-xs .mme-winpic{width:56px; height:56px;}
+.mme-win.fit-xs .mme-goal{flex-direction:row; gap:6px;}
