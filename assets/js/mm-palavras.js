@@ -375,7 +375,20 @@ function rewardFor(c){
   E.hats++;
   return {m:90, g:3, bonus:60, special:['worker', 'hat', 'unlock'][E.hats % 3]};
 }
+// acertou: se alguma parte do prêmio der erro, a criança ainda ganha e vê o botão Próximo
+let winPrize = null;
 function win(c){
+  winPrize = null;
+  try { winInner(c); }
+  catch(e){
+    setTimeout(() => { throw e; });   // aparece na faixinha de erro do jogo
+    try { if(!celebrating){ const prize = winPrize !== null ? winPrize : H.reward({m:30, g:1}); celebrating = {type:c.type, word:c.word, syl:c.syl, art:c.art, prize, levelUp:null, next:null}; } } catch(_){}
+    if(!celebrating) celebrating = {type:c.type, word:c.word, syl:c.syl, art:c.art, prize:'', levelUp:null, next:null};
+    try { if(tab === 'pal' && (!ch || ch === c)) ch = E.cur = makeChallenge(); } catch(_){}
+    try { render(); } catch(_){}
+  }
+}
+function winInner(c){
   const r = rewardFor(c);
   if(!E.learned.includes(c.word)) E.learned.push(c.word);
   if(c.type === 'form'){ E.words++; H.emit('word'); }
@@ -395,7 +408,7 @@ function win(c){
   }else{
     chS = E.curS = makeSyl();
   }
-  const prize = H.reward(r);
+  const prize = winPrize = H.reward(r);
   // incentivo: quanto falta para o próximo nível
   let next = null;
   if(!levelUp && tab === 'pal' && !c.free && c.li === E.lvl && E.lvl < LEVELS.length){
