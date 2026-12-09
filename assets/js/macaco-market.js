@@ -134,6 +134,43 @@ ART.loadSprites(MM.SPRITE_SRC);
 // cenário (loja, plantações, chão): ao chegar, o chão guardado é refeito
 ART.loadScenery(MM.SCENERY_SRC, () => { mapVer++; });
 const built = k => places.filter(p => p.owned && p.kind === k);
+// nível do mercado: investimento (lugares comprados + melhorias + equipe) e tamanho (lugares abertos)
+function marketLevel(){
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const own = places.filter(p => p.owned);
+  const invPlaces = sum(own.map(p => p.cost || 0));
+  const invUpg = sum(MM.UPGRADES.map(u => sum(u.cost.slice(0, G.upg[u.id] || 0))));
+  const invTeam = sum(Object.keys(MM.ROLES).map(k => sum(MM.ROLES[k].cost.slice(0, workers.filter(w => w.role === k).length))));
+  const maxInv = sum(MM.PLACES.map(p => p.cost || 0)) + sum(MM.UPGRADES.map(u => sum(u.cost))) + sum(Object.values(MM.ROLES).map(r => sum(r.cost)));
+  const start = MM.PLACES.filter(p => p.start).length, total = MM.PLACES.length;
+  const inv = invPlaces + invUpg + invTeam;
+  const fInv = Math.min(1, Math.sqrt(inv / maxInv)), fSize = Math.max(0, Math.min(1, (own.length - start) / (total - start)));
+  const score = (fInv + fSize) / 2, N = MM.MARKET_LEVELS.length;
+  const lv = Math.min(N, 1 + Math.floor(score * (N - 1) + 1e-6));
+  const next = lv >= N ? 1 : (score * (N - 1)) % 1;
+  return {lv, name:MM.MARKET_LEVELS[lv - 1], next, inv, invPlaces, invUpg, invTeam, maxInv, fInv, fSize, places:own.length, total,
+    shelves:own.filter(p => p.kind === 'shelf').length, fields:own.filter(p => p.kind === 'field').length, machines:own.filter(p => p.kind === 'machine').length,
+    zones:own.filter(p => p.kind === 'zone').length, team:workers.length, upg:sum(MM.UPGRADES.map(u => G.upg[u.id] || 0))};
+}
+MM.marketLevel = marketLevel;
+function marketLevelHTML(){
+  const L = marketLevel(), n = v => Math.round(v).toLocaleString('pt-BR'), pc = v => Math.round(v * 100) + '%';
+  const stars = Array.from({length:MM.MARKET_LEVELS.length}, (_, i) => `<i class="${i < L.lv ? 'on' : ''}">★</i>`).join('');
+  return `<div class="mm-mlevel">
+    <div class="mm-mlv-top"><span class="mm-mlv-n"><small>Nível</small>${L.lv}</span><div><b>${L.name}</b><span class="mm-mlv-st">${stars}</span>
+      ${L.lv < MM.MARKET_LEVELS.length ? `<span class="mm-pbar"><i style="width:${pc(L.next)}"></i></span><small>Próximo: ${MM.MARKET_LEVELS[L.lv]}</small>` : '<small>Nível máximo!</small>'}</div></div>
+    <div class="mm-mlv-bars">
+      <div><span>💰 Investimento</span><span class="mm-pbar"><i style="width:${pc(L.fInv)}"></i></span><small>💰 ${n(L.inv)} investidos · lugares ${n(L.invPlaces)} · melhorias ${n(L.invUpg)} · equipe ${n(L.invTeam)}</small></div>
+      <div><span>🏪 Tamanho</span><span class="mm-pbar"><i style="width:${pc(L.fSize)}"></i></span><small>${L.places} de ${L.total} lugares · ${L.zones} áreas novas · ${L.shelves} prateleiras · ${L.fields} plantações · ${L.machines} máquinas · ${L.team} ajudantes · ${L.upg} melhorias</small></div>
+    </div></div>`;
+}
+MM.marketLevelHTML = marketLevelHTML;
+// subiu de nível: festa (o primeiro cálculo só guarda o nível, sem festa)
+function checkMarketLevel(){
+  const L = marketLevel();
+  if(!G.mlv){ G.mlv = L.lv; return; }
+  if(L.lv > G.mlv){ G.mlv = L.lv; dirty = true; pendingFx.push(() => celebrate('🏆', 'Mercado nível ' + L.lv + '!', L.name, 'big')); if(!currentPanel) runPendingFx(); }
+}
 // o Galpão dobra o que o depósito guarda
 const depotMax = () => owned('galpao') ? MM.DEPOT_MAX * 2 : MM.DEPOT_MAX;
 const depotEach = () => owned('galpao') ? MM.DEPOT_EACH * 2 : MM.DEPOT_EACH;
@@ -1596,6 +1633,7 @@ function paintWord(){
   }
 }
 function paintHud(){
+  checkMarketLevel();
   paintDailyDot();
   paintMoney();
   paintWord();
@@ -1877,13 +1915,13 @@ function renderPanel(kind){
       if(i > G.mis.i + 3) return '';
       const c = i === G.mis.i ? (m.ev === 'staff' ? workers.length : G.mis.c) : i < G.mis.i ? m.n : 0;
       return `<div class="mm-row mm-mis ${st}"><span class="mm-ic">${st === 'done' ? '✅' : st === 'now' ? '🎯' : '🔒'}</span><div class="mm-info"><b>${m.t}</b><small>Prêmio: 💰${m.r.m || 0}${m.r.g ? ' · 💎' + m.r.g : ''}</small>${st === 'now' ? `<span class="mm-pbar"><i style="width:${Math.min(100, c / m.n * 100)}%"></i></span>` : ''}</div></div>`;
-    }).join('') + (freeGoal() ? (f => `<div class="mm-row mm-mis now"><span class="mm-ic">🔁</span><div class="mm-info"><b>Modo livre: ${f.t}</b><small>Prêmio: 💰${f.r.m}${f.r.g ? ' · 💎' + f.r.g : ''} · objetivo nº ${(G.freeN || 0) + 1}</small><span class="mm-pbar"><i style="width:${Math.min(100, f.c / f.n * 100)}%"></i></span></div></div>`)(freeGoal()) : '') + `</div>${GEMTIP}<button type="button" class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button><div class="mm-stats"><span>🛒 Vendidos: <b>${G.stats.sold}</b></span><span>💰 Ganho: <b>${G.stats.earned}</b></span><span>👥 Equipe: <b>${workers.length}</b></span><span>🏪 Lugares: <b>${G.owned.length}</b></span></div>`;
+    }).join('') + (freeGoal() ? (f => `<div class="mm-row mm-mis now"><span class="mm-ic">🔁</span><div class="mm-info"><b>Modo livre: ${f.t}</b><small>Prêmio: 💰${f.r.m}${f.r.g ? ' · 💎' + f.r.g : ''} · objetivo nº ${(G.freeN || 0) + 1}</small><span class="mm-pbar"><i style="width:${Math.min(100, f.c / f.n * 100)}%"></i></span></div></div>`)(freeGoal()) : '') + `</div>${GEMTIP}<button type="button" class="mm-big mm-alt mm-statbtn" data-go="stats">📊 Meu mercado</button><div class="mm-stats"><span>🛒 Vendidos: <b>${G.stats.sold}</b></span><span>💰 Ganho: <b>${G.stats.earned}</b></span><span>👥 Equipe: <b>${workers.length}</b></span><span>🏪 Lugares: <b>${G.owned.length}</b></span><span>🏆 Mercado: <b>nível ${marketLevel().lv}</b></span></div>`;
   }else if(kind === 'stats'){
     panelTitle.textContent = '📊 Meu mercado';
     const S = G.stats, E2 = G.edu || {}, mins = Math.round((G.playT || 0) / 60);
     const top = Object.entries(S.soldBy || {}).sort((a, b) => b[1] - a[1])[0];
     const card = (ic, n, t) => `<div class="mm-stat"><span>${ic}</span><b>${(n || 0).toLocaleString('pt-BR')}</b><small>${t}</small></div>`;
-    h = `<div class="mm-statgrid">
+    h = marketLevelHTML() + `<div class="mm-statgrid">
       ${card('🛒', S.sold, 'produtos vendidos')}
       ${card('💰', S.earned, 'dinheiro ganho')}
       ${card('🧺', S.harvested, 'colheitas do Tio Tatá')}

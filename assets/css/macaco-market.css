@@ -537,3 +537,18 @@
   .mme-tile{width:52px; height:52px; font-size:28px;}
   .mme-hint{min-height:34px; font-size:13px;}
 }
+
+/* nível do mercado (Meu mercado e Painel do professor) */
+.mm-mlevel{background:linear-gradient(135deg,#FFF7D6,#FFE9A8); border:2.5px solid #F4C542; border-radius:18px; padding:10px 12px; margin:0 0 10px; display:flex; flex-direction:column; gap:8px; text-align:left;}
+.mm-mlv-top{display:flex; align-items:center; gap:12px;}
+.mm-mlv-top > div{flex:1; display:flex; flex-direction:column; gap:3px; min-width:0;}
+.mm-mlv-top b{font-family:var(--font-display,'Fredoka'); font-size:20px; color:#7C2D12; line-height:1.1;}
+.mm-mlv-top small, .mm-mlv-bars small{font-size:12px; font-weight:800; color:#6B7280; line-height:1.25;}
+.mm-mlv-n{flex:0 0 auto; width:62px; height:62px; border-radius:50%; background:#F59E0B; color:#fff; border:3px solid #fff; box-shadow:0 3px 0 #B45309; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--font-display,'Fredoka'); font-size:28px; line-height:1;}
+.mm-mlv-n small{font-size:11px; color:#fff; font-weight:800;}
+.mm-mlv-st{letter-spacing:1px; font-size:15px; line-height:1; color:#E5D3A0;}
+.mm-mlv-st i{font-style:normal;} .mm-mlv-st i.on{color:#F59E0B;}
+.mm-mlv-bars{display:flex; flex-direction:column; gap:6px;}
+.mm-mlv-bars > div{display:flex; flex-direction:column; gap:2px;}
+.mm-mlv-bars > div > span:first-child{font-weight:800; font-size:13px; color:#374151;}
+.mm-mlevel .mm-pbar{display:block;}

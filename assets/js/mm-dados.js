@@ -161,6 +161,8 @@ MM.CUSTOMER_LOOKS = ['menino', 'menina', 'menino2', 'menina2', 'tartaruga', 'gua
 
 // ---------- personagens (atlas assets/images/mercadinho/elenco.webp; poses e âncoras em mm-elenco.js) ----------
 // altura de cada um na tela (número x fator do jogo): o Tio Tatá ("macaco") é o mais alto
+// nível do mercado (para o professor acompanhar): metade pelo dinheiro investido no mercado, metade pelo tamanho
+MM.MARKET_LEVELS = ['Barraquinha', 'Quitanda', 'Mercadinho', 'Mercado do bairro', 'Mercado grande', 'Supermercado', 'Supermercado famoso', 'Hipermercado', 'Megamercado', 'Mercado lendário'];
 // quem a criança pode controlar (escolha na Loja do Tio Tatá)
 MM.HERO_NAMES = {macaco:'Tio Tatá', menino:'Menino de boné', menina:'Menina de laço', menino2:'Menino cacheado', menina2:'Menina de óculos', tartaruga:'Tartaruga', guaxinim:'Guaxinim', pinguim:'Pinguim', papagaio:'Papagaio'};
 MM.CAST_H = {macaco:189, coelha:175, macaca:164, cachorro:159, gato:157, capivara:138, menino:120, robo:119, menino2:117, menina:116, menina2:112, tartaruga:101, papagaio:99, guaxinim:98, pinguim:94};

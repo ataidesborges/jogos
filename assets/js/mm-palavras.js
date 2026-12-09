@@ -249,6 +249,7 @@ function statsHTML(){
       <div><b>${E.words}</b><small>palavras formadas</small></div>
       <div><b>${G.stats.letters || 0}</b><small>letras coletadas</small></div>
     </div>
+    ${MM.marketLevelHTML ? '<h4>Nível do mercado</h4>' + MM.marketLevelHTML() : ''}
     <h4>Vogais identificadas</h4><div class="mme-abc">${vow}</div>
     <h4>Consoantes identificadas</h4><div class="mme-abc">${cons}</div>
     <h4>Mochila de letras</h4><div class="mme-abc bag">${bag}</div>
