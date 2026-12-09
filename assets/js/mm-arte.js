@@ -1296,6 +1296,55 @@ function landmark(c, p, t){
   for(let i = 0; i < 8; i++){ const a = a0 + i * Math.PI / 4, gx = hub[0] + Math.cos(a) * R, gy = hub[1] + Math.sin(a) * R; rr(c, gx - 7, gy, 14, 10, 4, ['#E8343F', '#2F7DE1', '#22A447', '#F59E0B'][i % 4], OUT, 1.6); }
   ell(c, hub[0], hub[1], 6, 6, '#FFD23F', OUT, 2);
 }
+// ---------- casa e carro do Tio Tatá (terreno 3x3 ao lado do mercado) ----------
+const HOUSE_LOOK = {
+  casa_media:  {wall:'#FFF4DF', side:'#F2DFC0', roof:'#E8343F', roofD:'#B91C1C', h:34, floors:1},
+  casa_fazenda:{wall:'#C98F4E', side:'#A87136', roof:'#7A4A2A', roofD:'#5E3820', h:32, floors:1, porch:true},
+  casa_alta:   {wall:'#FFFFFF', side:'#E5E7EB', roof:'#2F7DE1', roofD:'#1D4ED8', h:56, floors:2},
+  casa_rica:   {wall:'#FDE7C3', side:'#F2D3A0', roof:'#6B7280', roofD:'#4B5563', h:60, floors:2, cols:true},
+  casa_luxo:   {wall:'#F8FAFC', side:'#CBD5E1', roof:'#1F2937', roofD:'#111827', h:58, floors:2, flat:true, pool:true},
+};
+function houseAt(c, id, x, y, w, d, t){
+  const L = HOUSE_LOOK[id] || HOUSE_LOOK.casa_media;
+  if(L.pool){ poly(c, [P(x + w - .2, y + .1), P(x + w + .7, y + .1), P(x + w + .7, y + d - .2), P(x + w - .2, y + d - .2)], '#5BC0EB', OUT, 2); }
+  box(c, x, y, w, d, L.h, L.wall, L.wall, L.side);
+  // janelas e porta (frente-esquerda) e janelas do lado
+  const fy = y + d;
+  for(let f = 0; f < L.floors; f++) for(let i = 0; i < 2; i++){ const x0 = x + .25 + i * (w - .9); poly(c, [P(x0, fy, 10 + f * 24), P(x0 + .4, fy, 10 + f * 24), P(x0 + .4, fy, 22 + f * 24), P(x0, fy, 22 + f * 24)], '#BFE6FF', OUT, 1.4); }
+  const dx = x + w / 2 - .2; poly(c, [P(dx, fy, 0), P(dx + .4, fy, 0), P(dx + .4, fy, 18), P(dx, fy, 18)], '#9C6B3C', OUT, 1.6);
+  for(let f = 0; f < L.floors; f++){ const y0 = y + .4; poly(c, [P(x + w, y0, 10 + f * 24), P(x + w, y0 + .45, 10 + f * 24), P(x + w, y0 + .45, 22 + f * 24), P(x + w, y0, 22 + f * 24)], '#A5D8F3', OUT, 1.4); }
+  if(L.cols) for(const k of [.15, w - .15]){ const a = P(x + k, fy + .05, 0), e = P(x + k, fy + .05, L.h); c.strokeStyle = OUT; c.lineWidth = 5; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); }
+  if(L.porch) box(c, x - .05, y + d - .05, w + .1, .45, 4, '#B07F45', '#9C6B3C', '#7A4A2A');
+  // telhado
+  if(L.flat){ box(c, x - .08, y - .08, w + .16, d + .16, 6, L.roof, L.roof, L.roofD, L.h); return; }
+  const A = P(x - .1, y + d + .1, L.h), B = P(x + w + .1, y + d + .1, L.h), C2 = P(x + w + .1, y - .1, L.h), T1 = P(x - .1, y + d / 2, L.h + 26), T2 = P(x + w + .1, y + d / 2, L.h + 26);
+  poly(c, [A, B, T2, T1], L.roof, OUT, 2); poly(c, [B, C2, T2], L.roofD, OUT, 2);
+}
+const CAR_LOOK = {carro_popular:{len:1.5, h:10, cab:10, col:'#E5E7EB'}, carro_eletrico:{len:1.6, h:10, cab:11, col:'#0EA5E9', bolt:true},
+  caminhonete:{len:2.1, h:15, cab:12, col:'#1F2937', bed:true}, esportivo:{len:1.9, h:7, cab:7, col:'#E8343F', low:true}, supercarro:{len:2, h:6, cab:6, col:'#FACC15', low:true, wedge:true}};
+// carro em coordenadas do mundo (x..x+len no eixo x)
+function carAt(c, id, x, y, t){
+  const L = CAR_LOOK[id] || CAR_LOOK.carro_popular, col = L.col, len = L.len;
+  const [sx, sy] = P(x + len / 2, y); shadow(c, sx, sy + 3, len * 20, 10, .25);
+  for(const k of [.35, len - .35]){ const [wx, wy] = P(x + k, y - .32); ell(c, wx, wy - 4, 5.5, 5.5, '#1F2937', OUT, 1.8); }
+  box(c, x, y - .33, len, .66, L.h, shade(col, .25), col, shade(col, -.2), 4);
+  if(L.bed){ box(c, x, y - .3, len * .42, .6, 4, '#374151', shade(col, -.1), shade(col, -.3), 4 + L.h); box(c, x + len * .45, y - .28, len * .5, .56, L.cab, '#E0F2FE', '#BFE6FF', '#93C5FD', 4 + L.h); box(c, x + len * .45, y - .28, len * .5, .56, 3, shade(col, .3), col, shade(col, -.2), 4 + L.h + L.cab); }
+  else { const c0 = L.wedge ? .5 : .3; box(c, x + c0, y - .27, len - c0 - .45, .54, L.cab, '#E0F2FE', '#BFE6FF', '#93C5FD', 4 + L.h); box(c, x + c0, y - .27, len - c0 - .45, .54, 3, shade(col, .3), col, shade(col, -.2), 4 + L.h + L.cab); }
+  if(L.low){ const [ax, ay] = P(x + .05, y, 4 + L.h + 4); rr(c, ax - 8, ay - 3, 14, 4, 2, OUT); }
+  if(L.bolt){ const [bx, by] = P(x + len / 2, y + .33, 10); poly(c, [[bx - 2, by - 6], [bx + 3, by - 6], [bx, by - 1], [bx + 3, by - 1], [bx - 3, by + 6], [bx - 1, by + 1], [bx - 4, by + 1]], '#FFD23F', OUT, 1); }
+  for(const k of [.35, len - .35]){ const [wx, wy] = P(x + k, y + .33); ell(c, wx, wy - 4, 6, 6, '#1F2937', OUT, 1.8); ell(c, wx, wy - 4, 2.4, 2.4, '#9CA3AF'); }
+  const [hx, hy] = P(x + len, y + .15, 4 + L.h - 2); ell(c, hx, hy, 2.4, 2.4, '#FFF3B0', OUT, 1);
+}
+// terreno: grama cercada, a casa e o carro na entrada
+function home(c, p, house, t){
+  const [bx, by] = P(p.x + p.w, p.y + p.h);
+  if(!house){ const [cx, cy] = P(p.x + p.w / 2, p.y + p.h / 2); c.font = '800 10px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText('Terreno à venda', cx, cy); c.fillStyle = '#7C2D12'; c.fillText('Terreno à venda', cx, cy); }
+  else if(!pic(c, house.replace('_', '-'), bx, by, .25)) houseAt(c, house, p.x + .35, p.y + .35, p.w - .7, p.h - .85, t);
+}
+function homeCar(c, p, car, t){ if(!car) return; const [bx, by] = P(p.x + 2.4, p.y + p.h + 1.2); if(!pic(c, car.replace('_', '-'), bx, by, .2)) carAt(c, car, p.x + .4, p.y + p.h + .7, t); }
+// ícones para as lojas (desenho centrado num canvas pequeno)
+function homeIcon(c, id, x, y){ c.save(); const [ox, oy] = P(1.5, 1.43); c.translate(x - ox * .5, y - oy * .5); c.scale(.5, .5); if(!pic(c, id.replace('_', '-'), P(3, 3)[0], P(3, 3)[1], .25)) houseAt(c, id, .35, .35, 2.3, 2.15, 0); c.restore(); }
+function bigCar(c, id, x, y, s, t){ c.save(); const L = CAR_LOOK[id] || CAR_LOOK.carro_popular, [ox, oy] = P(L.len / 2, 0); c.translate(x - ox * s, y - oy * s); c.scale(s, s); if(!pic(c, id.replace('_', '-'), P(L.len / 2, .6)[0], P(L.len / 2, .6)[1], .2)) carAt(c, id, 0, 0, t); c.restore(); }
 // letreiro do mercado (o nome que a criança escreveu)
 function signboard(c, x, y, text){
   c.font = '800 13px Fredoka, Nunito, sans-serif';
@@ -1418,5 +1467,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {building, landmark, shop, car, trafficLight, parkItem, LABEL, plate, signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {home, homeCar, homeIcon, bigCar, building, landmark, shop, car, trafficLight, parkItem, LABEL, plate, signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();

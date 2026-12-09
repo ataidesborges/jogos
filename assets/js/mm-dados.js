@@ -98,6 +98,10 @@ MM.PLACES = [
   // lojas do outro lado da rua: a criança entra andando (enfeites com 💎 e acessórios do Tio Tatá)
   {id:'loja_enfeites', kind:'shop', shop:'deco', name:'Loja de Enfeites', sign:'ENFEITES', x:3, y:27, w:2, h:2, start:true},
   {id:'loja_acess', kind:'shop', shop:'acc', name:'Loja do Tio Tatá', sign:'ACESSÓRIOS', x:23, y:27, w:2, h:2, start:true},
+  {id:'loja_casas', kind:'shop', shop:'house', name:'Loja de Casas', sign:'CASAS', x:26, y:27, w:2, h:2, start:true},
+  {id:'loja_carros', kind:'shop', shop:'car', name:'Loja de Carros', sign:'CARROS', x:0, y:27, w:2, h:2, start:true},
+  // terreno do Tio Tatá (onde ficavam as máquinas): a casa e o carro comprados nas lojas aparecem aqui
+  {id:'terreno', kind:'home', name:'Terreno do Tio Tatá', x:25, y:5, w:3, h:3, start:true},
   // pracinha do outro lado da rua (atravessa pela faixa de pedestre)
   {id:'praca', kind:'park', name:'Pracinha', x:11, y:27, w:9, h:4, cost:1200, req:['zoneB']},
   // feira do lado de fora: barraquinhas entre a cerca e a calçada (funcionam como prateleiras de 1 quadradinho)
@@ -216,6 +220,21 @@ MM.FREE = [
 // (o campo continua se chamando "hat" no salvamento)
 // preço em 💎 na Loja do Tio Tatá (também dá para ganhar formando palavras grandes)
 MM.HAT_PRICE = {oculos:4, flor:3, capa:6, estrela:5, gravata:3, laco:3, mochila:5, coracao:4};
+// casas e carros (só nas lojas do outro lado da rua; preço bem alto). Os carros são inspirados em modelos famosos, sem marca.
+MM.HOUSES = [
+  {id:'casa_media', name:'Casa média', icon:'🏠', m:20000, g:20},
+  {id:'casa_fazenda', name:'Casa de fazenda', icon:'🏡', m:45000, g:30},
+  {id:'casa_alta', name:'Casa de alto padrão', icon:'🏘️', m:60000, g:35},
+  {id:'casa_rica', name:'Mansão', icon:'🏰', m:90000, g:45},
+  {id:'casa_luxo', name:'Mansão de luxo', icon:'💎', m:150000, g:60},
+];
+MM.CARS = [
+  {id:'carro_popular', name:'Carro popular', icon:'🚗', m:8000, g:10, col:'#E5E7EB'},
+  {id:'carro_eletrico', name:'Carro elétrico', icon:'🔌', m:25000, g:20, col:'#0EA5E9'},
+  {id:'caminhonete', name:'Caminhonete grande', icon:'🛻', m:35000, g:25, col:'#1F2937'},
+  {id:'esportivo', name:'Esportivo vermelho', icon:'🏎️', m:60000, g:40, col:'#E8343F'},
+  {id:'supercarro', name:'Supercarro amarelo', icon:'⚡', m:90000, g:50, col:'#FACC15'},
+];
 MM.HATS = [
   {id:'bone', name:'Sem acessório'},
   {id:'oculos', name:'Óculos de sol'},

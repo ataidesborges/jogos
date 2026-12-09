@@ -51,6 +51,10 @@ function migrate(d){
 let G = Object.assign(freshGame(), migrate(Store.load()) || {});
 // a coroa e o chapéu de fazendeiro saíram do jogo: quem estava com um deles volta para "Sem acessório"
 G.hats = (G.hats || ['bone']).filter(id => MM.HATS.some(x => x.id === id));
+G.houses = Array.isArray(G.houses) ? G.houses.filter(id => MM.HOUSES.some(h => h.id === id)) : [];
+G.cars = Array.isArray(G.cars) ? G.cars.filter(id => MM.CARS.some(h => h.id === id)) : [];
+if(!G.houses.includes(G.house)) G.house = G.houses[0] || null;
+if(!G.cars.includes(G.car)) G.car = G.cars[0] || null;
 if(!G.hats.includes('bone')) G.hats.unshift('bone');
 if(!G.hats.includes(G.hat)) G.hat = 'bone';
 ['upg', 'st', 'depot', 'cash', 'letters', 'stats', 'mis', 'edu', 'paid'].forEach(k => { G[k] = Object.assign(freshGame()[k], G[k] || {}); });
@@ -160,7 +164,8 @@ function buildMap(){
     else fences.push({x, y, sides:sides.filter(([dx, dy]) => { const f2 = fences.find(o => o.x === x + dx && o.y === y + dy); return !f2 || !f2.wall; })});
   });
   if(typeof PARK_ITEMS !== 'undefined' && places.some(p => p.owned && p.kind === 'park')) PARK_ITEMS.forEach(it => { for(let y = it.y; y < it.y + it.h; y++) for(let x = it.x; x < it.x + it.w; x++) blocked[y][x] = true; });
-  places.filter(p => p.owned && p.kind !== 'zone' && p.kind !== 'park').forEach(p => { for(let y = p.y; y < p.y + p.h; y++) for(let x = p.x; x < p.x + p.w; x++) if(inMap(x, y)) blocked[y][x] = true; });
+  places.filter(p => p.owned && p.kind === 'home' && G.house).forEach(p => { for(let y = p.y; y < p.y + p.h; y++) for(let x = p.x; x < p.x + p.w; x++) blocked[y][x] = true; });
+  places.filter(p => p.owned && p.kind !== 'zone' && p.kind !== 'park' && p.kind !== 'home').forEach(p => { for(let y = p.y; y < p.y + p.h; y++) for(let x = p.x; x < p.x + p.w; x++) if(inMap(x, y)) blocked[y][x] = true; });
   decos.forEach(d => { if(d.solid) blocked[d.ty][d.tx] = true; });
   buildQueues();
   if(typeof mapVer !== 'undefined') mapVer++;
@@ -740,7 +745,7 @@ function tapTo(px, py){
   if(player.tapField && rectDist(player.tapField, x, y) >= .6){ const f = player.tapField, p2 = findPath(player.x, player.y, f.x + f.w / 2, f.y + f.h / 2); if(p2 && p2.length){ player.walk = p2; player.walkTo = [f.x + f.w / 2, f.y + f.h / 2]; } }
 }
 // coisa construída cujo desenho está no ponto tocado da tela (o da frente ganha)
-const TALL = {turbo:120, galpao:110, landmark:150, machine:150, shop:115, depot:115, booth:120, shelf:100, register:70, trash:45};
+const TALL = {home:150, turbo:120, galpao:110, landmark:150, machine:150, shop:115, depot:115, booth:120, shelf:100, register:70, trash:45};
 function tappedPlace(X, Y){
   let best = null, bb = -1e9;
   places.forEach(p => {
@@ -1681,7 +1686,29 @@ function decoHTML(){
     ${G.deco.length ? '<button type="button" class="mm-big mm-alt" data-deco="remove">🧹 Tirar um enfeite</button>' : ''}</div></div>`;
 }
 // lojas do outro lado da rua
-function openShop(p){ if(p.shop === 'deco') openDeco(); else openAccShop(); }
+function openShop(p){ if(p.shop === 'deco') openDeco(); else if(p.shop === 'house') openBigShop('house'); else if(p.shop === 'car') openBigShop('car'); else openAccShop(); }
+// Loja de Casas e Loja de Carros: compra (bem caro) e escolhe qual aparece no terreno
+function openBigShop(kind){
+  const L = kind === 'house' ? MM.HOUSES : MM.CARS, own = kind === 'house' ? G.houses : G.cars, cur = kind === 'house' ? G.house : G.car;
+  currentPanel = 'big'; panel.classList.remove('edu'); panel.classList.add('show');
+  panelTitle.textContent = kind === 'house' ? '🏠 Loja de Casas' : '🚗 Loja de Carros';
+  const items = L.map(it => {
+    const have = own.includes(it.id), on = cur === it.id, can = G.money >= it.m && G.gems >= it.g;
+    const btn = on ? '<span class="mm-accon">✔️ No terreno</span>' : have ? `<button type="button" class="mm-small2" data-bigu="${it.id}">Usar</button>`
+      : `<button type="button" class="mm-buy" data-bigb="${it.id}" ${can ? '' : 'disabled'}>💰 ${it.m.toLocaleString('pt-BR')}<br>💎 ${it.g}</button>`;
+    return `<div class="mm-accit ${on ? 'on' : ''}"><canvas width="96" height="72" data-bigc="${it.id}"></canvas><b>${it.name}</b>${btn}</div>`;
+  }).join('');
+  panelBody.innerHTML = `<div class="mm-accshop"><p class="mm-tip">${kind === 'house' ? 'A casa aparece no terreno do Tio Tatá, do lado do mercado.' : 'O carro fica estacionado no terreno do Tio Tatá.'} Junte 💰 vendendo e 💎 formando palavras!</p><div class="mm-accgrid">${items}</div></div>`;
+  panelBody.querySelectorAll('[data-bigc]').forEach(c2 => { const k = c2.getContext('2d'); if(kind === 'house') ART.homeIcon(k, c2.dataset.bigc, 48, 52); else ART.bigCar(k, c2.dataset.bigc, 48, 52, 1.1, 0); });
+  panelBody.querySelectorAll('[data-bigu]').forEach(b => b.addEventListener('click', () => { if(kind === 'house') G.house = b.dataset.bigu; else G.car = b.dataset.bigu; dirty = true; sfx('pick'); buildMap(); openBigShop(kind); }));
+  panelBody.querySelectorAll('[data-bigb]').forEach(b => b.addEventListener('click', () => {
+    const it = L.find(x => x.id === b.dataset.bigb); if(!it || G.money < it.m || G.gems < it.g || own.includes(it.id)) return;
+    G.money -= it.m; G.gems -= it.g; own.push(it.id); if(kind === 'house') G.house = it.id; else G.car = it.id;
+    dirty = true; sfx('win'); confettiAt(player.x, player.y, 40); paintHud(); buildMap();
+    pendingFx.push(() => { const t = byId.terreno; camFocus = {x:t.x + 1.5, y:t.y + 3, t:3.5}; celebrate(it.icon, kind === 'house' ? 'Casa nova!' : 'Carro novo!', it.name, 'big'); });
+    closePanel();
+  }));
+}
 function openAccShop(){
   currentPanel = 'acc'; panel.classList.remove('edu'); panel.classList.add('show');
   panelTitle.textContent = '🛍️ Loja do Tio Tatá';
@@ -1954,7 +1981,7 @@ function drawGround(c){
     if(!isFloor(x - 1, y)) ART.poly(c, [P(x, y), P(x + .35, y), P(x + .35, y + 1), P(x, y + 1)], 'rgba(90,60,20,.1)');
   }
   // sombra no chão debaixo de cada coisa construída
-  places.forEach(p => { if(p.owned && p.kind !== 'zone' && p.kind !== 'field' && p.kind !== 'park') ART.contactShadow(c, p.x, p.y, p.w, p.h, p.kind === 'machine' ? 1.3 : 1); });
+  places.forEach(p => { if(p.owned && p.kind !== 'zone' && p.kind !== 'field' && p.kind !== 'park' && (p.kind !== 'home' || G.house)) ART.contactShadow(c, p.x, p.y, p.w, p.h, p.kind === 'machine' ? 1.3 : 1); });
   // faixa da rua
   c.strokeStyle = '#FDE68A'; c.lineWidth = 3; c.setLineDash([16, 14]);
   const a = P(-3, MM.ROAD_Y + 1), b = P(MM.GW + 3, MM.ROAD_Y + 1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]);
@@ -2019,9 +2046,12 @@ function drawScene(){
       else if(p.kind === 'shop') ART.shop(c, p, time);
       else if(p.kind === 'turbo' || p.kind === 'galpao') ART.building(c, p, time, p.kind === 'turbo' && built('machine').some(m => m.in > 0));
       else if(p.kind === 'landmark') ART.landmark(c, p, time);
+      else if(p.kind === 'home') ART.home(c, p, G.house, time);
       if(born < 1) c.restore();
     });
   });
+  // carro do Tio Tatá estacionado na frente do terreno
+  if(G.car && byId.terreno && byId.terreno.owned){ const tr = byId.terreno; if(vis(tr.x + 1.5, tr.y + tr.h + 1)) box(tr.x + .3, tr.y + tr.h + .45, tr.x + 2.6, tr.y + tr.h + 1, 30, () => ART.homeCar(c, tr, G.car, time)); }
   // carrinhos, semáforos, brinquedos da pracinha e as crianças brincando
   traffic.cars.forEach(car => { if(vis(car.x + .75, MM.ROAD_Y + 1.5)) box(car.x, MM.ROAD_Y + 1.15, car.x + 1.5, MM.ROAD_Y + 1.85, 30, () => ART.car(c, car.x, MM.ROAD_Y + 1.5, 1.5, car.col, time, car.v > .2, car.kind)); });
   for(const [lx, ly, side] of CROSSES.flatMap(CW => [[CW.x0 - .25, MM.ROAD_Y - .3, 0], [CW.x1 + .25, MM.ROAD_Y + 2.3, 1]])) if(vis(lx, ly)) pt(lx, ly, 70, () => { const [sx, sy] = P(lx, ly); ART.trafficLight(c, sx, sy, traffic.phase === 'walk', traffic.t, side); });
