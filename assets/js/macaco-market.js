@@ -782,6 +782,16 @@ function tapTo(px, py){
   x = clamp(x, .5, MM.GW - .5); y = clamp(y, .5, MM.GH - .5);
   // tocou no desenho de uma coisa alta (máquina, prateleira, loja...) que fica acima do chão: vai até ela
   const hit = tappedPlace(X, Y);
+  // tocou no caminhão (ou no bilhete em cima dele): perto abre o bilhete; longe vai até a calçada dele e abre ao chegar
+  player.toDeliv = false;
+  if(tappedTruck(X, Y)){
+    player.toShop = null; player.toBooth = false; player.tapField = null;
+    if(delivNear()){ player.walk = null; openDeliv(); return; }
+    const tx = clamp(player.x, deliv.x + .2, deliv.x + DELIV.len - .2), ty = DELIV.y - 1.1;
+    const path = findPath(player.x, player.y, tx, ty);
+    if(path && path.length){ path[path.length - 1] = [tx, ty]; player.walk = path; player.walkTo = [tx, ty]; player.walkStuck = 0; player.toDeliv = true; }
+    return;
+  }
   // tocou numa loja ou na barraca ABC: se já está do lado, abre na hora; senão vai até o lado dela e abre ao chegar
   const want = hit && (hit.kind === 'shop' || hit.kind === 'booth') ? hit : places.find(p => p.owned && (p.kind === 'shop' || p.kind === 'booth') && rectDist(p, x, y) < .6) || null;
   if(want && rectDist(want, player.x, player.y) < 1.1){
@@ -803,6 +813,12 @@ function tapTo(px, py){
   player.tapField = places.find(p => p.owned && p.kind === 'field' && rectDist(p, x, y) < .6) || treeAt(X, Y);
   // tocou na copa de uma árvore (que fica bem acima do chão): vai até a árvore
   if(player.tapField && rectDist(player.tapField, x, y) >= .6){ const f = player.tapField, p2 = findPath(player.x, player.y, f.x + f.w / 2, f.y + f.h / 2); if(p2 && p2.length){ player.walk = p2; player.walkTo = [f.x + f.w / 2, f.y + f.h / 2]; } }
+}
+// o desenho do caminhão parado (e o bilhete em cima dele) está no ponto tocado?
+function tappedTruck(X, Y){
+  if(!deliv || deliv.phase !== 'wait') return false;
+  const [cx, cy] = P(deliv.x + DELIV.len / 2, DELIV.y, 0), top = P(deliv.x + DELIV.len / 2, DELIV.y, 130)[1];
+  return Math.abs(X - cx) < 62 && Y > top && Y < cy + 22;
 }
 // coisa construída cujo desenho está no ponto tocado da tela (o da frente ganha)
 const TALL = {home:150, turbo:120, galpao:110, landmark:150, machine:150, shop:115, depot:115, booth:120, shelf:100, register:70, trash:45};
@@ -828,7 +844,7 @@ function treeAt(X, Y){
 function movePlayer(dt){
   let [sx, sy] = panelOpen() ? [0, 0] : inputVec();
   let [wx, wy] = screenToWorldDir(sx, sy);
-  if(Math.hypot(sx, sy) > .1){ player.walk = null; player.tapField = null; player.toBooth = false; player.toShop = null; }
+  if(Math.hypot(sx, sy) > .1){ player.walk = null; player.tapField = null; player.toBooth = false; player.toShop = null; player.toDeliv = false; }
   else if(panelOpen()) player.walk = null;
   else if(player.walk){
     let n = player.walk[0];
@@ -1198,6 +1214,7 @@ function updateDelivery(dt){
   if(deliv.left <= 0){ deliv.phase = 'out'; return; }
   if(!delivNear()) return;
   if(!offer) offer = {kind:'deliv'};
+  if(player.toDeliv && state === 'play' && !panelOpen()){ player.toDeliv = false; player.walk = null; openDeliv(); return; }
   if(!deliv.read || player.cd > 0 || player.moving) return;
   const l = deliv.items.find(l => l.got < l.n && player.carry.includes(l.k));
   if(!l) return;
@@ -2405,6 +2422,18 @@ function warnEmpty(dt){
 let dailyT = 0;
 let offer = null, lastOffer = '';
 const actBtn = $('mmAct');
+// onde o botão verde fica: logo acima da coisa (barraca ABC, caminhão, placa); senão, logo acima da cabeça
+function actAnchor(o){
+  if(o.kind === 'booth'){ const b = places.find(p => p.kind === 'booth' && p.owned); if(b) return P(b.x + b.w / 2, b.y + b.h / 2, 76); }
+  if(o.kind === 'deliv' && deliv){
+    const [sx, sy] = P(deliv.x + DELIV.len / 2, DELIV.y, 92);
+    const h = deliv.read ? deliv.items.filter(l => l.got < l.n).length * 16 + 10 : 22;
+    return [sx, sy - h - 2];
+  }
+  if(o.kind === 'pad' && o.p) return P(o.p.x + o.p.w / 2, o.p.y + o.p.h / 2, 58);
+  const stack = G.hero === 'macaco' && player.carry.length ? Math.min(player.carry.length, 10) * 7 + 8 : 0;
+  return P(player.x, player.y, HPLAYER() + 14 + stack);
+}
 function paintAct(){
   if(!actBtn) return;
   const o = state === 'play' && !panelOpen() ? offer : null;
@@ -2422,7 +2451,7 @@ function paintAct(){
       : `🏗️ ${o.p.name}<b>Faltam 💰 ${o.left}</b>`;
   }
   if(txt !== lastOffer){ lastOffer = txt; actBtn.innerHTML = txt; actBtn.hidden = !txt; actBtn.classList.toggle('off', !!(o && ((o.kind === 'pad' && G.money <= 0) || o.kind === 'lock'))); }
-  if(txt){ const [sx, sy] = P(player.x, player.y, 150); actBtn.style.left = clamp((sx - cam.x) * scale + W / 2, 110, W - 110) + 'px'; actBtn.style.top = clamp((sy - cam.y) * scale + H / 2, 90, H - 60) + 'px'; }
+  if(txt){ const [sx, sy] = actAnchor(o); actBtn.style.left = clamp((sx - cam.x) * scale + W / 2, 110, W - 110) + 'px'; actBtn.style.top = clamp((sy - cam.y) * scale + H / 2, 90, H - 60) + 'px'; }
 }
 function useAct(){
   const o = offer; if(!o || state !== 'play' || panelOpen()) return;
