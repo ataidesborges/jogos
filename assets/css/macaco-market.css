@@ -624,3 +624,4 @@
 .mm-codemsg{margin:0; font-size:14px; font-weight:800;}
 .mm-codemsg.ok{color:#15803D;} .mm-codemsg.bad{color:#B91C1C;}
 .mm-resetbox[hidden]{display:none;}
+.mm-errnote{margin:0; font-size:11px; color:#9CA3AF; word-break:break-all; text-align:left;}

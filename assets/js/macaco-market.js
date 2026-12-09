@@ -1968,6 +1968,7 @@ function renderPanel(kind){
       <div class="mm-codebox"><b>🎁 Código de presente</b><div class="mm-coderow"><input type="text" id="mmCodeIn" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Digite o código" aria-label="Código de presente"><button type="button" class="mm-big mm-play" id="mmCodeOk">Usar</button></div><p class="mm-codemsg" id="mmCodeMsg" hidden></p></div>
       <button class="mm-big mm-reset" id="mmReset">🔄 Recomeçar do início</button>
       <div class="mm-resetbox" id="mmResetBox" hidden></div>
+      ${frameErr ? `<p class="mm-errnote">⚠️ ${frameErr.replace(/[<>&]/g, '').slice(0, 200)}</p>` : ''}
       <p class="mm-keys">Computador: WASD ou setas para andar. O Tio Tatá faz as tarefas sozinho quando chega perto.</p></div>`;
   }
   panelBody.innerHTML = h;
@@ -2490,11 +2491,20 @@ function paintBanner(){
     else el.className = 'mm-banner';
   }
 }
+// um erro num quadro não pode parar o jogo: o próximo quadro já fica marcado antes,
+// e o erro fica guardado (aparece no fim do menu Pausa) para descobrir a causa
+let frameErr = null;
 function frame(ts){
-  const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
-  update(dt);
-  drawScene();
   requestAnimationFrame(frame);
+  const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
+  try { update(dt); } catch(e){ noteErr('u', e); }
+  try { drawScene(); } catch(e){ noteErr('d', e); try { if(ctx.reset) ctx.reset(); } catch(_){} }
+}
+function noteErr(where, e){
+  const t = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split(String.fromCharCode(10)).slice(1, 3).map(x => x.trim()).join(' | ');
+  if(frameErr === t) return;
+  frameErr = t; console.error(e);
+  try { localStorage.setItem('mm-err', t.slice(0, 400)); } catch(_){}
 }
 
 // ============================================================
