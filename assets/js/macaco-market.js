@@ -55,6 +55,11 @@ G.houses = Array.isArray(G.houses) ? G.houses.filter(id => MM.HOUSES.some(h => h
 G.cars = Array.isArray(G.cars) ? G.cars.filter(id => MM.CARS.some(h => h.id === id)) : [];
 if(!G.houses.includes(G.house)) G.house = G.houses[0] || null;
 if(!G.cars.includes(G.car)) G.car = G.cars[0] || null;
+G.garden = Array.isArray(G.garden) ? G.garden.filter(id => MM.GARDEN.some(g => g.id === id)) : [];
+// o jardim do terreno aparece quando tem casa ou carro
+const yardOn = () => !!(G.house || G.car);
+const gardenParts = () => G.garden.flatMap(id => { const it = MM.GARDEN.find(g => g.id === id); return it.parts.map(r => ({id, it, x:r[0], y:r[1], w:r[2] || 1, h:r[3] || 1})); });
+const yardPath = (x, y) => { const Y = MM.YARD, C = MM.CARPARK; return yardOn() && ((x === Y.gate && y >= Y.y + 5 && y < Y.y + Y.h) || (x >= C.x && x < C.x + C.w && y >= C.y && y < C.y + C.d)); };
 if(!G.hats.includes('bone')) G.hats.unshift('bone');
 if(!G.hats.includes(G.hat)) G.hat = 'bone';
 ['upg', 'st', 'depot', 'cash', 'letters', 'stats', 'mis', 'edu', 'paid'].forEach(k => { G[k] = Object.assign(freshGame()[k], G[k] || {}); });
@@ -167,13 +172,17 @@ function buildMap(){
   places.filter(p => p.owned && p.kind === 'home' && G.house).forEach(p => { for(let y = p.y; y < p.y + p.h; y++) for(let x = p.x; x < p.x + p.w; x++) blocked[y][x] = true; });
   places.filter(p => p.owned && p.kind !== 'zone' && p.kind !== 'park' && p.kind !== 'home').forEach(p => { for(let y = p.y; y < p.y + p.h; y++) for(let x = p.x; x < p.x + p.w; x++) if(inMap(x, y)) blocked[y][x] = true; });
   decos.forEach(d => { if(d.solid) blocked[d.ty][d.tx] = true; });
+  // jardim: pergolado do carro e os enfeites comprados (os lampiões não atrapalham)
+  if(yardOn()){ const g = MM.GARAGE, C = MM.CARPARK; for(let y = g.y; y < g.y + g.d; y++) for(let x = g.x; x < g.x + g.w; x++) blocked[y][x] = true;
+    if(G.car) for(let y = C.y; y < C.y + C.d; y++) for(let x = C.x; x < C.x + C.w; x++) blocked[y][x] = true;
+    gardenParts().forEach(q => { if(!q.it.walk) for(let y = Math.floor(q.y); y < q.y + q.h; y++) for(let x = Math.floor(q.x); x < q.x + q.w; x++) if(inMap(x, y)) blocked[y][x] = true; }); }
   buildQueues();
   if(typeof mapVer !== 'undefined') mapVer++;
 }
 // enfeites (árvores, flores, pedras): sorteados uma vez, longe de tudo que pode ser construído
 function makeDecor(){
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const busy = (x, y, m) => places.some(p => x > p.x - 1 - m && x < p.x + p.w + m && y > p.y - 1 - m && y < p.y + p.h + m) || (y >= 19 && y <= 26) || (x >= 8 && x <= 25 && y >= 3) || y >= 31;
+  const busy = (x, y, m) => places.some(p => x > p.x - 1 - m && x < p.x + p.w + m && y > p.y - 1 - m && y < p.y + p.h + m) || (y >= 19 && y <= 26) || (x >= 8 && x <= 25 && y >= 3) || (x >= MM.YARD.x - 1 && y <= MM.YARD.y + MM.YARD.h) || y >= 31;
   const out = [];
   for(let i = 0; i < 400 && out.length < 70; i++){
     const x = Math.floor(r() * MM.GW), y = Math.floor(r() * MM.GH);
@@ -730,15 +739,23 @@ function tapTo(px, py){
   x = clamp(x, .5, MM.GW - .5); y = clamp(y, .5, MM.GH - .5);
   // tocou no desenho de uma coisa alta (máquina, prateleira, loja...) que fica acima do chão: vai até ela
   const hit = tappedPlace(X, Y);
-  if(hit && rectDist(hit, x, y) > .6){ const t = nearestBeside(hit, player.x, player.y); x = t[0]; y = t[1]; }
+  // tocou numa loja ou na barraca ABC: se já está do lado, abre na hora; senão vai até o lado dela e abre ao chegar
+  const want = hit && (hit.kind === 'shop' || hit.kind === 'booth') ? hit : places.find(p => p.owned && (p.kind === 'shop' || p.kind === 'booth') && rectDist(p, x, y) < .6) || null;
+  if(want && rectDist(want, player.x, player.y) < 1.1){
+    player.walk = null; player.toShop = null; player.toBooth = false; player.tapField = null;
+    if(want.kind === 'shop') openShop(want); else openPanel('edu');
+    return;
+  }
+  if(want){ const t = nearestBeside(want, player.x, player.y); x = t[0]; y = t[1]; }
+  else if(hit && rectDist(hit, x, y) > .6){ const t = nearestBeside(hit, player.x, player.y); x = t[0]; y = t[1]; }
   // tocou na rua fora da faixa: vai até a calçada mais perto
   if(inRoadY(y) && !onCross(x)) y = y < MM.ROAD_Y + 1 ? MM.ROAD_Y - .5 : MM.ROAD_Y + 2.5;
   const path = findPath(player.x, player.y, x, y);
   if(!path || !path.length){ player.walk = null; return; }
   if(!isBlocked(x | 0, y | 0)) path[path.length - 1] = [x, y];
   player.walk = path; player.walkTo = [x, y]; player.walkStuck = 0; player.toBooth = false;
-  player.toShop = hit && hit.kind === 'shop' ? hit : places.find(p => p.owned && p.kind === 'shop' && rectDist(p, x, y) < .6) || null;
-  if(hit && hit.kind === 'booth') player.toBooth = true;
+  player.toShop = want && want.kind === 'shop' ? want : null;
+  if(want && want.kind === 'booth') player.toBooth = true;
   // tocou numa plantação: no caminho até ela, ele não colhe das outras (não enche a mão de banana indo ao milho)
   player.tapField = places.find(p => p.owned && p.kind === 'field' && rectDist(p, x, y) < .6) || treeAt(X, Y);
   // tocou na copa de uma árvore (que fica bem acima do chão): vai até a árvore
@@ -917,9 +934,10 @@ function playerInteract(dt){
   // (só abre quando o Chico para na barraquinha: passar perto não atrapalha)
   const atBooth = near.some(p => p.kind === 'booth');
   if(atBooth) offer = {kind:'booth'};
-  // lojas do outro lado da rua: chegou perto, aparece o botão de entrar (tocou na loja: entra sozinho)
+  // lojas do outro lado da rua: abrem quando a criança toca nelas (se ela tocou de longe, abre ao chegar)
   const shopNear = near.find(p => p.kind === 'shop');
-  if(shopNear){ offer = {kind:'shop', p:shopNear}; if(player.toShop === shopNear && state === 'play' && !panelOpen()){ player.toShop = null; player.walk = null; openShop(shopNear); } }
+  // (sem botão "Entrar": a loja só abre quando a criança toca nela)
+  if(shopNear){ if(player.toShop === shopNear && state === 'play' && !panelOpen()){ player.toShop = null; player.walk = null; openShop(shopNear); } }
   // chegou à barraca pelo botão Palavras: abre o desafio
   if(atBooth && player.toBooth && state === 'play' && !panelOpen()){ player.toBooth = false; player.walk = null; openPanel('edu'); }
   else if(G.mis.i >= 1) escNear(near);
@@ -1698,7 +1716,15 @@ function openBigShop(kind){
       : `<button type="button" class="mm-buy" data-bigb="${it.id}" ${can ? '' : 'disabled'}>💰 ${it.m.toLocaleString('pt-BR')}<br>💎 ${it.g}</button>`;
     return `<div class="mm-accit ${on ? 'on' : ''}"><canvas width="96" height="72" data-bigc="${it.id}"></canvas><b>${it.name}</b>${btn}</div>`;
   }).join('');
-  panelBody.innerHTML = `<div class="mm-accshop"><p class="mm-tip">${kind === 'house' ? 'A casa aparece no terreno do Tio Tatá, do lado do mercado.' : 'O carro fica estacionado no terreno do Tio Tatá.'} Junte 💰 vendendo e 💎 formando palavras!</p><div class="mm-accgrid">${items}</div></div>`;
+  panelBody.innerHTML = `<div class="mm-accshop"><p class="mm-tip">${kind === 'house' ? 'A casa aparece no terreno do Tio Tatá, do lado do mercado.' : 'O carro fica no pergolado (a garagem) do jardim do Tio Tatá.'} Junte 💰 vendendo e 💎 formando palavras!</p><div class="mm-accgrid">${items}</div>${kind === 'house' ? gardenShopHtml() : ''}</div>`;
+  panelBody.querySelectorAll('[data-gardc]').forEach(c2 => { const k = c2.getContext('2d'); const r = MM.GARDEN.find(g => g.id === c2.dataset.gardc).parts[0]; ART.gardenIcon(k, c2.dataset.gardc, 48, 50, (r[2] || 1) > 1 || (r[3] || 1) > 1 ? .62 : .95); });
+  panelBody.querySelectorAll('[data-gardb]').forEach(b => b.addEventListener('click', () => {
+    const it = MM.GARDEN.find(x => x.id === b.dataset.gardb); if(!it || !G.house || G.money < it.m || G.gems < it.g || G.garden.includes(it.id)) return;
+    G.money -= it.m; G.gems -= it.g; G.garden.push(it.id);
+    dirty = true; sfx('win'); confettiAt(player.x, player.y, 30); paintHud(); buildMap();
+    const r = it.parts[0]; pendingFx.push(() => { camFocus = {x:r[0] + (r[2] || 1) / 2, y:r[1] + (r[3] || 1) / 2, t:3}; celebrate(it.icon, 'Jardim novo!', it.name, 'big'); });
+    closePanel();
+  }));
   panelBody.querySelectorAll('[data-bigc]').forEach(c2 => { const k = c2.getContext('2d'); if(kind === 'house') ART.homeIcon(k, c2.dataset.bigc, 48, 52); else ART.bigCar(k, c2.dataset.bigc, 48, 52, 1.1, 0); });
   panelBody.querySelectorAll('[data-bigu]').forEach(b => b.addEventListener('click', () => { if(kind === 'house') G.house = b.dataset.bigu; else G.car = b.dataset.bigu; dirty = true; sfx('pick'); buildMap(); openBigShop(kind); }));
   panelBody.querySelectorAll('[data-bigb]').forEach(b => b.addEventListener('click', () => {
@@ -1708,6 +1734,15 @@ function openBigShop(kind){
     pendingFx.push(() => { const t = byId.terreno; camFocus = {x:t.x + 1.5, y:t.y + 3, t:3.5}; celebrate(it.icon, kind === 'house' ? 'Casa nova!' : 'Carro novo!', it.name, 'big'); });
     closePanel();
   }));
+}
+// enfeites do jardim da casa (na Loja de Casas, depois de ter uma casa)
+function gardenShopHtml(){
+  const items = MM.GARDEN.map(it => {
+    const have = G.garden.includes(it.id), can = G.house && G.money >= it.m && G.gems >= it.g;
+    const btn = have ? '<span class="mm-accon">✔️ No jardim</span>' : `<button type="button" class="mm-buy" data-gardb="${it.id}" ${can ? '' : 'disabled'}>💰 ${it.m.toLocaleString('pt-BR')}<br>💎 ${it.g}</button>`;
+    return `<div class="mm-accit ${have ? 'on' : ''}"><canvas width="96" height="72" data-gardc="${it.id}"></canvas><b>${it.name}</b>${btn}</div>`;
+  }).join('');
+  return `<h3 class="mm-subt">🌷 Jardim da casa</h3><p class="mm-tip">${G.house ? 'Deixe o jardim bem bonito: cada enfeite tem o seu lugar no terreno.' : 'Primeiro compre uma casa. Depois dá para enfeitar o jardim!'}</p><div class="mm-accgrid">${items}</div>`;
 }
 function openAccShop(){
   currentPanel = 'acc'; panel.classList.remove('edu'); panel.classList.add('show');
@@ -1946,10 +1981,10 @@ function drawGround(c){
     else if(y === MM.ROAD_Y || y === MM.ROAD_Y + 1) col = GROUND.road;
     else if(y > MM.ROAD_Y + 2) col = '#7BC94E';
     else if(isFloor(x, y)) col = GROUND.floor[(x + y) & 1];
-    else if(isPave(x, y)) col = (x + y) & 1 ? '#D8D2C4' : '#CCC5B5';
+    else if(isPave(x, y) || yardPath(x, y)) col = (x + y) & 1 ? '#D8D2C4' : '#CCC5B5';
     else { const v = hsh(x, y); col = v < .18 ? '#7FCB52' : v > .86 ? '#92DA66' : GROUND.grass[(x + y) & 1]; }
     // piso com imagem (se já chegou); senão, a cor
-    const kind = y === MM.ROAD_Y - 1 || y === MM.ROAD_Y + 2 || isPave(x, y) || parkPath(x, y) ? 'calcada' : y === MM.ROAD_Y || y === MM.ROAD_Y + 1 ? 'rua' : isFloor(x, y) ? 'piso' : hsh(x + 5, y + 11) < .1 ? 'grama-flor' : 'grama';
+    const kind = y === MM.ROAD_Y - 1 || y === MM.ROAD_Y + 2 || isPave(x, y) || parkPath(x, y) || yardPath(x, y) ? 'calcada' : y === MM.ROAD_Y || y === MM.ROAD_Y + 1 ? 'rua' : isFloor(x, y) ? 'piso' : hsh(x + 5, y + 11) < .1 ? 'grama-flor' : 'grama';
     if(ART.CEN.ok){ ART.floorTile(c, x, y, kind); continue; }
     ART.tile(c, x, y, col, isFloor(x, y) ? 'rgba(170,130,80,.28)' : isPave(x, y) ? 'rgba(110,100,85,.45)' : null);
     if(isPave(x, y)){ const [a, b] = P(x, y + .5), [d, e] = P(x + 1, y + .5); c.strokeStyle = 'rgba(110,100,85,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
@@ -2051,7 +2086,16 @@ function drawScene(){
     });
   });
   // carro do Tio Tatá estacionado na frente do terreno
-  if(G.car && byId.terreno && byId.terreno.owned){ const tr = byId.terreno; if(vis(tr.x + 1.5, tr.y + tr.h + 1)) box(tr.x + .3, tr.y + tr.h + .45, tr.x + 2.6, tr.y + tr.h + 1, 30, () => ART.homeCar(c, tr, G.car, time)); }
+  // terreno do Tio Tatá: cerca branca, portão, pergolado com o carro e os enfeites do jardim
+  if(yardOn() && vis(MM.YARD.x + 3, MM.YARD.y + 7)){
+    const Y = MM.YARD, x0 = Y.x, y0 = Y.y, x1 = Y.x + Y.w, y1 = Y.y + Y.h, g = MM.GARAGE, C = MM.CARPARK;
+    for(let y = y0; y < y1; y++){ box(x0 - .08, y, x0, y + 1, 16, () => ART.picket(c, x0, y, x0, y + 1)); box(x1, y, x1 + .08, y + 1, 16, () => ART.picket(c, x1, y, x1, y + 1)); }
+    for(let x = x0; x < x1; x++){ box(x, y0 - .08, x + 1, y0, 16, () => ART.picket(c, x, y0, x + 1, y0)); if(x !== Y.gate) box(x, y1, x + 1, y1 + .08, 16, () => ART.picket(c, x, y1, x + 1, y1)); }
+    for(const gx of [Y.gate, Y.gate + 1]) pt(gx, y1, 34, () => ART.gatePost(c, gx, y1, true));
+    box(g.x, g.y, g.x + g.w, g.y + g.d, 70, () => ART.garage(c, g, G.house, time));
+    if(G.car) box(C.x + .3, C.y + 1.1, C.x + C.w - .3, C.y + 1.9, 40, () => ART.parkedCar(c, G.car, C.x + C.w / 2, C.y + 1.5, time));
+    gardenParts().forEach(q => box(q.x, q.y, q.x + q.w, q.y + q.h, q.id === 'arvore' ? 130 : q.id === 'lampioes' ? 60 : 40, () => ART.gardenItem(c, q.id, [q.x, q.y, q.w, q.h], time)));
+  }
   // carrinhos, semáforos, brinquedos da pracinha e as crianças brincando
   traffic.cars.forEach(car => { if(vis(car.x + .75, MM.ROAD_Y + 1.5)) box(car.x, MM.ROAD_Y + 1.15, car.x + 1.5, MM.ROAD_Y + 1.85, 30, () => ART.car(c, car.x, MM.ROAD_Y + 1.5, 1.5, car.col, time, car.v > .2, car.kind)); });
   for(const [lx, ly, side] of CROSSES.flatMap(CW => [[CW.x0 - .25, MM.ROAD_Y - .3, 0], [CW.x1 + .25, MM.ROAD_Y + 2.3, 1]])) if(vis(lx, ly)) pt(lx, ly, 70, () => { const [sx, sy] = P(lx, ly); ART.trafficLight(c, sx, sy, traffic.phase === 'walk', traffic.t, side); });
@@ -2441,5 +2485,5 @@ resize(); snapCam(); paintHud(); paintStart();
 requestAnimationFrame(frame);
 
 // para os testes
-window.MMG = {courierNeed, traffic, get parkKids(){ return parkKids; }, get deliv(){ return deliv; }, openDeliv, get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
+window.MMG = {courierNeed, traffic, get parkKids(){ return parkKids; }, get deliv(){ return deliv; }, openDeliv, get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew, tapTo, tappedPlace, nearestBeside, get cam(){ return cam; }, get scale(){ return scale; }, get panel(){ return currentPanel; }};
 })();

@@ -235,6 +235,23 @@ MM.CARS = [
   {id:'esportivo', name:'Esportivo vermelho', icon:'🏎️', m:60000, g:40, col:'#E8343F'},
   {id:'supercarro', name:'Supercarro amarelo', icon:'⚡', m:90000, g:50, col:'#FACC15'},
 ];
+// jardim do terreno (x 25-30, y 1-16): a casa fica no fundo (terreno, 5x5), o caminho de pedra desce da porta (x 27)
+// até o portão; à direita, a garagem (x 29-30, y 7-8) e o pátio calçado onde o carro fica (x 28-30, y 9-11).
+MM.YARD = {x:25, y:1, w:6, h:16, gate:27};
+MM.GARAGE = {x:29, y:7, w:2, d:2};
+MM.CARPARK = {x:28, y:9, w:3, d:3};   // onde o carro estaciona (na frente da garagem)
+// enfeites do jardim (comprados na Loja de Casas; cada um tem um lugar fixo no jardim)
+MM.GARDEN = [
+  {id:'flores', name:'Canteiros de flores', icon:'🌷', m:3000, g:5, parts:[[25, 6], [26, 6], [28, 6], [25, 9], [26, 11], [25, 13]]},
+  {id:'arvore', name:'Árvore e arbustos', icon:'🌳', m:5000, g:8, parts:[[30, 1, 1, 2]]},
+  {id:'lampioes', name:'Lampiões do caminho', icon:'🏮', m:6000, g:8, parts:[[26.82, 8.6, .2, .2], [26.82, 11.6, .2, .2], [26.82, 14.6, .2, .2]], walk:true},
+  {id:'cachorro', name:'Casinha de cachorro', icon:'🐶', m:8000, g:10, parts:[[30, 4]]},
+  {id:'balanco', name:'Balanço', icon:'🎈', m:10000, g:12, parts:[[25, 12, 2, 1]]},
+  {id:'churrasco', name:'Churrasqueira e mesa', icon:'🍖', m:12000, g:14, parts:[[25, 10, 2, 1]]},
+  {id:'fonte', name:'Fonte do jardim', icon:'⛲', m:18000, g:20, parts:[[25, 14, 2, 2]]},
+  {id:'cama', name:'Cama elástica', icon:'🤸', m:14000, g:16, parts:[[28, 13, 2, 2]]},
+  {id:'piscina', name:'Piscina', icon:'🏊', m:30000, g:30, parts:[[25, 7, 2, 2]]},
+];
 MM.HATS = [
   {id:'bone', name:'Sem acessório'},
   {id:'oculos', name:'Óculos de sol'},
