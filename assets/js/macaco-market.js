@@ -63,7 +63,7 @@ const yardPath = (x, y) => { const Y = MM.YARD, C = MM.CARPARK; return yardOn() 
 if(!G.hats.includes('bone')) G.hats.unshift('bone');
 if(!G.hats.includes(G.hat)) G.hat = 'bone';
 // códigos de presente: cada um só vale uma vez neste mercado (g = 💎, m = 💰)
-const GIFT_CODES = {TATA10:{g:10}, TATA3000:{m:3000}, TATA1000:{g:1000}, TATA40000:{m:40000}, TATA100000:{m:100000}};
+const GIFT_CODES = {TATA10:{g:10}, TATA3000:{m:3000}, TATA1000:{g:1000}, TATA40000:{m:40000}, TATA100000:{m:100000}, TATA200000:{m:200000}};
 G.codes = Array.isArray(G.codes) ? G.codes.filter(c => typeof c === 'string') : [];
 // personagem que a criança controla: o Tio Tatá ou um dos clientes. Quem for escolhido sai dos clientes
 // e o Tio Tatá entra no lugar dele (assim ele nunca aparece repetido).
