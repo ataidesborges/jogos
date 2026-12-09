@@ -138,6 +138,7 @@ MM.ROLES = {
   caixa:     {name:'Caixa', icon:'🧾', who:['cachorro', 'coelha'], whoName:['Cachorro', 'Coelha'], desc:'Fica no caixa e cobra os clientes', cost:[120, 450, 1200], gems:[2, 4, 6], color:'#2563EB'},
   agricultor:{name:'Agricultora', icon:'🌾', who:['macaca'], whoName:['Macaca'], desc:'Colhe nas plantações', cost:[150, 450, 1000, 2000], gems:[2, 4, 6, 8], color:'#16A34A', cap:3},
   repositor: {name:'Repositor', icon:'📦', who:['gato'], whoName:['Gato'], desc:'Leva do depósito para as prateleiras', cost:[300, 900, 2000], gems:[2, 4, 6], color:'#EA580C', cap:5, need:'depot'},
+  entregador:{name:'Entregador', icon:'🚚', who:['robo'], whoName:['Robô'], desc:'Lê o bilhete do caminhão, busca os produtos e leva', cost:[500], gems:[4], color:'#0EA5E9', cap:6},
   auxiliar:  {name:'Auxiliar', icon:'🛒', who:['capivara'], whoName:['Capivara'], desc:'Abastece as máquinas e leva o que elas fazem', cost:[400, 1200, 2600], gems:[4, 6, 8], color:'#9333EA', cap:4, need:'machine'},
 };
 MM.WORKER_LEVELS = [0, 10, 25, 50, 90]; // viagens para subir de nível (nível 1..5)

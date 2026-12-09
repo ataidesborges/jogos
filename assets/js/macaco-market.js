@@ -711,17 +711,32 @@ function tapTo(px, py){
   const X = (px - W / 2) / scale + cam.x, Y = (py - H / 2) / scale + cam.y;
   let x = (X / ART.HW + Y / ART.HH) / 2, y = (Y / ART.HH - X / ART.HW) / 2;
   x = clamp(x, .5, MM.GW - .5); y = clamp(y, .5, MM.GH - .5);
+  // tocou no desenho de uma coisa alta (máquina, prateleira, loja...) que fica acima do chão: vai até ela
+  const hit = tappedPlace(X, Y);
+  if(hit && rectDist(hit, x, y) > .6){ const t = nearestBeside(hit, player.x, player.y); x = t[0]; y = t[1]; }
   // tocou na rua fora da faixa: vai até a calçada mais perto
   if(inRoadY(y) && !onCross(x)) y = y < MM.ROAD_Y + 1 ? MM.ROAD_Y - .5 : MM.ROAD_Y + 2.5;
   const path = findPath(player.x, player.y, x, y);
   if(!path || !path.length){ player.walk = null; return; }
   if(!isBlocked(x | 0, y | 0)) path[path.length - 1] = [x, y];
   player.walk = path; player.walkTo = [x, y]; player.walkStuck = 0; player.toBooth = false;
-  player.toShop = places.find(p => p.owned && p.kind === 'shop' && rectDist(p, x, y) < .6) || null;
+  player.toShop = hit && hit.kind === 'shop' ? hit : places.find(p => p.owned && p.kind === 'shop' && rectDist(p, x, y) < .6) || null;
+  if(hit && hit.kind === 'booth') player.toBooth = true;
   // tocou numa plantação: no caminho até ela, ele não colhe das outras (não enche a mão de banana indo ao milho)
   player.tapField = places.find(p => p.owned && p.kind === 'field' && rectDist(p, x, y) < .6) || treeAt(X, Y);
   // tocou na copa de uma árvore (que fica bem acima do chão): vai até a árvore
   if(player.tapField && rectDist(player.tapField, x, y) >= .6){ const f = player.tapField, p2 = findPath(player.x, player.y, f.x + f.w / 2, f.y + f.h / 2); if(p2 && p2.length){ player.walk = p2; player.walkTo = [f.x + f.w / 2, f.y + f.h / 2]; } }
+}
+// coisa construída cujo desenho está no ponto tocado da tela (o da frente ganha)
+const TALL = {machine:150, shop:115, depot:115, booth:120, shelf:100, register:70, trash:45};
+function tappedPlace(X, Y){
+  let best = null, bb = -1e9;
+  places.forEach(p => {
+    const h = TALL[p.kind]; if(!p.owned || !h) return;
+    const [cx] = P(p.x + p.w / 2, p.y + p.h / 2), [, by] = P(p.x + p.w, p.y + p.h), hw = (p.w + p.h) * ART.HW / 2 + 6;
+    if(Math.abs(X - cx) < hw && Y < by + 4 && Y > by - h && by > bb){ bb = by; best = p; }
+  });
+  return best;
 }
 // árvore cujo desenho (tronco + copa) está no ponto tocado da tela
 function treeAt(X, Y){
@@ -908,6 +923,8 @@ function playerInteract(dt){
   // (sem o aviso de mãos cheias: a palavra CHEIO já aparece em cima da pilha)
   // (sem o aviso de prateleira cheia)
   if(player.cd > 0) return;
+  // só pega e larga as coisas com o Tio Tatá parado (andando, passa reto)
+  if(player.moving) return;
   for(const p of near){
     if(p.kind === 'field' && p.stock > 0 && player.carry.length < cap && (!player.tapField || player.tapField === p)){
       p.stock--; player.carry.push(p.item); player.cd = .14; act('harvest', .3);
@@ -1101,7 +1118,7 @@ function updateDelivery(dt){
   if(deliv.left <= 0){ deliv.phase = 'out'; return; }
   if(!delivNear()) return;
   if(!offer) offer = {kind:'deliv'};
-  if(!deliv.read || player.cd > 0) return;
+  if(!deliv.read || player.cd > 0 || player.moving) return;
   const l = deliv.items.find(l => l.got < l.n && player.carry.includes(l.k));
   if(!l) return;
   player.carry.splice(player.carry.lastIndexOf(l.k), 1); l.got++;
@@ -1109,7 +1126,10 @@ function updateDelivery(dt){
   const from = stackTop(player, 'macaco', HPLAYER(), 1), to = P(deliv.x + DELIV.len / 2, DELIV.y, 34);
   fly(l.k, () => from, () => to, .26);
   player.squash = Math.max(player.squash || 0, .35);
-  if(deliv.items.every(x => x.got >= x.n)){
+  delivCheckDone();
+}
+function delivCheckDone(){
+  if(deliv && deliv.phase === 'wait' && deliv.items.every(x => x.got >= x.n)){
     // pedido completo: dinheiro em dobro e letras de presente (as que faltam para a palavra do desafio)
     const v = deliv.items.reduce((s, x) => s + (MM.PRODUCTS[x.k].p || 10) * x.n, 0) * 2 + 15;
     G.money += v; G.stats.earned += v; emit('earn', v);
@@ -1119,6 +1139,68 @@ function updateDelivery(dt){
     sfx('win'); confettiAt(deliv.x + DELIV.len / 2, DELIV.y - .6, 26); player.act = 'cheer'; player.actT = 1;
     deliv.phase = 'out'; delete G.dv; G.delivN = (G.delivN || 0) + 1;
     setTimeout(paintMoney, 450);
+  }
+}
+// ---------- entregador (Robô): lê o bilhete do caminhão, busca os produtos e leva ----------
+// fontes: depósito, plantação, máquina (pronto) e, por último, prateleira
+function courierSource(k, w){
+  const ok = p => p.owned && ((p.kind === 'depot' && (G.depot[k] || 0) > 0) || (p.kind === 'field' && p.item === k && p.stock > 0) || (p.kind === 'machine' && p.item === k && p.out > 0));
+  let src = places.filter(ok).sort((a, b) => rectDist(a, w.x, w.y) - rectDist(b, w.x, w.y))[0];
+  if(!src) src = places.filter(p => p.owned && p.kind === 'shelf' && p.item === k && p.stock > 0).sort((a, b) => rectDist(a, w.x, w.y) - rectDist(b, w.x, w.y))[0];
+  return src || null;
+}
+function courierNeed(){
+  if(!deliv || deliv.phase !== 'wait') return null;
+  // o que falta e ninguém está trazendo
+  const coming = {}; workers.forEach(o => { if(o.role === 'entregador') o.carry.forEach(k => coming[k] = (coming[k] || 0) + 1); if(o.role === 'entregador' && o.cjob) coming[o.cjob.k] = (coming[o.cjob.k] || 0) + o.cjob.n; });
+  return deliv.items.map(l => ({k:l.k, n:l.n - l.got - (coming[l.k] || 0)})).filter(l => l.n > 0);
+}
+function courierWork(w, dt, sp){
+  const truckSpot = () => [deliv.x + DELIV.len / 2 + rnd(-.4, .4), MM.ROAD_Y - .45];
+  if(w.state === 'idle'){
+    w.wait -= dt; if(w.wait > 0) return;
+    const need = courierNeed();
+    if(w.carry.length && deliv && deliv.phase === 'wait'){ const [tx, ty] = truckSpot(); goTo(w, tx, ty); w.state = 'cToTruck'; return; }
+    if(w.carry.length){ if(owned('depot')) w.carry.forEach(k => { G.depot[k] = (G.depot[k] || 0) + 1; }); w.carry = []; dirty = true; }   // o caminhão foi embora: guarda no depósito
+    if(!need || !need.length){ w.wait = 1; if(Math.random() < .25){ const s = freeTileNear(14, 20.5, .5, 2.5); if(s){ goTo(w, s[0], s[1]); w.state = 'stroll'; } } return; }
+    deliv.read = true;   // o Robô leu o bilhete
+    for(const l of need){ const src = courierSource(l.k, w); if(src){ w.cjob = {k:l.k, n:Math.min(l.n, mm.cap()), src}; const b = nearestBeside(src, w.x, w.y); goTo(w, b[0], b[1]); w.state = 'cToSrc'; return; } }
+    w.wait = 1.5;   // nada disponível agora: espera
+  }else if(w.state === 'stroll'){
+    if(stepAgent(w, dt, sp * .6)){ w.state = 'idle'; w.wait = rnd(.5, 1.5); }
+  }else if(w.state === 'cToSrc'){
+    if(stepAgent(w, dt, sp)){ w.state = 'cLoad'; w.lt = 0; }
+  }else if(w.state === 'cLoad'){
+    const j = w.cjob; w.lt -= dt; w.mode = 'harvest';
+    if(w.lt > 0) return;
+    w.lt = .3 / MM.upg.wspeed(G.upg.wspeed || 0);
+    const s = j.src, have = s.kind === 'depot' ? (G.depot[j.k] || 0) : s.kind === 'machine' ? s.out : s.stock;
+    if(have > 0 && j.n > 0){
+      if(s.kind === 'depot') G.depot[j.k]--; else if(s.kind === 'machine') s.out--; else s.stock--;
+      j.n--; w.carry.push(j.k);
+      const who = workerWho(w); flyToStack(w, who, sprH(who, .4), j.k, placeTop(s)); dirty = true;
+    }else{
+      w.mode = null; w.cjob = null;
+      if(!w.carry.length){ w.state = 'idle'; w.wait = .5; return; }
+      if(!deliv || deliv.phase !== 'wait'){ w.state = 'idle'; return; }
+      const [tx, ty] = truckSpot(); goTo(w, tx, ty); w.state = 'cToTruck';
+    }
+  }else if(w.state === 'cToTruck'){
+    if(stepAgent(w, dt, sp)){ w.state = 'cUnload'; w.lt = 0; }
+  }else if(w.state === 'cUnload'){
+    w.lt -= dt; w.mode = 'stock';
+    if(w.lt > 0) return;
+    w.lt = .25 / MM.upg.wspeed(G.upg.wspeed || 0);
+    const l = deliv && deliv.phase === 'wait' && deliv.items.find(x => x.got < x.n && w.carry.includes(x.k));
+    if(l){
+      w.carry.splice(w.carry.lastIndexOf(l.k), 1); l.got++; sfx('put'); dirty = true;
+      const who = workerWho(w), from = stackTop(w, who, sprH(who, .4), 1), to = P(deliv.x + DELIV.len / 2, DELIV.y, 34);
+      fly(l.k, () => from, () => to, .26);
+      delivCheckDone();
+    }else{
+      w.mode = null; w.state = 'idle'; w.wait = .3;
+      if(!w.carry.length) workerTrip(w);
+    }
   }
 }
 // bilhete (painel)
@@ -1262,7 +1344,8 @@ function workerTrip(w){
   if(w.restN >= every){ w.restN = 0; w.sleep = true; w.sleepT = MM.upg.restTime(G.upg.stamina || 0); }
   dirty = true;
 }
-function wSpeed(w){ return 2.5 * MM.upg.wspeed(G.upg.wspeed || 0) * (1 + .08 * (w.data.lvl - 1)); }
+// velocidade de quem trabalha (máximo ~4,5 quadradinhos/s com tudo no máximo; antes passava de 5,7)
+function wSpeed(w){ return 2.4 * (1 + .1 * (G.upg.wspeed || 0)) * (1 + .06 * (w.data.lvl - 1)); }
 function wCap(w){ return (MM.ROLES[w.role].cap || 3) + (w.data.lvl - 1); }
 // quanto um destino ainda precisa (descontando o que outros já estão levando)
 function incoming(dst, item){ return workers.reduce((s, w) => s + (w.job && w.job.dst === dst && w.job.item === item ? (w.carry.length || w.job.n) : 0), 0); }
@@ -1328,6 +1411,7 @@ function updateWorkers(dt){
       return;
     }
     const sp = wSpeed(w);
+    if(w.role === 'entregador'){ courierWork(w, dt, sp); return; }
     if(w.role === 'caixa'){
       if(!w.reg){ const used = workers.filter(o => o !== w && o.role === 'caixa').map(o => o.reg); w.reg = built('register').find(r => !used.includes(r)); }
       if(!w.reg) return;
@@ -2306,5 +2390,5 @@ resize(); snapCam(); paintHud(); paintStart();
 requestAnimationFrame(frame);
 
 // para os testes
-window.MMG = {traffic, get parkKids(){ return parkKids; }, get deliv(){ return deliv; }, openDeliv, get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
+window.MMG = {courierNeed, traffic, get parkKids(){ return parkKids; }, get deliv(){ return deliv; }, openDeliv, get G(){ return G; }, player, places, byId, get customers(){ return customers; }, get workers(){ return workers; }, get wletters(){ return wletters; }, update, drawScene, openPanel, closePanel, enterPlay, hire, buildPlace, spawnLetter, save, findPath, goTo, stepAgent, get state(){ return state; }, keys, resetGame, isBlocked, reward, emit, dailyRenew};
 })();
