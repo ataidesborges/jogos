@@ -80,7 +80,7 @@ document.addEventListener('click', e=>{
 // ---------- o personagem na barra do jogo ----------
 let pill = null, cv = null, mood = 'idle', moodT = 0, anim = 0, t0 = 0;
 function buildPill(){
-  if(document.body.dataset.turma === 'off') return;
+  if(document.body.dataset.turma === 'off' || document.body.dataset.turma === 'none') return;
   const row = document.querySelector('#gameWindow .progress-row') || document.querySelector('.progress-row');
   if(!row) return;
   pill = document.createElement('button');
@@ -156,6 +156,7 @@ function refresh(){ draw(0); renderCoins(); paintIcons(); }
 
 // ---------- link da loja no topo ----------
 function buildShopLink(){
+  if(document.body.dataset.turma === 'none') return; // jogo com personagens próprios: sem a Loja da Turma
   const top = document.querySelector('.topbar-inner');
   if(!top || top.querySelector('.turma-shop-link')) return;
   const a = document.createElement('a');
@@ -233,7 +234,7 @@ function init(){
   renderCoins();
   paintIcons();
   // primeira vez no site: escolhe o personagem (os jogos com tela própria chamam Turma.pick)
-  if(!T.charId() && document.body.dataset.turmaPick !== 'own' && !NO_COINS) setTimeout(() => { if(!T.charId()) openPicker(); }, 600);
+  if(!T.charId() && document.body.dataset.turmaPick !== 'own' && document.body.dataset.turma !== 'none' && !NO_COINS) setTimeout(() => { if(!T.charId()) openPicker(); }, 600);
 }
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 window.addEventListener('storage', e => { if(e.key === WALLET_KEY || e.key === CHAR_KEY || e.key === EQUIP_KEY) refresh(); });
