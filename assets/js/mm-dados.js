@@ -4,7 +4,7 @@
 // Mapa em quadradinhos (x para a direita, y para baixo); o jogo desenha em isométrico.
 // ============================================================
 const MM = {};
-MM.GW = 29; MM.GH = 32;   // depois da rua (y 23-24) fica o outro lado: a pracinha
+MM.GW = 29; MM.GH = 40;   // depois da rua (y 23-24): pracinha e lojas (y 26-30) e o Bairro das Fábricas (y 32-38)
 
 // ---------- produtos ----------
 // p: preço de venda · from: produto que a máquina transforma · raw: só ingrediente (não vai para a prateleira)
@@ -28,6 +28,7 @@ MM.PRODUCTS = {
   // produtos novos (2026-12-08): no mercado novo, depois da parreira
   queijo:   {n:'Queijo',   p:44, from:'leite'},
   mel:      {n:'Mel',      p:34},
+  bombom:   {n:'Bombom',   p:60, from:'chocolate'},
   peixe:    {n:'Peixe',    p:30},
   pao:      {n:'Pão',      p:46, from:'farinha'},
 };
@@ -57,22 +58,22 @@ MM.PLACES = [
   {id:'ovo1', kind:'field', item:'ovo', look:'coop', name:'Galinheiro', x:2, y:19, w:2, h:2, max:6, grow:3.4, cost:360, req:['sh_ovo']},
   {id:'reg2', kind:'register', name:'Caixa 2', x:21, y:17, w:1, h:1, cashier:[22, 17], pay:[20, 17], q:[-1, 0], cost:420, req:['zoneB', 'sh_ovo']},
   {id:'sh_pipoca', kind:'shelf', item:'pipoca', name:'Prateleira de pipoca', x:22, y:12, w:2, h:1, cost:380, req:['zoneB']},
-  {id:'m_pipoca', kind:'machine', item:'pipoca', name:'Máquina de pipoca', x:26, y:7, w:2, h:2, cost:500, gems:3, req:['sh_pipoca']},
+  {id:'m_pipoca', kind:'machine', item:'pipoca', name:'Máquina de pipoca', x:4, y:33, w:2, h:2, cost:500, gems:3, req:['sh_pipoca']},
   {id:'sh_morango', kind:'shelf', item:'morango', name:'Prateleira de morango', x:19, y:12, w:2, h:1, cost:550, req:['ovo1']},
   {id:'morango1', kind:'field', item:'morango', look:'bush', name:'Morangal', x:2, y:9, w:2, h:2, max:6, grow:3.2, cost:650, req:['sh_morango']},
   {id:'sh_suco', kind:'shelf', item:'suco', name:'Prateleira de suco', x:19, y:15, w:2, h:1, cost:700, req:['m_pipoca']},
-  {id:'m_suco', kind:'machine', item:'suco', name:'Máquina de suco', x:26, y:10, w:2, h:2, cost:900, gems:4, req:['sh_suco']},
+  {id:'m_suco', kind:'machine', item:'suco', name:'Máquina de suco', x:7, y:33, w:2, h:2, cost:900, gems:4, req:['sh_suco']},
   {id:'sh_leite', kind:'shelf', item:'leite', name:'Prateleira de leite', x:22, y:15, w:2, h:1, cost:950, req:['m_suco']},
   {id:'vaca1', kind:'field', item:'leite', look:'cow', name:'Vaquinha', x:5, y:20, w:2, h:1, max:5, grow:3.6, cost:1100, req:['sh_leite']},
   {id:'zoneC', kind:'zone', name:'Mercado grande', x:10, y:5, w:14, h:6, pad:[13, 11], cost:1500, gems:5, req:['vaca1']},
   {id:'sh_iogurte', kind:'shelf', item:'iogurte', name:'Prateleira de iogurte', x:11, y:7, w:2, h:1, cost:1300, req:['zoneC']},
-  {id:'m_iogurte', kind:'machine', item:'iogurte', name:'Máquina de iogurte', x:26, y:13, w:2, h:2, cost:1700, gems:5, req:['sh_iogurte']},
+  {id:'m_iogurte', kind:'machine', item:'iogurte', name:'Máquina de iogurte', x:10, y:33, w:2, h:2, cost:1700, gems:5, req:['sh_iogurte']},
   {id:'trigo1', kind:'field', item:'trigo', look:'wheat', name:'Trigal', x:2, y:5, w:2, h:2, max:8, grow:2.6, cost:1600, req:['zoneC']},
   {id:'sh_farinha', kind:'shelf', item:'farinha', name:'Prateleira de farinha', x:14, y:7, w:2, h:1, cost:1900, req:['trigo1']},
-  {id:'m_farinha', kind:'machine', item:'farinha', name:'Máquina de farinha', x:26, y:16, w:2, h:2, cost:2300, gems:6, req:['sh_farinha']},
+  {id:'m_farinha', kind:'machine', item:'farinha', name:'Máquina de farinha', x:13, y:33, w:2, h:2, cost:2300, gems:6, req:['sh_farinha']},
   {id:'cafe1', kind:'field', item:'cafegrao', look:'coffee', name:'Cafezal', x:6, y:5, w:1, h:1, max:6, grow:2.6, cost:2600, req:['m_farinha']},
   {id:'sh_cafe', kind:'shelf', item:'cafe', name:'Prateleira de café', x:17, y:7, w:2, h:1, cost:2900, req:['cafe1']},
-  {id:'m_cafe', kind:'machine', item:'cafe', name:'Máquina de café', x:26, y:19, w:2, h:2, cost:3600, gems:8, req:['sh_cafe']},
+  {id:'m_cafe', kind:'machine', item:'cafe', name:'Máquina de café', x:4, y:36, w:2, h:2, cost:3600, gems:8, req:['sh_cafe']},
   {id:'cacau1', kind:'field', item:'chocolate', look:'cacao', name:'Cacaueiro', x:6, y:2, w:1, h:1, max:5, grow:3.4, cost:4200, req:['m_cafe']},
   {id:'sh_chocolate', kind:'shelf', item:'chocolate', name:'Prateleira de chocolate', x:20, y:7, w:2, h:1, cost:4800, req:['cacau1']},
   // zona D (o mercado novo, em cima do mercado grande) e a linha nova uva → geleia
@@ -80,12 +81,20 @@ MM.PLACES = [
   {id:'sh_uva', kind:'shelf', item:'uva', name:'Prateleira de uva', x:11, y:2, w:2, h:1, cost:5200, req:['zoneD']},
   {id:'uva1', kind:'field', item:'uva', look:'vine', name:'Parreira', x:2, y:2, w:2, h:1, max:6, grow:3, cost:5800, req:['sh_uva']},
   {id:'sh_geleia', kind:'shelf', item:'geleia', name:'Prateleira de geleia', x:14, y:2, w:2, h:1, cost:6500, req:['uva1']},
-  {id:'m_geleia', kind:'machine', item:'geleia', name:'Máquina de geleia', x:26, y:2, w:2, h:2, cost:7500, gems:10, req:['sh_geleia']},
+  {id:'m_geleia', kind:'machine', item:'geleia', name:'Máquina de geleia', x:7, y:36, w:2, h:2, cost:7500, gems:10, req:['sh_geleia']},
   // mel (colmeia) e peixe (laguinho), no mercado grande
   {id:'sh_mel', kind:'shelf', item:'mel', name:'Prateleira de mel', x:11, y:9, w:2, h:1, cost:2200, req:['zoneC']},
   {id:'mel1', kind:'field', item:'mel', look:'hive', name:'Colmeia', x:6, y:7, w:1, h:1, max:4, grow:4, cost:2600, req:['sh_mel']},
   {id:'sh_peixe', kind:'shelf', item:'peixe', name:'Prateleira de peixe', x:14, y:9, w:2, h:1, cost:2800, req:['zoneC', 'sh_mel']},
   {id:'peixe1', kind:'field', item:'peixe', look:'pond', name:'Laguinho', x:2, y:7, w:2, h:2, max:5, grow:3.8, cost:3300, req:['sh_peixe']},
+  // Bairro das Fábricas: coisas caras (lado direito do bairro)
+  {id:'sh_bombom', kind:'shelf', item:'bombom', name:'Prateleira de bombom', x:17, y:9, w:2, h:1, cost:9000, req:['sh_chocolate']},
+  {id:'m_bombom', kind:'machine', item:'bombom', name:'Fábrica de Doces', x:17, y:33, w:2, h:2, cost:12000, req:['sh_bombom']},
+  {id:'turbo', kind:'turbo', name:'Usina Turbo', sign:'TURBO', x:20, y:33, w:2, h:2, cost:10000, req:['m_suco'], yard:true},
+  {id:'galpao', kind:'galpao', name:'Galpão', sign:'GALPÃO', x:23, y:33, w:2, h:2, cost:6000, req:['depot', 'm_pipoca'], yard:true},
+  {id:'estatua', kind:'landmark', look:'estatua', name:'Estátua do Tio Tatá', x:18, y:36, w:1, h:1, cost:5000, req:['praca']},
+  {id:'coreto', kind:'landmark', look:'coreto', name:'Coreto', x:20, y:36, w:2, h:2, cost:8000, req:['praca']},
+  {id:'roda', kind:'landmark', look:'roda', name:'Roda-gigante', x:24, y:36, w:3, h:3, cost:15000, req:['praca', 'coreto']},
   // lojas do outro lado da rua: a criança entra andando (enfeites com 💎 e acessórios do Tio Tatá)
   {id:'loja_enfeites', kind:'shop', shop:'deco', name:'Loja de Enfeites', sign:'ENFEITES', x:3, y:27, w:2, h:2, start:true},
   {id:'loja_acess', kind:'shop', shop:'acc', name:'Loja do Tio Tatá', sign:'ACESSÓRIOS', x:23, y:27, w:2, h:2, start:true},
@@ -98,9 +107,9 @@ MM.PLACES = [
   {id:'feira_ovo', kind:'shelf', look:'stall', item:'ovo', name:'Barraca de ovos', x:23, y:20, w:1, h:1, cost:800, req:['feira_milho', 'ovo1']},
   // queijaria (leite → queijo) e padaria (farinha → pão)
   {id:'sh_queijo', kind:'shelf', item:'queijo', name:'Prateleira de queijo', x:17, y:2, w:2, h:1, cost:6000, req:['zoneD', 'vaca1']},
-  {id:'m_queijo', kind:'machine', item:'queijo', name:'Queijaria', x:26, y:4, w:2, h:2, cost:7000, gems:9, req:['sh_queijo']},
+  {id:'m_queijo', kind:'machine', item:'queijo', name:'Queijaria', x:10, y:36, w:2, h:2, cost:7000, gems:9, req:['sh_queijo']},
   {id:'sh_pao', kind:'shelf', item:'pao', name:'Prateleira de pão', x:20, y:2, w:2, h:1, cost:6500, req:['zoneD', 'm_farinha']},
-  {id:'m_pao', kind:'machine', item:'pao', name:'Padaria', x:26, y:0, w:2, h:2, cost:8000, gems:10, req:['sh_pao']},
+  {id:'m_pao', kind:'machine', item:'pao', name:'Padaria', x:13, y:36, w:2, h:2, cost:8000, gems:10, req:['sh_pao']},
 ];
 // tudo o que se compra custa 💎 (para a criança ir ao Desafio das Palavras):
 // o dobro do que era, e pelo menos √preço / 6 (25 → 1, 300 → 3, 1100 → 6, 4800 → 12)
@@ -192,7 +201,7 @@ MM.DAILY = [
   {t:'Contrate ou melhore 1 ajudante', evs:['hire', 'upgrade'], n:[1, 1, 1, 1], r:[{m:40}, {m:80}, {m:150}, {m:300}]},
 ];
 MM.DAILY_ALL = {g:1};   // prêmio extra por cumprir as 5 do dia
-MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia', queijo:'queijos', pao:'pães', mel:'potes de mel', peixe:'peixes'};
+MM.PLURAL = {banana:'bananas', milho:'espigas de milho', maca:'maçãs', ovo:'caixas de ovos', morango:'morangos', leite:'caixas de leite', pipoca:'pipocas', suco:'sucos', iogurte:'iogurtes', farinha:'pacotes de farinha', cafe:'cafés', chocolate:'chocolates', uva:'cachos de uva', geleia:'potes de geleia', queijo:'queijos', pao:'pães', mel:'potes de mel', peixe:'peixes', bombom:'bombons'};
 
 // ---------- modo livre (depois da missão 24): objetivos que se repetem, cada vez um pouco maiores ----------
 MM.FREE = [

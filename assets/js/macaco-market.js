@@ -61,7 +61,7 @@ const DELIV = {park:11, y:23.5, len:2.4, wait:150, first:45, every:[120, 180]};
 const DWORD = {banana:['BANANA', 'BANANAS', 1], milho:['MILHO', 'MILHOS'], maca:['MAÇÃ', 'MAÇÃS', 1], ovo:['OVO', 'OVOS'],
   morango:['MORANGO', 'MORANGOS'], leite:['LEITE', 'LEITES'], pipoca:['PIPOCA', 'PIPOCAS', 1], suco:['SUCO', 'SUCOS'],
   iogurte:['IOGURTE', 'IOGURTES'], farinha:['FARINHA', 'FARINHAS', 1], cafe:['CAFÉ', 'CAFÉS'], chocolate:['CHOCOLATE', 'CHOCOLATES'],
-  uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1], queijo:['QUEIJO', 'QUEIJOS'], pao:['PÃO', 'PÃES'],
+  uva:['UVA', 'UVAS', 1], geleia:['GELEIA', 'GELEIAS', 1], queijo:['QUEIJO', 'QUEIJOS'], pao:['PÃO', 'PÃES'], bombom:['BOMBOM', 'BOMBONS'],
   mel:['POTE DE MEL', 'POTES DE MEL', 0, 'MEL'], peixe:['PEIXE', 'PEIXES']};
 // nome curto (plaquinha e balão do cliente): MEL em vez de POTE DE MEL
 const dShort = k => DWORD[k] && (DWORD[k][3] || DWORD[k][0]);
@@ -119,6 +119,9 @@ ART.loadSprites(MM.SPRITE_SRC);
 // cenário (loja, plantações, chão): ao chegar, o chão guardado é refeito
 ART.loadScenery(MM.SCENERY_SRC, () => { mapVer++; });
 const built = k => places.filter(p => p.owned && p.kind === k);
+// o Galpão dobra o que o depósito guarda
+const depotMax = () => owned('galpao') ? MM.DEPOT_MAX * 2 : MM.DEPOT_MAX;
+const depotEach = () => owned('galpao') ? MM.DEPOT_EACH * 2 : MM.DEPOT_EACH;
 let blocked = [], floor = [], fenceSet = new Set(), fences = [], decos = [];
 const inMap = (x, y) => x >= 0 && y >= 0 && x < MM.GW && y < MM.GH;
 const isBlocked = (x, y) => !inMap(x, y) || blocked[y][x];
@@ -165,7 +168,7 @@ function buildMap(){
 // enfeites (árvores, flores, pedras): sorteados uma vez, longe de tudo que pode ser construído
 function makeDecor(){
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const busy = (x, y, m) => places.some(p => x > p.x - 1 - m && x < p.x + p.w + m && y > p.y - 1 - m && y < p.y + p.h + m) || (y >= 19 && y <= 26) || (x >= 8 && x <= 25 && y >= 3);
+  const busy = (x, y, m) => places.some(p => x > p.x - 1 - m && x < p.x + p.w + m && y > p.y - 1 - m && y < p.y + p.h + m) || (y >= 19 && y <= 26) || (x >= 8 && x <= 25 && y >= 3) || y >= 31;
   const out = [];
   for(let i = 0; i < 400 && out.length < 70; i++){
     const x = Math.floor(r() * MM.GW), y = Math.floor(r() * MM.GH);
@@ -239,7 +242,8 @@ const mm = {
   cap: () => MM.upg.cap(G.upg.cap || 0),
   prod: () => MM.upg.prod(G.upg.prod || 0) * (G.bonusT > 0 ? 2 : 1),
   mcap: () => MM.upg.mcap(G.upg.mcap || 0),
-  mtime: () => MM.upg.mtime(G.upg.mcap || 0) / (G.bonusT > 0 ? 2 : 1),
+  // a Usina Turbo deixa todas as máquinas 60% mais rápidas
+  mtime: () => MM.upg.mtime(G.upg.mcap || 0) / (G.bonusT > 0 ? 2 : 1) / (owned('turbo') ? 1.6 : 1),
 };
 
 // ---------- som (pequenos sons feitos na hora) ----------
@@ -639,18 +643,24 @@ function free(x, y){
 // do outro lado da rua: faixa de pedestre com semáforo, carrinhos e a pracinha
 // O Tio Tatá só atravessa pela faixa e com o bonequinho verde aceso.
 // ============================================================
-const CROSS = {x0:19, x1:21};                 // a faixa ocupa as colunas 19 e 20 da rua
+// faixas de pedestre: a da loja (colunas 19 e 20) e a das plantações, que leva ao Bairro das Fábricas (colunas 7 e 8)
+const CROSSES = [{x0:19, x1:21}, {x0:7, x1:9}];
+const CROSS = CROSSES[0];
+const crossAt = x => CROSSES.find(c => x > c.x0 + .22 && x < c.x1 - .22);
+const carOn = cw => !!cw && traffic.cars.some(c => c.x < cw.x1 && c.x + 1.5 > cw.x0);
+// pode atravessar agora por essa faixa? (sinal verde e nenhum carro em cima)
+const crossOpen = x => traffic.phase === 'walk' && !carOn(crossAt(x));
 const LIGHT = {cars:8, walk:7};                // segundos de cada sinal
 const traffic = {phase:'cars', t:LIGHT.cars, cars:[], spawnT:2};
 const inRoadY = y => y > MM.ROAD_Y - .22 && y < MM.ROAD_Y + 2.22;
-const onCross = x => x > CROSS.x0 + .22 && x < CROSS.x1 - .22;
-const roadTile = (x, y) => (y === MM.ROAD_Y || y === MM.ROAD_Y + 1) && !(x >= CROSS.x0 && x < CROSS.x1);
+const onCross = x => !!crossAt(x);
+const roadTile = (x, y) => (y === MM.ROAD_Y || y === MM.ROAD_Y + 1) && !CROSSES.some(c => x >= c.x0 && x < c.x1);
 // pode estar nesse ponto? (fora da faixa a rua é proibida; na faixa só entra com o sinal verde)
 function roadOK(x, y){
   if(!inRoadY(y)) return true;
   if(!onCross(x)) return false;
   // só entra com o verde e sem carro passando em cima da faixa
-  return inRoadY(player.y) || (traffic.phase === 'walk' && !traffic.cars.some(c => c.x < CROSS.x1 && c.x + 1.5 > CROSS.x0));
+  return inRoadY(player.y) || crossOpen(x);
 }
 function freeP(x, y){ return free(x, y) && roadOK(x, y); }
 // a pracinha (comprada): brinquedos com o lugar que ocupam no chão
@@ -692,14 +702,16 @@ function updateTraffic(dt){
     const last = traffic.cars[traffic.cars.length - 1];
     if(!last || last.x > -1) traffic.cars.push({x:-5, col:pick(['#E8343F', '#2F7DE1', '#22A447', '#F59E0B', '#9225B8', '#0EA5E9']), sp:rnd(3.2, 4), v:0, kind:Math.random() < .5 ? 'a' : 'b'});
   }
-  const stopX = CROSS.x0 - .35, L = 1.5;
-  const someoneOn = inRoadY(player.y) && player.x > CROSS.x0 - .5 && player.x < CROSS.x1 + .5;
+  const L = 1.5;
+  // alguém (Tio Tatá ou equipe) em cima de uma faixa
+  const onIt = cw => [player, ...workers].some(a => inRoadY(a.y) && a.x > cw.x0 - .5 && a.x < cw.x1 + .5);
   traffic.cars.forEach((c, i) => {
     let limit = Infinity;
     const ahead = traffic.cars[i - 1];
     if(ahead) limit = ahead.x - L - .45;
-    // parar antes da faixa: sinal de pedestre aberto ou alguém atravessando
-    if((traffic.phase === 'walk' || someoneOn) && c.x + L <= stopX + .05) limit = Math.min(limit, stopX - L);
+    // parar antes da próxima faixa: sinal de pedestre aberto ou alguém atravessando
+    const cw = CROSSES.filter(k => c.x + L <= k.x0 - .3).sort((a, b) => a.x0 - b.x0)[0];
+    if(cw && (traffic.phase === 'walk' || onIt(cw))) limit = Math.min(limit, cw.x0 - .35 - L);
     const want = Math.min(c.sp, Math.max(0, (limit - c.x) * 3));
     c.v += (want - c.v) * Math.min(1, dt * 4);
     c.x = Math.min(c.x + c.v * dt, limit === Infinity ? 1e9 : Math.max(c.x, limit));
@@ -728,7 +740,7 @@ function tapTo(px, py){
   if(player.tapField && rectDist(player.tapField, x, y) >= .6){ const f = player.tapField, p2 = findPath(player.x, player.y, f.x + f.w / 2, f.y + f.h / 2); if(p2 && p2.length){ player.walk = p2; player.walkTo = [f.x + f.w / 2, f.y + f.h / 2]; } }
 }
 // coisa construída cujo desenho está no ponto tocado da tela (o da frente ganha)
-const TALL = {machine:150, shop:115, depot:115, booth:120, shelf:100, register:70, trash:45};
+const TALL = {turbo:120, galpao:110, landmark:150, machine:150, shop:115, depot:115, booth:120, shelf:100, register:70, trash:45};
 function tappedPlace(X, Y){
   let best = null, bb = -1e9;
   places.forEach(p => {
@@ -1072,6 +1084,8 @@ function leave(c, mood){
 function stepAgent(a, dt, sp){
   if(a.repath > 0){ a.repath -= dt; if(a.repath <= 0 && a.goal) goTo(a, a.goal[0], a.goal[1]); return false; }
   if(!a.path || !a.path.length) return true;
+  // a equipe também espera o bonequinho verde para entrar na faixa
+  if(inRoadY(a.path[0][1]) && !inRoadY(a.y) && !crossOpen(a.path[0][0])){ a.vx = a.vy = 0; return false; }
   const [tx, ty] = a.path[0], dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
   const step = sp * dt;
   if(d <= step){ a.x = tx; a.y = ty; a.path.shift(); }
@@ -1353,7 +1367,7 @@ function reserved(src, item){ return workers.reduce((s, w) => s + (w.job && w.jo
 function needOf(dst, item){
   if(dst.kind === 'shelf') return MM.SHELF_MAX - dst.stock - incoming(dst, item);
   if(dst.kind === 'machine') return mm.mcap() - dst.in - incoming(dst, item);
-  if(dst.kind === 'depot'){ const tot = Object.values(G.depot).reduce((a, b) => a + b, 0); return Math.min(MM.DEPOT_MAX - tot, MM.DEPOT_EACH - (G.depot[item] || 0)) - incoming(dst, item); }
+  if(dst.kind === 'depot'){ const tot = Object.values(G.depot).reduce((a, b) => a + b, 0); return Math.min(depotMax() - tot, depotEach() - (G.depot[item] || 0)) - incoming(dst, item); }
   return 0;
 }
 function supplyOf(src, item){
@@ -1453,7 +1467,7 @@ function updateWorkers(dt){
       const j = w.job; w.lt -= dt; w.mode = 'stock';
       if(w.lt <= 0){
         w.lt = .25 / MM.upg.wspeed(G.upg.wspeed || 0);
-        const room = j.dst.kind === 'shelf' ? MM.SHELF_MAX - j.dst.stock : j.dst.kind === 'machine' ? mm.mcap() - j.dst.in : Math.min(MM.DEPOT_MAX - Object.values(G.depot).reduce((a, b) => a + b, 0), MM.DEPOT_EACH - (G.depot[j.item] || 0));
+        const room = j.dst.kind === 'shelf' ? MM.SHELF_MAX - j.dst.stock : j.dst.kind === 'machine' ? mm.mcap() - j.dst.in : Math.min(depotMax() - Object.values(G.depot).reduce((a, b) => a + b, 0), depotEach() - (G.depot[j.item] || 0));
         if(w.carry.length && room > 0){
           const it2 = w.carry.pop(), who = workerWho(w);
           flyFromStack(w, who, sprH(who, .4), it2, j.dst);
@@ -1862,21 +1876,27 @@ function snapCam(){ const [x, y] = P(player.x, player.y); cam.x = x; cam.y = y -
 
 const GROUND = {grass:['#8BD45E', '#82CC56'], floor:['#FFF4DE', '#F6E6C8'], road:'#6B7280', walk:'#D1D5DB', soil:'#B98A55'};
 // o chão é desenhado uma vez numa imagem guardada (refeita quando o mapa muda)
-let groundCv = null, groundK = 0, groundVer = -1, mapVer = 0;
+let groundK = 0, groundVer = -1, mapVer = 0;
 let paveSet = new Set();   // quadradinhos da calçada das máquinas (sem flores em cima)
 const GX0 = (-3 - (MM.GH + 3)) * ART.HW, GY0 = -3 * ART.HH, GWpx = (MM.GW + MM.GH + 9) * ART.HW, GHpx = (MM.GW + MM.GH + 9) * ART.HH;
-function drawGroundCached(){
-  const k = Math.min(G.gfx === 'leve' ? 1 : 1.5, Math.max(.75, dpr * scale));
-  if(!groundCv || Math.abs(k - groundK) > .05 || groundVer !== mapVer){
-    groundCv = groundCv || document.createElement('canvas');
-    groundCv.width = Math.ceil(GWpx * k); groundCv.height = Math.ceil(GHpx * k);
-    const g = groundCv.getContext('2d');
-    g.setTransform(k, 0, 0, k, -GX0 * k, -GY0 * k);
-    g.fillStyle = ART.CEN.ok ? '#83BE51' : '#7BC94E'; g.fillRect(GX0, GY0, GWpx, GHpx);
-    drawGround(g);
+// o chão é guardado em faixas (pedaços): o aparelho nunca precisa de uma imagem gigante de uma vez,
+// e só as faixas que aparecem na tela são desenhadas
+const GSTRIPS = 4;
+let groundStrips = [];
+function drawGroundCached(T, B){
+  const k = Math.min(G.gfx === 'leve' ? 1 : 1.5, Math.max(.75, dpr * scale)), sh = GHpx / GSTRIPS;
+  if(!groundStrips.length || Math.abs(k - groundK) > .05 || groundVer !== mapVer){
+    if(!groundStrips.length) for(let i = 0; i < GSTRIPS; i++) groundStrips.push(document.createElement('canvas'));
+    groundStrips.forEach((cv2, i) => {
+      cv2.width = Math.ceil(GWpx * k); cv2.height = Math.ceil((sh + 2) * k);
+      const g = cv2.getContext('2d'), y0 = GY0 + i * sh;
+      g.setTransform(k, 0, 0, k, -GX0 * k, -y0 * k);
+      g.fillStyle = ART.CEN.ok ? '#83BE51' : '#7BC94E'; g.fillRect(GX0, y0, GWpx, sh + 2);
+      g.save(); g.beginPath(); g.rect(GX0, y0, GWpx, sh + 2); g.clip(); drawGround(g); g.restore();
+    });
     groundK = k; groundVer = mapVer;
   }
-  ctx.drawImage(groundCv, GX0, GY0, GWpx, GHpx);
+  groundStrips.forEach((cv2, i) => { const y0 = GY0 + i * sh; if(T === undefined || (y0 + sh + 2 > T && y0 < B)) ctx.drawImage(cv2, GX0, y0, GWpx, sh + 2); });
 }
 function drawGround(c){
   const isFloor = (x, y) => inMap(x, y) && floor[y][x];
@@ -1884,13 +1904,12 @@ function drawGround(c){
   const hsh = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   // calçada das máquinas: pátio de pedra do lado de fora, ligado às portas da direita
   const pave = new Set(), mach = places.filter(p => p.owned && p.kind === 'machine');
-  if(mach.length){
-    const doors = MM.DOORS.filter(([x, y]) => x >= 24 && (isFloor(x - 1, y) || isFloor(x - 1, y - 1) || isFloor(x - 1, y + 1)));
-    const ys = [...mach.flatMap(m => [m.y - 1, m.y + m.h]), ...doors.map(d => d[1])];
-    const y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(MM.ROAD_Y - 2, Math.max(...ys));
-    const x0 = Math.min(...mach.map(m => m.x)) - 1, x1 = Math.min(MM.GW - 1, Math.max(...mach.map(m => m.x + m.w)));
-    for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) pave.add(x + ',' + y);
-    doors.forEach(([x, y]) => pave.add(x + ',' + y));
+  // Bairro das Fábricas: pátio de pedra em volta das máquinas e um caminho até a faixa das plantações
+  const yard = places.filter(p => p.owned && (p.kind === 'machine' || p.yard));
+  if(yard.length){
+    yard.forEach(m => { for(let y = m.y - 1; y <= m.y + m.h; y++) for(let x = m.x - 1; x <= m.x + m.w; x++) if(y > MM.ROAD_Y + 2 && inMap(x, y)) pave.add(x + ',' + y); });
+    const yTop = Math.min(...yard.map(m => m.y - 1));
+    for(let y = MM.ROAD_Y + 3; y < yTop; y++) for(let x = CROSSES[1].x0; x < CROSSES[1].x1; x++) pave.add(x + ',' + y);
   }
   const isPave = (x, y) => pave.has(x + ',' + y);
   paveSet = pave;
@@ -1940,7 +1959,7 @@ function drawGround(c){
   c.strokeStyle = '#FDE68A'; c.lineWidth = 3; c.setLineDash([16, 14]);
   const a = P(-3, MM.ROAD_Y + 1), b = P(MM.GW + 3, MM.ROAD_Y + 1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.setLineDash([]);
   // faixa de pedestre (listras brancas atravessando a rua)
-  for(let i = 0; i < 5; i++){ const x0 = CROSS.x0 + .1 + i * .38; ART.poly(c, [P(x0, MM.ROAD_Y + .05), P(x0 + .22, MM.ROAD_Y + .05), P(x0 + .22, MM.ROAD_Y + 1.95), P(x0, MM.ROAD_Y + 1.95)], 'rgba(255,255,255,.92)'); }
+  for(const CW of CROSSES) for(let i = 0; i < 5; i++){ const x0 = CW.x0 + .1 + i * .38; ART.poly(c, [P(x0, MM.ROAD_Y + .05), P(x0 + .22, MM.ROAD_Y + .05), P(x0 + .22, MM.ROAD_Y + 1.95), P(x0, MM.ROAD_Y + 1.95)], 'rgba(255,255,255,.92)'); }
   // caminho de terra até as plantações e as máquinas
   [[9, 14, 1, 2], [25, 13, 1, 2]].forEach(([x, y, w, h]) => { for(let j = 0; j < h; j++) for(let i = 0; i < w; i++) if(!(floor[y + j] && floor[y + j][x + i])) ART.tile(c, x + i, y + j, '#E9D9B8'); });
   // tapete na porta
@@ -1955,7 +1974,7 @@ function drawScene(){
   c.fillStyle = ART.CEN.ok ? '#83BE51' : '#7BC94E'; c.fillRect(0, 0, W, H);
   c.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (W / 2 - cam.x * scale), dpr * (H / 2 - cam.y * scale));
   const L = cam.x - W / 2 / scale, T = cam.y - H / 2 / scale, Rr = cam.x + W / 2 / scale, B = cam.y + H / 2 / scale;
-  drawGroundCached();
+  drawGroundCached(T, B);
   // placas de compra (no chão)
   places.forEach(p => { if(!p.owned && p.cost !== undefined && !padVisible(p)){ const need = padPreview(p); if(need) ART.lockPad(c, padRect(p), p.cost, p.gems, need); } });
   places.forEach(p => { if(padVisible(p)){ const r = padRect(p); ART.pad(c, r, time, p.cost - (p.paid || 0), p.gems, G.money > 0 && (p.gems || 0) <= G.gems, (p.paid || 0) / p.cost); } });
@@ -1998,12 +2017,14 @@ function drawScene(){
       else if(p.kind === 'booth') ART.booth(c, p, time, true);
       else if(p.kind === 'trash') ART.trash(c, p);
       else if(p.kind === 'shop') ART.shop(c, p, time);
+      else if(p.kind === 'turbo' || p.kind === 'galpao') ART.building(c, p, time, p.kind === 'turbo' && built('machine').some(m => m.in > 0));
+      else if(p.kind === 'landmark') ART.landmark(c, p, time);
       if(born < 1) c.restore();
     });
   });
   // carrinhos, semáforos, brinquedos da pracinha e as crianças brincando
   traffic.cars.forEach(car => { if(vis(car.x + .75, MM.ROAD_Y + 1.5)) box(car.x, MM.ROAD_Y + 1.15, car.x + 1.5, MM.ROAD_Y + 1.85, 30, () => ART.car(c, car.x, MM.ROAD_Y + 1.5, 1.5, car.col, time, car.v > .2, car.kind)); });
-  for(const [lx, ly, side] of [[CROSS.x0 - .25, MM.ROAD_Y - .3, 0], [CROSS.x1 + .25, MM.ROAD_Y + 2.3, 1]]) if(vis(lx, ly)) pt(lx, ly, 70, () => { const [sx, sy] = P(lx, ly); ART.trafficLight(c, sx, sy, traffic.phase === 'walk', traffic.t, side); });
+  for(const [lx, ly, side] of CROSSES.flatMap(CW => [[CW.x0 - .25, MM.ROAD_Y - .3, 0], [CW.x1 + .25, MM.ROAD_Y + 2.3, 1]])) if(vis(lx, ly)) pt(lx, ly, 70, () => { const [sx, sy] = P(lx, ly); ART.trafficLight(c, sx, sy, traffic.phase === 'walk', traffic.t, side); });
   if(parkOwned()){
     PARK_ITEMS.forEach(it => { if(vis(it.x + it.w / 2, it.y + it.h / 2)) box(it.x, it.y, it.x + it.w, it.y + it.h, it.k === 'escorregador' ? 70 : 50, () => ART.parkItem(c, it, time)); });
     parkKids.forEach(k => pt(k.x, k.y, 70, () => { const [sx, sy] = P(k.x, k.y); ART.sprite(c, k.look, sx, sy, {t:k.t, mode:k.walk ? 'walk' : 'idle', dir:k.dir, back:k.back, mood:k.happy ? 'happy' : null, h:sprH(k.look, .45), seed:k.seed}); }));
@@ -2382,7 +2403,7 @@ workers.forEach(w => { if(w.role !== 'caixa'){ const s = freeTileNear(13.5, 15.5
 // produtos que estavam na mão da equipe: voltam para a prateleira do produto ou para o depósito
 G.workers.forEach(d => { (d.carry || []).forEach(it => {
   const s = places.find(p => p.owned && p.kind === 'shelf' && p.item === it && p.stock < MM.SHELF_MAX);
-  if(s) s.stock++; else if(owned('depot')) G.depot[it] = Math.min(MM.DEPOT_EACH, (G.depot[it] || 0) + 1);
+  if(s) s.stock++; else if(owned('depot')) G.depot[it] = Math.min(depotEach(), (G.depot[it] || 0) + 1);
 }); d.carry = []; });
 setupSoundButton(); setupFullscreen();
 MMEdu.init(G, {reward, save:() => { dirty = true; save(); }, sfx, emit:(e, n) => emit(e, n), paint:paintHud, close:closePanel, spawnLetter:ch => spawnLetter(ch)});

@@ -169,6 +169,12 @@ const ICON_DRAW = {
     rr(c, 23, 34, 18, 11, 3, '#FFF8EC', OUT, 1.8);
     ell(c, 32, 39.5, 3.4, 3.4, '#7C3AED');
   },
+  bombom(c){
+    for(const [x, y, col] of [[22, 34, '#7A4520'], [42, 34, '#F472B6'], [32, 22, '#A0522D']]){
+      ell(c, x, y, 11, 10, col, OUT, 3); ell(c, x - 3, y - 3, 3, 2, 'rgba(255,255,255,.5)');
+      poly(c, [[x - 11, y], [x - 19, y - 6], [x - 19, y + 6]], '#FFD23F', OUT, 2); poly(c, [[x + 11, y], [x + 19, y - 6], [x + 19, y + 6]], '#FFD23F', OUT, 2);
+    }
+  },
   // reserva até chegarem os ícones desenhados (p-mel, p-peixe)
   mel(c){
     rr(c, 16, 24, 32, 30, 9, '#F2A900', OUT, 3); rr(c, 19, 30, 26, 20, 6, '#FFC93C');
@@ -959,7 +965,7 @@ function register(c, r, t, cash){
   }
 }
 // ---------- máquina ----------
-const MACHINE_COLOR = {pipoca:'#E8343F', suco:'#FF9F1C', iogurte:'#F472B6', farinha:'#C2A878', cafe:'#7A4520', geleia:'#7C3AED', queijo:'#EAB308', pao:'#B45309'};
+const MACHINE_COLOR = {bombom:'#DB2777', pipoca:'#E8343F', suco:'#FF9F1C', iogurte:'#F472B6', farinha:'#C2A878', cafe:'#7A4520', geleia:'#7C3AED', queijo:'#EAB308', pao:'#B45309'};
 function machine(c, m, t){
   if(CEN.ok) return machine2(c, m, t);
   const col = MACHINE_COLOR[m.item] || '#64748B';
@@ -1233,6 +1239,63 @@ function shop(c, p, t){
   rr(c, sx - w / 2, sy - 9, w, 18, 6, '#FFE7A8', OUT, 2);
   c.fillStyle = '#7C2D12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.sign, sx, sy + 1); c.textBaseline = 'alphabetic';
 }
+// placa com nome em cima de um prédio
+function roofSign(c, x, y, text){
+  c.font = '800 11px Fredoka, Nunito, sans-serif';
+  const w = c.measureText(text).width + 16;
+  rr(c, x - w / 2, y - 9, w, 18, 6, '#FFE7A8', OUT, 2);
+  c.fillStyle = '#7C2D12'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, y + 1); c.textBaseline = 'alphabetic';
+}
+// Usina Turbo e Galpão (2x2) do Bairro das Fábricas
+function building(c, p, t, working){
+  const [bx, by] = P(p.x + p.w, p.y + p.h), key = p.kind === 'turbo' ? 'usina-turbo' : 'galpao';
+  if(!pic(c, key, bx, by, .25)){
+    if(p.kind === 'turbo'){
+      box(c, p.x + .2, p.y + .2, p.w - .4, p.h - .4, 46, '#E5E7EB', '#CBD5E1', '#94A3B8');
+      box(c, p.x + .3, p.y + .3, .5, .5, 40, '#9CA3AF', '#6B7280', '#4B5563', 46);
+      const [ix, iy] = P(p.x + 1.1, p.y + p.h - .2, 28);
+      poly(c, [[ix - 4, iy - 12], [ix + 6, iy - 12], [ix + 1, iy - 2], [ix + 7, iy - 2], [ix - 5, iy + 12], [ix - 1, iy + 1], [ix - 7, iy + 1]], '#FFD23F', OUT, 2);
+    }else{
+      box(c, p.x + .1, p.y + .1, p.w - .2, p.h - .2, 40, '#C98F4E', '#B5352C', '#9A2C24');
+      const A = P(p.x + .05, p.y + p.h - .05, 40), B = P(p.x + p.w - .05, p.y + p.h - .05, 40), C2 = P(p.x + p.w - .05, p.y + .05, 40), T1 = P(p.x + .05, p.y + p.h / 2, 64), T2 = P(p.x + p.w - .05, p.y + p.h / 2, 64);
+      poly(c, [A, B, T2, T1], '#7A4A2A', OUT, 2); poly(c, [B, C2, T2], '#5E3820', OUT, 2);
+      const [dx, dy] = P(p.x + 1, p.y + p.h - .1, 0); rr(c, dx - 10, dy - 28, 20, 28, 3, '#FFF4DF', OUT, 1.8);
+      c.strokeStyle = '#B5352C'; c.lineWidth = 2; c.beginPath(); c.moveTo(dx - 10, dy - 28); c.lineTo(dx + 10, dy); c.moveTo(dx + 10, dy - 28); c.lineTo(dx - 10, dy); c.stroke();
+    }
+  }
+  if(p.kind === 'turbo' && working){ const [sx, sy] = P(p.x + .55, p.y + .55, 90); for(let i = 0; i < 3; i++){ const k = (t * .7 + i / 3) % 1; ell(c, sx + Math.sin(i * 2 + t) * 4, sy - k * 30, 4 + k * 6, 4 + k * 6, `rgba(255,255,255,${.75 - k * .75})`); } }
+  const [sx, sy] = P(p.x + p.w / 2, p.y + p.h / 2, p.kind === 'turbo' ? 92 : 82);
+  roofSign(c, sx, sy, p.sign);
+}
+// enfeites grandes (comprados no Bairro das Fábricas): estátua, coreto e roda-gigante
+function landmark(c, p, t){
+  const [bx, by] = P(p.x + p.w, p.y + p.h), [cx, cy] = P(p.x + p.w / 2, p.y + p.h / 2);
+  if(p.look === 'estatua'){
+    shadow(c, cx, cy + 3, 18, 7, .25);
+    box(c, p.x + .2, p.y + .2, .6, .6, 16, '#E5E7EB', '#CBD5E1', '#94A3B8');
+    // o Tio Tatá dourado em cima do pedestal
+    if(SPR.ok && castOf('macaco')){ c.save(); c.filter = 'sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.08)'; sprite(c, 'macaco', cx, cy - 16, {t:0, mode:'idle', dir:1, h:62}); c.restore(); }
+    return;
+  }
+  if(pic(c, p.look === 'roda' ? 'roda-gigante' : 'coreto', bx, by, .25) && p.look !== 'roda') return;
+  if(p.look === 'coreto'){
+    shadow(c, cx, cy + 4, 40, 16, .2);
+    poly(c, [P(p.x + .2, p.y + 1), P(p.x + 1, p.y + .2), P(p.x + 1.8, p.y + 1), P(p.x + 1, p.y + 1.8)].map(([x, y]) => [x, y - 8]), '#F7DDB0', OUT, 2);
+    for(const [px, py] of [[p.x + .35, p.y + 1], [p.x + 1, p.y + 1.65], [p.x + 1.65, p.y + 1]]){ const a = P(px, py, 8), e = P(px, py, 50); c.strokeStyle = OUT; c.lineWidth = 4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+    const T = P(p.x + 1, p.y + 1, 72), ring = [[p.x + .1, p.y + 1], [p.x + 1, p.y + 1.9], [p.x + 1.9, p.y + 1]].map(([x, y]) => P(x, y, 50));
+    poly(c, [ring[0], ring[1], T], '#E8343F', OUT, 2); poly(c, [ring[1], ring[2], T], '#B91C1C', OUT, 2);
+    return;
+  }
+  // roda-gigante girando
+  const hub = [cx, cy - 70], R = 52, a0 = t * .35;
+  shadow(c, cx, cy + 6, 60, 22, .2);
+  c.strokeStyle = OUT; c.lineWidth = 5; c.beginPath(); c.moveTo(cx - 34, cy); c.lineTo(hub[0], hub[1]); c.lineTo(cx + 34, cy); c.stroke();
+  c.strokeStyle = '#9CA3AF'; c.lineWidth = 3; c.stroke();
+  ell(c, hub[0], hub[1], R, R, null, OUT, 5); ell(c, hub[0], hub[1], R, R, null, '#F472B6', 3);
+  for(let i = 0; i < 8; i++){ const a = a0 + i * Math.PI / 4; c.strokeStyle = '#E5E7EB'; c.lineWidth = 2; c.beginPath(); c.moveTo(hub[0], hub[1]); c.lineTo(hub[0] + Math.cos(a) * R, hub[1] + Math.sin(a) * R); c.stroke(); }
+  for(let i = 0; i < 8; i++){ const a = a0 + i * Math.PI / 4, gx = hub[0] + Math.cos(a) * R, gy = hub[1] + Math.sin(a) * R; rr(c, gx - 7, gy, 14, 10, 4, ['#E8343F', '#2F7DE1', '#22A447', '#F59E0B'][i % 4], OUT, 1.6); }
+  ell(c, hub[0], hub[1], 6, 6, '#FFD23F', OUT, 2);
+}
 // letreiro do mercado (o nome que a criança escreveu)
 function signboard(c, x, y, text){
   c.font = '800 13px Fredoka, Nunito, sans-serif';
@@ -1355,5 +1418,5 @@ function growRing(c, x, y, k){
   if(k > 0){ c.beginPath(); c.moveTo(x, y); c.arc(x, y, 8, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.closePath(); c.fillStyle = '#22C55E'; c.fill(); }
 }
 
-return {shop, car, trafficLight, parkItem, LABEL, plate, signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
+return {building, landmark, shop, car, trafficLight, parkItem, LABEL, plate, signboard, bubbleWord, truck, CEN, loadScenery, floorTile, pic, face, bodyW, stackBase, P, HW, HH, OUT, wall, contactShadow, poly, ell, rr, tile, box, shade, shadow, icon, iconURL, item, monkey, critter, bubble, sprite, loadSprites, accessory, SPR, field, shelf, register, machine, depot, booth, trash, fence, deco, pad, letter, arrow, hat, cashMat, cashSign, growRing, patience, brackets, dirt, lockPad};
 })();
