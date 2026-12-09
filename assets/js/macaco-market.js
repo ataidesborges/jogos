@@ -2131,13 +2131,16 @@ function drawScene(){
   drawGroundCached(T, B);
   // placas de compra (no chão)
   places.forEach(p => { if(!p.owned && p.cost !== undefined && !padVisible(p)){ const need = padPreview(p); if(need) ART.lockPad(c, padRect(p), p.cost, p.gems, need); } });
-  places.forEach(p => { if(padVisible(p)){ const r = padRect(p); ART.pad(c, r, time, p.cost - (p.paid || 0), p.gems, G.money > 0 && (p.gems || 0) <= G.gems, (p.paid || 0) / p.cost); } });
+  // placas de aumentar o mercado ficam atrás das prateleiras: são desenhadas por cima de tudo (mais abaixo)
+  const drawPad = p => { const r = padRect(p); ART.pad(c, r, time, p.cost - (p.paid || 0), p.gems, G.money > 0 && (p.gems || 0) <= G.gems, (p.paid || 0) / p.cost); };
+  places.forEach(p => { if(padVisible(p) && p.kind !== 'zone') drawPad(p); });
   // marca de onde o Chico está indo (toque para andar)
   if(player.walk && player.walkTo){ const [mx, my] = P(player.walkTo[0], player.walkTo[1]); const k = 1 + Math.sin(time * 8) * .12; ART.ell(c, mx, my, 16 * k, 8 * k, 'rgba(255,255,255,.35)', '#fff', 2.5); }
   // tudo que fica em pé, do fundo para a frente
   const list = [];
   const vis = (x, y, m = 3) => { const [sx, sy] = P(x, y); return sx > L - 160 && sx < Rr + 160 && sy > T - 60 && sy < B + 200; };
   const over = [];   // balões e etiquetas: por cima de tudo
+  places.forEach(p => { if(padVisible(p) && p.kind === 'zone') over.push(() => drawPad(p)); });
   // tapete do caixa: onde o Chico (ou o funcionário) fica para cobrar
   places.forEach(p => { if(p.owned && p.kind === 'register'){ ART.cashMat(c, p.cashier[0], p.cashier[1], p.playerCashier, time); if(!p.playerCashier && !workers.some(w => w.role === 'caixa' && w.reg === p)) over.push(() => ART.cashSign(c, p.cashier[0], p.cashier[1], p.playerCashier, time)); } });
   // cada coisa em pé tem uma "caixa" no chão (x0..x1, y0..y1) e uma altura (h, em pixels)
@@ -2505,7 +2508,14 @@ function noteErr(where, e){
   if(frameErr === t) return;
   frameErr = t; console.error(e);
   try { localStorage.setItem('mm-err', t.slice(0, 400)); } catch(_){}
+  // aparece pequeno no canto da tela do jogo, para a foto mostrar o erro
+  let box = $('mmErrBox');
+  if(!box){ box = document.createElement('div'); box.id = 'mmErrBox'; box.className = 'mm-errbox'; gw.appendChild(box); }
+  box.textContent = '⚠️ ' + t.slice(0, 220);
 }
+// erros fora do desenho (botões, painéis, Desafio das Palavras) também ficam anotados
+window.addEventListener('error', e => noteErr('w', e.error || e.message));
+window.addEventListener('unhandledrejection', e => noteErr('p', e.reason));
 
 // ============================================================
 // controles
