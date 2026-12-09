@@ -2417,7 +2417,7 @@ function update(dt){
   paintBanner();
   paintAct();
   hud.bonus.hidden = !(G.bonusT > 0);
-  if(G.bonusT > 0) hud.bonus.textContent = `⚡ x2 ${Math.ceil(G.bonusT)}s`;
+  if(G.bonusT > 0){ const bt = `x2 ${Math.ceil(G.bonusT)}s`; if(hud.bonus.dataset.t !== bt){ hud.bonus.dataset.t = bt; hud.bonus.innerHTML = `<img class="mm-ico" src="assets/images/mercadinho/ui/ic-bonus.webp" alt="">${bt}`; } }
   checkMission();
   // câmera
   if(!zoomNow) zoomNow = zoomGoal();
