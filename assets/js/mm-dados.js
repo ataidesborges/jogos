@@ -4,7 +4,7 @@
 // Mapa em quadradinhos (x para a direita, y para baixo); o jogo desenha em isométrico.
 // ============================================================
 const MM = {};
-MM.GW = 29; MM.GH = 40;   // depois da rua (y 23-24): pracinha e lojas (y 26-30) e o Bairro das Fábricas (y 32-38)
+MM.GW = 31; MM.GH = 40;   // depois da rua (y 23-24): pracinha e lojas (y 26-30) e o Bairro das Fábricas (y 32-38)
 
 // ---------- produtos ----------
 // p: preço de venda · from: produto que a máquina transforma · raw: só ingrediente (não vai para a prateleira)
@@ -101,7 +101,7 @@ MM.PLACES = [
   {id:'loja_casas', kind:'shop', shop:'house', name:'Loja de Casas', sign:'CASAS', x:26, y:27, w:2, h:2, start:true},
   {id:'loja_carros', kind:'shop', shop:'car', name:'Loja de Carros', sign:'CARROS', x:0, y:27, w:2, h:2, start:true},
   // terreno do Tio Tatá (onde ficavam as máquinas): a casa e o carro comprados nas lojas aparecem aqui
-  {id:'terreno', kind:'home', name:'Terreno do Tio Tatá', x:25, y:5, w:3, h:3, start:true},
+  {id:'terreno', kind:'home', name:'Terreno do Tio Tatá', x:25, y:3, w:5, h:5, start:true},
   // pracinha do outro lado da rua (atravessa pela faixa de pedestre)
   {id:'praca', kind:'park', name:'Pracinha', x:11, y:27, w:9, h:4, cost:1200, req:['zoneB']},
   // feira do lado de fora: barraquinhas entre a cerca e a calçada (funcionam como prateleiras de 1 quadradinho)
@@ -162,8 +162,8 @@ MM.CUSTOMER_LOOKS = ['menino', 'menina', 'menino2', 'menina2', 'tartaruga', 'gua
 // ---------- personagens (atlas assets/images/mercadinho/elenco.webp; poses e âncoras em mm-elenco.js) ----------
 // altura de cada um na tela (número x fator do jogo): o Tio Tatá ("macaco") é o mais alto
 MM.CAST_H = {macaco:189, coelha:175, macaca:164, cachorro:159, gato:157, capivara:138, menino:120, robo:119, menino2:117, menina:116, menina2:112, tartaruga:101, papagaio:99, guaxinim:98, pinguim:94};
-MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612082210';
-MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612082240';
+MM.SPRITE_SRC = 'assets/images/mercadinho/elenco.webp?v=202612082330';
+MM.SCENERY_SRC = 'assets/images/mercadinho/cenario.webp?v=202612082350';
 
 // ---------- missões ----------
 // ev: o que conta · n: quanto precisa · go: para onde a seta aponta

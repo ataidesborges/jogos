@@ -1212,7 +1212,7 @@ function fountainWater(c, x, y, t){
 }
 // loja do outro lado da rua (2x2): prédio com toldo e o nome escrito em cima
 function shop(c, p, t){
-  const [bx, by] = P(p.x + p.w, p.y + p.h), key = p.shop === 'deco' ? 'loja-enfeites' : 'loja-acessorios';
+  const [bx, by] = P(p.x + p.w, p.y + p.h), key = {deco:'loja-enfeites', house:'loja-casas', car:'loja-carros'}[p.shop] || 'loja-acessorios';
   if(!pic(c, key, bx, by, .25)){
     const col = p.shop === 'deco' ? '#F472B6' : '#2F7DE1';
     box(c, p.x + .1, p.y + .1, p.w - .2, p.h - .2, 56, '#FFF4DF', '#FDE7C3', '#F2DFC0');
@@ -1263,8 +1263,8 @@ function building(c, p, t, working){
       c.strokeStyle = '#B5352C'; c.lineWidth = 2; c.beginPath(); c.moveTo(dx - 10, dy - 28); c.lineTo(dx + 10, dy); c.moveTo(dx + 10, dy - 28); c.lineTo(dx - 10, dy); c.stroke();
     }
   }
-  if(p.kind === 'turbo' && working){ const [sx, sy] = P(p.x + .55, p.y + .55, 90); for(let i = 0; i < 3; i++){ const k = (t * .7 + i / 3) % 1; ell(c, sx + Math.sin(i * 2 + t) * 4, sy - k * 30, 4 + k * 6, 4 + k * 6, `rgba(255,255,255,${.75 - k * .75})`); } }
-  const [sx, sy] = P(p.x + p.w / 2, p.y + p.h / 2, p.kind === 'turbo' ? 92 : 82);
+  if(p.kind === 'turbo' && working){ const [sx, sy] = CEN.ok && MM.CEN.p[key] ? P(p.x + 1.45, p.y + .55, 118) : P(p.x + .55, p.y + .55, 90); for(let i = 0; i < 3; i++){ const k = (t * .7 + i / 3) % 1; ell(c, sx + Math.sin(i * 2 + t) * 4, sy - k * 30, 4 + k * 6, 4 + k * 6, `rgba(255,255,255,${.75 - k * .75})`); } }
+  const img = CEN.ok && MM.CEN.p[key], [sx, sy] = P(p.x + p.w / 2, p.y + p.h / 2, img ? (p.kind === 'turbo' ? 118 : 128) : (p.kind === 'turbo' ? 92 : 82));
   roofSign(c, sx, sy, p.sign);
 }
 // enfeites grandes (comprados no Bairro das Fábricas): estátua, coreto e roda-gigante
@@ -1339,9 +1339,9 @@ function carAt(c, id, x, y, t){
 function home(c, p, house, t){
   const [bx, by] = P(p.x + p.w, p.y + p.h);
   if(!house){ const [cx, cy] = P(p.x + p.w / 2, p.y + p.h / 2); c.font = '800 10px Nunito, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText('Terreno à venda', cx, cy); c.fillStyle = '#7C2D12'; c.fillText('Terreno à venda', cx, cy); }
-  else if(!pic(c, house.replace('_', '-'), bx, by, .25)) houseAt(c, house, p.x + .35, p.y + .35, p.w - .7, p.h - .85, t);
+  else if(!pic(c, house.replace('_', '-'), bx, by, .25 * p.w / 3)) houseAt(c, house, p.x + .35, p.y + .35, p.w - .7, p.h - .85, t);
 }
-function homeCar(c, p, car, t){ if(!car) return; const [bx, by] = P(p.x + 2.4, p.y + p.h + 1.2); if(!pic(c, car.replace('_', '-'), bx, by, .2)) carAt(c, car, p.x + .4, p.y + p.h + .7, t); }
+function homeCar(c, p, car, t){ if(!car) return; const [bx, by] = P(p.x + 2.6, p.y + p.h + 1.35); if(!pic(c, car.replace('_', '-'), bx, by, .24)) carAt(c, car, p.x + .4, p.y + p.h + .7, t); }
 // ícones para as lojas (desenho centrado num canvas pequeno)
 function homeIcon(c, id, x, y){ c.save(); const [ox, oy] = P(1.5, 1.43); c.translate(x - ox * .5, y - oy * .5); c.scale(.5, .5); if(!pic(c, id.replace('_', '-'), P(3, 3)[0], P(3, 3)[1], .25)) houseAt(c, id, .35, .35, 2.3, 2.15, 0); c.restore(); }
 function bigCar(c, id, x, y, s, t){ c.save(); const L = CAR_LOOK[id] || CAR_LOOK.carro_popular, [ox, oy] = P(L.len / 2, 0); c.translate(x - ox * s, y - oy * s); c.scale(s, s); if(!pic(c, id.replace('_', '-'), P(L.len / 2, .6)[0], P(L.len / 2, .6)[1], .2)) carAt(c, id, 0, 0, t); c.restore(); }
