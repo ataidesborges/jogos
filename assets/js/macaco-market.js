@@ -1997,7 +1997,9 @@ function useCode(raw){
   const gift = Object.prototype.hasOwnProperty.call(GIFT_CODES, code) ? GIFT_CODES[code] : null;
   if(!gift){ sfx('bad'); return say('Esse código não existe. Confira as letras!', false); }
   if(G.codes.includes(code)){ sfx('bad'); return say('Esse código já foi usado neste mercado.', false); }
-  G.codes.push(code); G.gems += gift.g || 0; G.money += gift.m || 0; dirty = true; sfx('win'); paintHud();
+  // fecha o teclado do tablet antes de mexer na tela e salva o prêmio na hora
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  G.codes.push(code); G.gems += gift.g || 0; G.money += gift.m || 0; sfx('win'); save(); paintHud();
   const won = [gift.m ? '💰 ' + gift.m.toLocaleString('pt-BR') : '', gift.g ? '💎 ' + gift.g.toLocaleString('pt-BR') : ''].filter(Boolean).join(' e ');
   if($('mmCodeIn')) $('mmCodeIn').value = ''; say(`Você ganhou ${won}!`, true);
 }
