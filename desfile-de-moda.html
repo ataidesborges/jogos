@@ -11,11 +11,11 @@
   .app{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:#241447}
   header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(0,0,0,.25)}
   header a{color:#fff;text-decoration:none;font-weight:800;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:14px}
-  header h1{font-size:17px;margin:0;flex:1}
+  header h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pill{background:rgba(255,255,255,.14);border-radius:999px;padding:5px 11px;font-weight:700;font-size:14px;white-space:nowrap}
-  .stage{position:relative;flex:1;min-height:440px;overflow:hidden;background:#5a189a}
-  .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .charwrap{position:absolute;left:50%;bottom:1.5%;height:96%;transform:translateX(-50%)}
+  .stage{position:relative;flex:1;min-height:360px;overflow:hidden;background:#5a189a}
+  .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.05);transition:opacity .4s} /* scale corta a borda branca das imagens */
+  .charwrap{position:absolute;left:50%;bottom:calc(16px + 1%);height:calc(95% - 16px);transform:translateX(-50%);transform-origin:50% 100%} /* 16px = parte do palco coberta pelo painel */
   .charwrap.g-menina{aspect-ratio:1050/2120}
   .charwrap.g-menino{aspect-ratio:928/1985}
   .charwrap img{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;user-select:none}
@@ -44,10 +44,12 @@
   .charwrap .acc-bag{width:32%;top:46%;left:78%;z-index:5}
   .theme{position:absolute;top:12px;left:12px;background:rgba(10,5,30,.72);border-radius:12px;padding:8px 12px;font-size:14px;z-index:6}
   .theme b{display:block;font-size:17px}
+  .theme .prog{display:block;font-size:15px;letter-spacing:2px;margin-top:2px}
+  .theme,.actions{transition:opacity .3s}
   .actions{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:6}
   .actions button,.bigbtn{border:0;border-radius:999px;padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;background:#fff;color:#3b1470;box-shadow:0 3px 10px rgba(0,0,0,.35)}
   .actions button:active,.bigbtn:active{transform:scale(.96)}
-  .result{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) translateY(20px);background:#fff;color:#3b1470;border-radius:16px;padding:10px 16px;font-weight:800;text-align:center;opacity:0;pointer-events:none;transition:.3s;z-index:7;width:max-content;max-width:92%}
+  .result{position:absolute;left:50%;top:12px;transform:translateX(-50%) translateY(-20px);background:#fff;color:#3b1470;border-radius:16px;padding:10px 16px;font-weight:800;text-align:center;opacity:0;pointer-events:none;transition:.3s;z-index:7;width:max-content;max-width:92%}
   .result.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .result .stars{font-size:26px;letter-spacing:3px}
   .panel{background:#f4f0ff;color:#2c1458;border-radius:22px 22px 0 0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));margin-top:-14px;position:relative;z-index:8}
@@ -55,19 +57,83 @@
   .cats::-webkit-scrollbar{display:none}
   .cats button{flex:0 0 auto;border:2px solid transparent;background:#e4dcff;color:#3b1470;border-radius:14px;padding:8px 11px;font-weight:800;font-size:13px;cursor:pointer}
   .cats button.on{background:#8b3dff;color:#fff;border-color:#6d28d9}
-  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:246px;overflow-y:auto;padding:2px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:8px;height:246px;overflow-y:auto;padding:2px} /* altura fixa: o personagem não muda de tamanho ao trocar de aba */
   .item{border:3px solid transparent;background:#fff;border-radius:16px;padding:6px 4px;cursor:pointer;text-align:center;color:#2c1458;box-shadow:0 2px 6px rgba(60,20,120,.12)}
   .item img{width:100%;height:64px;object-fit:contain;display:block}
   .item .nm{font-size:11.5px;font-weight:700;display:block;margin-top:2px;line-height:1.2}
+  .item{position:relative}
   .item.on{border-color:#8b3dff;background:#efe7ff}
   .row{display:flex;gap:8px;margin-top:10px}
   .bigbtn{flex:1;background:#ffb703;color:#4a2c00}
   .bigbtn.alt{background:#06d6a0;color:#04382a}
-  @media (max-height:700px){.stage{min-height:370px}.grid{max-height:196px}.item img{height:52px}}
+  @media (max-height:700px){.stage{min-height:270px}.grid{height:176px}.item img{height:48px}.item .nm{font-size:11px}}
+
+  /* ---------- passarela ---------- */
+  .runway{position:absolute;inset:0;display:none;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#4a2390 0%,#1a0b3a 55%,#0d0520 100%)}
+  .desfilando .runway{display:block}
+  .desfilando .bg{opacity:0}
+  .desfilando .theme,.desfilando .actions{opacity:0;pointer-events:none}
+  .runway .bulbs{position:absolute;top:0;left:0;right:0;height:14px;background:radial-gradient(circle,#ffe66d 0 3px,transparent 4px) 0 50%/22px 14px repeat-x;animation:blink 0.8s steps(2) infinite}
+  .runway .sign{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-weight:900;font-size:24px;letter-spacing:5px;color:#ffe3f6;text-shadow:0 0 10px #f72585,0 0 22px #f72585;white-space:nowrap}
+  .runway .carpet{position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(#7b1fa2,#f72585 70%,#ff5fa2);clip-path:polygon(41% 0,59% 0,100% 100%,0 100%)}
+  .runway .carpet::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3%;transform:translateX(-50%);background:linear-gradient(rgba(255,255,255,.15),rgba(255,255,255,.45))}
+  .runway .spot{position:absolute;top:-6%;width:70%;height:115%;background:linear-gradient(rgba(255,250,210,.38),rgba(255,250,210,0) 85%);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);transform-origin:50% 0;animation:sway 2.4s ease-in-out infinite alternate;mix-blend-mode:screen}
+  .runway .s1{left:-22%;--a:-14deg;--b:4deg}
+  .runway .s2{right:-22%;--a:14deg;--b:-4deg;animation-delay:-1.2s}
+  .runway .crowd{position:absolute;bottom:24px;font-size:30px;line-height:1.15;text-align:center;animation:hop .5s ease-in-out infinite alternate}
+  .runway .c1{left:3%} .runway .c2{right:3%;animation-delay:-.25s}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+  .flash.go{animation:flash 1s ease-out}
+  .desfilando .charwrap{animation:walk 2.6s linear both}
+  .desfilando.posando .charwrap{animation:pose .7s ease-in-out both}
+  @keyframes walk{
+    0%{transform:translateX(-50%) translateY(-36%) scale(.38) rotate(-2deg);opacity:0}
+    8%{opacity:1}
+    15%{transform:translateX(-50%) translateY(-30%) scale(.46) rotate(2deg)}
+    30%{transform:translateX(-50%) translateY(-24%) scale(.54) rotate(-2deg)}
+    45%{transform:translateX(-50%) translateY(-18%) scale(.62) rotate(2deg)}
+    60%{transform:translateX(-50%) translateY(-12%) scale(.71) rotate(-2deg)}
+    75%{transform:translateX(-50%) translateY(-6%) scale(.8) rotate(2deg)}
+    90%{transform:translateX(-50%) translateY(0) scale(.9) rotate(-1deg)}
+    100%{transform:translateX(-50%) translateY(0) scale(.9) rotate(0)}}
+  @keyframes pose{0%,100%{transform:translateX(-50%) scale(.9)}45%{transform:translateX(-50%) scale(.95) rotate(3deg)}}
+  @keyframes sway{from{transform:rotate(var(--a))}to{transform:rotate(var(--b))}}
+  @keyframes hop{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+  @keyframes blink{50%{filter:brightness(.55)}}
+  @keyframes flash{0%{opacity:0}8%{opacity:.85}22%{opacity:0}40%{opacity:.6}52%{opacity:0}72%{opacity:.4}84%,100%{opacity:0}}
+
+  /* ---------- notas dos jurados (cobre o painel durante o desfile) ---------- */
+  .judge{position:absolute;inset:0;display:none;flex-direction:column;gap:8px;background:#f4f0ff;border-radius:22px 22px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));overflow-y:auto;text-align:center}
+  .julgando .judge{display:flex}
+  .jwait{margin:auto;font-size:20px;font-weight:900;color:#6d28d9;animation:hop .6s ease-in-out infinite alternate}
+  .judges{display:flex;justify-content:center;gap:10px}
+  .jd{background:#fff;border-radius:16px;padding:6px 10px;box-shadow:0 2px 6px rgba(60,20,120,.15);min-width:84px}
+  .jd .jf{font-size:34px;line-height:1.1}
+  .jd .jn{font-size:11px;font-weight:800;color:#7a5aa8}
+  .jd .jc{font-size:30px;line-height:1.2;opacity:0;transform:scale(.3);animation:pop .35s cubic-bezier(.3,1.6,.6,1) both}
+  .jmsg{font-weight:900;font-size:16px;line-height:1.3;opacity:0;animation:fade .3s both}
+  .jmsg small{display:block;font-size:14px;font-weight:800;color:#6d28d9;margin-top:2px}
+  .jpieces{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;opacity:0;animation:fade .3s both}
+  .jp{position:relative;width:58px;background:#fff;border-radius:12px;padding:4px;border:2px solid #d9d0f0}
+  .jp.ok{border-color:#06d6a0}
+  .jp.no{border-color:#ff6b8b;background:#fff1f4}
+  .jp img,.jp .noimg{width:100%;height:40px;object-fit:contain;display:block;font-size:26px;line-height:40px}
+  .jp i{position:absolute;top:-8px;right:-8px;font-style:normal;font-size:16px}
+  .jp span{display:block;font-size:9.5px;font-weight:700;line-height:1.1;margin-top:2px}
+  .jhint{background:#fff7d6;border-radius:12px;padding:6px 10px;font-size:14px;font-weight:700;color:#6b4a00;opacity:0;animation:fade .3s both}
+  .judge .row{margin-top:auto;opacity:0;animation:fade .3s both}
+  @keyframes pop{to{opacity:1;transform:scale(1)}}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (max-height:700px){
+    .judge{gap:5px;padding-top:8px}.jd{padding:3px 8px}.jd .jf{font-size:24px}.jd .jc{font-size:22px}.jmsg{font-size:14px}.jp img,.jp .noimg{height:30px;line-height:30px;font-size:20px}.jhint{font-size:12.5px;padding:4px 8px}.judge .bigbtn{padding:8px 12px}}
+  @media (prefers-reduced-motion:reduce){
+    .desfilando .charwrap,.desfilando.posando .charwrap,.runway .spot,.runway .crowd,.runway .bulbs,.jwait{animation:none}
+    .flash.go{animation:none}
+  }
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
   <header>
     <a href="index.html">← Jogos</a>
     <h1>👗 Desfile de Moda</h1>
@@ -77,13 +143,22 @@
 
   <div class="stage" id="stage">
     <img class="bg" id="bg" alt="">
-    <div class="theme">Desafio<b id="themeName">Livre ✨</b></div>
+    <div class="runway" aria-hidden="true">
+      <div class="spot s1"></div><div class="spot s2"></div>
+      <div class="bulbs"></div>
+      <div class="sign">✨ DESFILE ✨</div>
+      <div class="carpet"></div>
+      <div class="crowd c1">👏🤩<br>📸😍</div>
+      <div class="crowd c2">😍📸<br>🤩👏</div>
+    </div>
+    <div class="theme">Desafio<b id="themeName">Livre ✨</b><span class="prog" id="themeProg"></span></div>
     <div class="actions">
       <button id="btnRandom">🎲 Surpresa</button>
       <button id="btnReset">↺ Recomeçar</button>
       <button id="btnSave">💾 Salvar</button>
     </div>
     <div class="charwrap g-menina" id="charwrap"></div>
+    <div class="flash" id="flash"></div>
     <div class="result" id="result"></div>
   </div>
 
@@ -92,8 +167,9 @@
     <div class="grid" id="grid"></div>
     <div class="row">
       <button class="bigbtn alt" id="btnChallenge">🏆 Novo desafio</button>
-      <button class="bigbtn" id="btnJudge">✨ Avaliar meu look</button>
+      <button class="bigbtn" id="btnJudge">✨ Desfilar!</button>
     </div>
+    <div class="judge" id="judge" aria-live="polite"></div>
   </div>
 </div>
 
@@ -112,7 +188,7 @@ const SAPATOS=[
   I("tenis-azul","Tênis azul","shoes",["urbano","escola","esporte"]),
   I("sapatilha","Sapatilha","shoes",["festa","escola"]),
   I("galocha","Galocha","shoes",["inverno"]),
-  I("bota-marrom","Botinha","shoes",["inverno","urbano"]),
+  I("bota-marrom","Botinha","shoes",["inverno","urbano","festa"]),
   I("sandalia-azul","Sandália","shoes",["praia","esporte"])
 ];
 const CATALOG = {
@@ -159,7 +235,7 @@ const CATALOG = {
       I("b-camiseta-azul","Camiseta estrela","top",["urbano","escola","praia"]),
       I("b-camisa-time","Camisa do time","top",["esporte"]),
       I("b-moletom-vermelho","Moletom vermelho","top",["urbano","inverno","escola"]),
-      I("b-camisa-xadrez","Camisa xadrez","top",["escola","urbano","inverno"]),
+      I("b-camisa-xadrez","Camisa xadrez","top",["escola","urbano","inverno","festa"]),
       I("b-sueter-verde","Suéter verde","top",["inverno","urbano"]),
       I("b-regata-laranja","Regata verão","top",["praia","esporte"])
     ]},
@@ -168,7 +244,7 @@ const CATALOG = {
       I("jeans-claro","Jeans claro","pants",["urbano","escola"]),
       I("b-bermuda","Bermuda cáqui","shorts",["praia","urbano","escola"]),
       I("b-shorts-esporte","Shorts de esporte","shorts",["esporte","praia"]),
-      I("legging","Calça preta","pants",["esporte","urbano","inverno"])
+      I("legging","Calça preta","pants",["esporte","urbano","inverno","festa"])
     ]},
     sapato:{label:"👟 Sapatos",items:SAPATOS},
     acessorio:{label:"🧢 Acessórios",items:[
@@ -190,6 +266,8 @@ let look={genero:"menina",...DEFAULTS.menina,cenario:"urbano",desafio:"livre"};
 let stars=+(localStorage.getItem("moda-estrelas")||0);
 let coins=+(localStorage.getItem("moda-moedas")||0);
 let cat="blusa";
+let melhor=0;        // melhor nota (0-3) já conquistada no desafio atual
+let desfilando=false;
 const $=id=>document.getElementById(id);
 const find=(c,id)=>(CATALOG[look.genero][c]?.items||[]).find(i=>i.id===id);
 
@@ -207,6 +285,7 @@ function render(){
     +(vestido?layer(vestido):layer(find("baixo",look.baixo))+layer(find("blusa",look.blusa)))
     +layer(find("sapato",look.sapato))+layer(find("acessorio",look.acessorio));
   $("themeName").textContent=THEMES[look.desafio].nome;
+  $("themeProg").textContent=look.desafio==="livre"?"":"⭐".repeat(melhor)+"☆".repeat(3-melhor);
   $("stars").textContent=stars; $("coins").textContent=coins;
 }
 function catsList(){
@@ -268,23 +347,127 @@ $("btnSave").onclick=()=>{
   salvos.push({...look}); localStorage.setItem("moda-looks",JSON.stringify(salvos));
   toast(`💾 Look salvo! Você já tem ${salvos.length} look(s) guardado(s).`);
 };
-$("btnChallenge").onclick=()=>{
-  look.desafio=pick(Object.keys(THEMES).filter(t=>t!=="livre"));
-  look.cenario=look.desafio; render(); renderGrid();
+/* ---------- som (Web Audio, sem arquivos) ---------- */
+let ac=null;
+function audio(){
+  try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==="suspended") ac.resume(); }
+  catch(e){ ac=null; }
+  return ac;
+}
+function tom(freq,at,dur=.2,vol=.14,type="triangle"){
+  const a=audio(); if(!a) return;
+  const t=a.currentTime+at, o=a.createOscillator(), g=a.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.05);
+}
+function aplausos(at=0,dur=1.8){
+  const a=audio(); if(!a) return;
+  const sr=a.sampleRate, len=Math.floor(sr*dur), buf=a.createBuffer(1,len,sr), d=buf.getChannelData(0);
+  const clap=Math.floor(sr*.03);
+  for(let c=0;c<dur*45;c++){
+    const pos=Math.floor(Math.random()*(len-clap)), env=Math.sin(Math.PI*pos/len), v=.4+Math.random()*.6;
+    for(let j=0;j<clap;j++) d[pos+j]+=(Math.random()*2-1)*Math.exp(-j/(sr*.005))*env*v;
+  }
+  const s=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain();
+  s.buffer=buf; f.type="bandpass"; f.frequency.value=1500; f.Q.value=.7; g.gain.value=.5;
+  s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime+at);
+}
+
+/* ---------- desafio ---------- */
+function novoDesafio(){
+  const temas=Object.keys(THEMES).filter(t=>t!=="livre"&&t!==look.desafio);
+  look.desafio=pick(temas); look.cenario=look.desafio; melhor=0;
+  render(); renderGrid();
   toast(`🏆 Desafio: monte um look <b>${THEMES[look.desafio].nome}</b>!`);
-};
-$("btnJudge").onclick=()=>{
-  const pecas=look.vestido
-    ?[find("vestido",look.vestido),find("sapato",look.sapato),find("acessorio",look.acessorio)]
-    :[find("blusa",look.blusa),find("baixo",look.baixo),find("sapato",look.sapato),find("acessorio",look.acessorio)];
-  let n=look.desafio==="livre"?3:Math.max(1,Math.min(3,pecas.filter(p=>p&&p.temas.includes(look.desafio)).length));
-  stars+=n; coins+=n*10;
-  localStorage.setItem("moda-estrelas",stars); localStorage.setItem("moda-moedas",coins);
+}
+$("btnChallenge").onclick=novoDesafio;
+
+function pecasDoLook(){
+  return look.vestido
+    ?[["vestido",look.vestido],["sapato",look.sapato],["acessorio",look.acessorio]]
+    :[["blusa",look.blusa],["baixo",look.baixo],["sapato",look.sapato],["acessorio",look.acessorio]];
+}
+const combina=(p,tema)=>!!p&&p.id!=="nenhum"&&p.temas.includes(tema);
+
+function dica(tema,pecas){
+  for(const [c,p] of pecas){
+    if(combina(p,tema)) continue;
+    const opcoes=CATALOG[look.genero][c].items.filter(i=>combina(i,tema));
+    if(opcoes.length) return `💡 Dica: experimente <b>${pick(opcoes).nome}</b>.`;
+    if(c==="vestido") return `💡 Dica: nenhum vestido combina com ${THEMES[tema].nome}. Que tal trocar por blusa + calça?`;
+  }
+  return "";
+}
+
+const JURADOS=[["🐱","Gata Mimi"],["🦉","Coruja Lu"],["🐰","Coelho Bob"]];
+function desfilar(){
+  if(desfilando) return;
+  desfilando=true;
+  $("result").classList.remove("show");
+  $("stage").classList.add("desfilando");
+  $("app").classList.add("julgando");
+  $("judge").innerHTML=`<div class="jwait">🎶 Desfilando na passarela...</div>`;
+  audio();
+  [523,659,784,659,523,659,784,1047].forEach((f,i)=>tom(f,i*.3,.22,.07,"square"));  // musiquinha da passarela
+  setTimeout(()=>{
+    $("stage").classList.add("posando");
+    const fl=$("flash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+    aplausos(0,1.8);
+  },2650);
+  setTimeout(mostrarNotas,3500);
+}
+$("btnJudge").onclick=desfilar;
+
+function mostrarNotas(){
+  const tema=look.desafio, livre=tema==="livre";
+  const pecas=pecasDoLook().map(([c,id])=>[c,find(c,id)]);
+  let n=0, ganho=0, msg, extra="", botoes;
+  if(!livre){
+    n=Math.min(3,pecas.filter(([,p])=>combina(p,tema)).length);
+    ganho=Math.max(0,n-melhor);
+    if(ganho){ melhor=n; stars+=ganho; coins+=ganho*10;
+      localStorage.setItem("moda-estrelas",stars); localStorage.setItem("moda-moedas",coins); }
+  }
+  const nomeTema=livre?"":THEMES[tema].nome;
+  const premio=ganho?`<small>+${ganho} ⭐ &nbsp; +${ganho*10} 🪙</small>`:"";
+  if(livre){
+    msg=`Que desfile lindo! 👏<small>Para ganhar estrelas, peça um 🏆 desafio.</small>`;
+    botoes=`<button class="bigbtn alt" data-a="novo">🏆 Quero um desafio</button><button class="bigbtn" data-a="ok">Continuar</button>`;
+  } else if(n===3){
+    msg=`Perfeito! Desafio ${nomeTema} completo! 👑${premio}`;
+    botoes=`<button class="bigbtn alt" data-a="novo">🏆 Próximo desafio</button><button class="bigbtn" data-a="ok">Continuar</button>`;
+  } else {
+    msg = n===0 ? `Hmm… nenhuma peça combina com ${nomeTema} ainda.`
+        : ganho ? (n===2?"Muito bonito! Quase perfeito! 💖":"Bonito! Dá para combinar mais! 🌈")+premio
+        : `Os jurados já deram essa nota. Troque alguma peça!`;
+    extra=dica(tema,pecas);
+    botoes=`<button class="bigbtn" data-a="ok">👗 Ajustar o look</button>`;
+  }
+  const t0=.15, passo=.45;  // tempos da revelação das notas
+  const cartoes=JURADOS.map(([f,nome],i)=>
+    `<div class="jd"><div class="jf">${f}</div><div class="jn">${nome}</div><div class="jc" style="animation-delay:${t0+i*passo}s">${livre?"👏":i<n?"⭐":"☆"}</div></div>`).join("");
+  const dFim=t0+3*passo;
+  const chips=livre?"":`<div class="jpieces" style="animation-delay:${dFim+.3}s">`+pecas.map(([c,p])=>{
+    const ok=combina(p,tema), vazio=!p||p.id==="nenhum";
+    return `<div class="jp ${ok?"ok":"no"}">${vazio?`<div class="noimg">🚫</div>`:`<img src="${A[p.id]}" alt="">`}<i>${ok?"✅":"❌"}</i><span>${vazio?"Sem acessório":p.nome}</span></div>`;
+  }).join("")+`</div>`;
+  $("judge").innerHTML=`<div class="judges">${cartoes}</div>`
+    +`<div class="jmsg" style="animation-delay:${dFim}s">${msg}</div>`+chips
+    +(extra?`<div class="jhint" style="animation-delay:${dFim+.5}s">${extra}</div>`:"")
+    +`<div class="row" style="animation-delay:${dFim+.5}s">${botoes}</div>`;
+  $("judge").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ fecharDesfile(); if(b.dataset.a==="novo") novoDesafio(); });
+  JURADOS.forEach((_,i)=>{ const at=t0+i*passo+.1; if(livre||i<n) tom(880+i*220,at,.25); else tom(220,at,.25,.1,"sine"); });
+  if(n===3) [784,988,1175,1568].forEach((f,i)=>tom(f,dFim+i*.12,.3,.12));
+  if(n===3||livre) aplausos(dFim,1.6);
   render();
-  toast(`<div class="stars">${"⭐".repeat(n)}${"☆".repeat(3-n)}</div>`
-    +(n===3?"Perfeito! Você arrasou no desfile! 👑":n===2?"Muito bonito! Quase perfeito! 💖":"Bonito! Tente combinar mais com o tema! 🌈")
-    +`<br>+${n*10} moedas 🪙`);
-};
+}
+function fecharDesfile(){
+  $("stage").classList.remove("desfilando","posando");
+  $("app").classList.remove("julgando");
+  desfilando=false;
+  render(); renderGrid();
+}
 renderCats(); renderGrid(); render();
 </script>
 </body>
