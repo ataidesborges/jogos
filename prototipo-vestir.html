@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Protótipo — Vestir com camadas</title>
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#1b1035;color:#2c1458}
+  .app{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:#241447}
+  header{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff}
+  header h1{font-size:16px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header button{border:0;border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+  header button.on{background:#ffb703;color:#4a2c00}
+  .stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at 50% 30%,#ffd6ec,#c77dff 70%,#7b2cbf);overflow:hidden}
+  .stage::after{content:"";position:absolute;left:50%;bottom:4%;width:46%;height:5%;transform:translateX(-50%);background:rgba(60,0,90,.25);border-radius:50%}
+  #boneco{position:absolute;left:50%;top:3%;height:94%;transform:translateX(-50%);z-index:1;touch-action:none}
+  #boneco.pulo{animation:pulo .35s ease-out}
+  @keyframes pulo{40%{transform:translateX(-50%) scale(1.04,0.97)}70%{transform:translateX(-50%) scale(.98,1.03)}}
+  .stage.alvo #boneco{filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 4px #fff)}
+  .dica{position:absolute;left:10px;bottom:24px;right:10px;text-align:center;font-size:12.5px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);z-index:2;pointer-events:none}
+  /* visualização das camadas */
+  .camadas{position:absolute;inset:0;z-index:3;background:rgba(20,8,45,.94);color:#fff;padding:12px;overflow-y:auto;display:none}
+  .camadas.on{display:block}
+  .camadas h2{font-size:15px;margin:0 0 4px}
+  .camadas p{font-size:12.5px;margin:0 0 10px;opacity:.85;line-height:1.35}
+  .pilha{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .cam{background:repeating-conic-gradient(#3a2766 0 25%,#2c1c52 0 50%) 0 0/16px 16px;border-radius:12px;padding:6px;text-align:center;font-size:11px;font-weight:700}
+  .cam canvas{width:100%;aspect-ratio:1/2;display:block}
+  .cam b{display:block;color:#ffb703;font-size:13px}
+  /* painel */
+  .panel{background:#f4f0ff;border-radius:22px 22px 0 0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));margin-top:-14px;position:relative;z-index:4}
+  .cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+  .cats::-webkit-scrollbar{display:none}
+  .cats button{flex:0 0 auto;border:0;background:#e4dcff;color:#3b1470;border-radius:14px;padding:8px 11px;font-weight:800;font-size:13px;cursor:pointer}
+  .cats button.on{background:#8b3dff;color:#fff}
+  .itens{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:128px;align-content:start}
+  .item{border:3px solid transparent;background:#fff;border-radius:16px;padding:4px;cursor:grab;text-align:center;box-shadow:0 2px 6px rgba(60,20,120,.12);touch-action:none;user-select:none}
+  .item canvas{width:100%;height:84px;object-fit:contain;display:block;pointer-events:none}
+  .item .x{height:84px;line-height:84px;font-size:32px}
+  .item span{font-size:11px;font-weight:700;display:block}
+  .item.on{border-color:#8b3dff;background:#efe7ff}
+  .cores{display:flex;gap:8px;margin-top:10px;min-height:36px;align-items:center;overflow-x:auto;scrollbar-width:none}
+  .cores::-webkit-scrollbar{display:none}
+  .cores small{font-weight:800;font-size:12px;color:#6d28d9;white-space:nowrap}
+  .cor{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #d9d0f0;cursor:pointer}
+  .cor.on{box-shadow:0 0 0 3px #8b3dff}
+  .fantasma{position:fixed;z-index:50;pointer-events:none;width:90px;height:90px;transform:translate(-50%,-50%) scale(1.1);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+  .fantasma.volta{transition:left .25s,top .25s,opacity .25s}
+  .fantasma.entra{transition:left .2s,top .2s,opacity .2s,transform .2s;transform:translate(-50%,-50%) scale(.4);opacity:0}
+  @media (prefers-reduced-motion:reduce){#boneco.pulo{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🧪 Protótipo: vestir com camadas</h1>
+    <button id="btnCamadas">🔍 Ver camadas</button>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="boneco" width="600" height="1200" aria-label="Personagem"></canvas>
+    <div class="dica">Arraste uma peça até a personagem (ou toque nela) e escolha a cor embaixo.</div>
+    <div class="camadas" id="camadas">
+      <h2>Como a personagem é montada</h2>
+      <p>Cada peça é uma imagem do <b>mesmo tamanho</b> do corpo-molde, já desenhada no lugar certo e com fundo transparente.
+         O jogo só empilha as imagens, nesta ordem (1 fica atrás de tudo). As peças são desenhadas em <b>tons de cinza</b>
+         e o código pinta com a cor escolhida, mantendo sombras e contornos.</p>
+      <div class="pilha" id="pilha"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="cats" id="cats"></div>
+    <div class="itens" id="itens"></div>
+    <div class="cores" id="cores"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Protótipo do sistema de camadas para o Desfile de Moda.
+   Toda a arte aqui é SVG simples desenhado em cinza sobre o
+   mesmo molde (viewBox 300x600). Na versão final, cada peça
+   vira uma imagem PNG/WebP do mesmo tamanho do molde.
+   ============================================================ */
+const W=600, H=1200;                 // tamanho de todas as camadas (2x o viewBox)
+const L='stroke="#555" stroke-width="3" stroke-linejoin="round"';   // contorno
+const C='fill="#ececec"';            // cinza claro: vira a cor escolhida
+const S='fill="none" stroke="#a9a9a9" stroke-width="3" stroke-linecap="round"'; // dobras/sombras
+
+/* ---- corpo-molde (pintado com o tom de pele) ---- */
+const CORPO=`
+  <circle cx="80" cy="135" r="13" ${C} ${L}/><circle cx="220" cy="135" r="13" ${C} ${L}/>
+  <rect x="135" y="185" width="30" height="40" ${C} ${L}/>
+  <rect x="74" y="222" width="24" height="120" rx="12" ${C} ${L}/>
+  <rect x="202" y="222" width="24" height="120" rx="12" ${C} ${L}/>
+  <circle cx="86" cy="345" r="14" ${C} ${L}/><circle cx="214" cy="345" r="14" ${C} ${L}/>
+  <rect x="112" y="320" width="34" height="222" rx="14" ${C} ${L}/>
+  <rect x="154" y="320" width="34" height="222" rx="14" ${C} ${L}/>
+  <ellipse cx="126" cy="546" rx="23" ry="12" ${C} ${L}/><ellipse cx="174" cy="546" rx="23" ry="12" ${C} ${L}/>
+  <path d="M100 220 Q150 206 200 220 L205 330 L95 330 Z" ${C} ${L}/>
+  <circle cx="150" cy="125" r="70" ${C} ${L}/>
+  <path d="M120 200 Q150 212 180 200" ${S}/>`;
+/* roupa neutra de baixo (não muda de cor) */
+const NEUTRA=`
+  <path d="M104 222 Q150 212 196 222 L200 305 L100 305 Z" fill="#fbfbfb" stroke="#cfcfcf" stroke-width="3"/>
+  <path d="M96 300 L204 300 L208 350 L156 350 L150 336 L144 350 L92 350 Z" fill="#fbfbfb" stroke="#cfcfcf" stroke-width="3"/>`;
+/* rosto (cores fixas) */
+const ROSTO=`
+  <path d="M110 112 Q124 104 138 110 M162 110 Q176 104 190 112" fill="none" stroke="#5a3b2a" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="125" cy="135" rx="10" ry="13" fill="#3a2a20"/><ellipse cx="175" cy="135" rx="10" ry="13" fill="#3a2a20"/>
+  <circle cx="129" cy="130" r="4" fill="#fff"/><circle cx="179" cy="130" r="4" fill="#fff"/>
+  <circle cx="108" cy="160" r="11" fill="#ff7aa2" opacity=".45"/><circle cx="192" cy="160" r="11" fill="#ff7aa2" opacity=".45"/>
+  <path d="M136 164 Q150 178 164 164" fill="none" stroke="#a0414a" stroke-width="4" stroke-linecap="round"/>`;
+
+/* ---- peças (cinza; cada uma pode ter parte de trás e da frente) ---- */
+const FRANJA=`<path d="M78 128 Q78 52 150 50 Q222 52 222 128 Q206 96 182 92 Q166 110 142 96 Q118 112 100 100 Q88 112 78 128 Z" ${C} ${L}/>
+  <path d="M120 66 Q112 80 112 96 M160 62 Q170 74 172 90" ${S}/>`;
+const PECAS={
+  cabelo:[
+    {id:"curto", nome:"Chanel",
+      tras:`<path d="M74 130 Q72 48 150 46 Q228 48 226 130 L230 205 Q150 222 70 205 Z" ${C} ${L}/>`,
+      frente:FRANJA},
+    {id:"longo", nome:"Longo",
+      tras:`<path d="M70 130 Q68 42 150 42 Q232 42 230 130 L242 335 Q150 352 58 335 Z" ${C} ${L}/><path d="M90 220 L86 320 M210 220 L214 320" ${S}/>`,
+      frente:FRANJA+`<path d="M80 120 Q66 200 84 272 L102 262 Q92 196 98 128 Z" ${C} ${L}/><path d="M220 120 Q234 200 216 272 L198 262 Q208 196 202 128 Z" ${C} ${L}/>`},
+    {id:"coque", nome:"Coque",
+      tras:`<circle cx="150" cy="40" r="34" ${C} ${L}/>`,
+      frente:`<path d="M78 130 Q76 56 150 54 Q224 56 222 130 Q214 100 196 84 Q150 70 104 84 Q86 100 78 130 Z" ${C} ${L}/><path d="M130 30 Q150 44 170 30" ${S}/>`}
+  ],
+  blusa:[
+    {id:"nenhum", nome:"Nenhuma"},
+    {id:"camiseta", nome:"Camiseta",
+      frente:`<path d="M98 218 Q150 204 202 218 L234 232 L240 270 L210 276 L207 338 L93 338 L90 276 L60 270 L66 232 Z" ${C} ${L}/>
+        <path d="M130 214 Q150 234 170 214" fill="none" stroke="#555" stroke-width="3"/><path d="M120 300 Q140 290 150 310 M178 250 Q186 270 182 300" ${S}/>`},
+    {id:"moletom", nome:"Moletom",
+      frente:`<rect x="68" y="222" width="34" height="124" rx="15" ${C} ${L}/><rect x="198" y="222" width="34" height="124" rx="15" ${C} ${L}/>
+        <path d="M96 216 Q150 202 204 216 L210 348 L90 348 Z" ${C} ${L}/>
+        <path d="M116 212 Q150 246 184 212" fill="none" stroke="#555" stroke-width="5"/>
+        <path d="M118 290 L182 290 L188 330 L112 330 Z" fill="none" stroke="#555" stroke-width="3"/>
+        <path d="M70 330 L100 330 M200 330 L230 330 M92 340 L208 340" ${S}/>`}
+  ],
+  baixo:[
+    {id:"nenhum", nome:"Nenhum"},
+    {id:"calca", nome:"Calça",
+      frente:`<path d="M106 316 L194 316 L196 540 L156 540 L150 368 L144 540 L104 540 Z" ${C} ${L}/>
+        <path d="M106 334 L194 334" stroke="#555" stroke-width="3"/><path d="M128 380 L126 520 M172 380 L174 520" ${S}/>`},
+    {id:"saia", nome:"Saia",
+      frente:`<path d="M102 314 L198 314 L220 424 L80 424 Z" ${C} ${L}/>
+        <path d="M102 330 L198 330" stroke="#555" stroke-width="3"/><path d="M125 336 L115 420 M150 336 L150 420 M175 336 L185 420" ${S}/>`}
+  ],
+  sapato:[
+    {id:"nenhum", nome:"Descalço"},
+    {id:"tenis", nome:"Tênis",
+      frente:`<rect x="100" y="526" width="50" height="32" rx="12" ${C} ${L}/><rect x="150" y="526" width="50" height="32" rx="12" ${C} ${L}/>
+        <path d="M102 550 L148 550 M152 550 L198 550" stroke="#555" stroke-width="3"/><path d="M118 534 L132 534 M168 534 L182 534" ${S}/>`},
+    {id:"bota", nome:"Bota",
+      frente:`<rect x="107" y="448" width="42" height="110" rx="10" ${C} ${L}/><rect x="151" y="448" width="42" height="110" rx="10" ${C} ${L}/>
+        <path d="M107 466 L149 466 M151 466 L193 466" stroke="#555" stroke-width="3"/>`}
+  ],
+  acessorio:[
+    {id:"nenhum", nome:"Nenhum"},
+    {id:"laco", nome:"Laço",
+      frente:`<path d="M190 70 L160 50 L162 92 Z M190 70 L220 50 L218 92 Z" ${C} ${L}/><circle cx="190" cy="70" r="11" ${C} ${L}/>`},
+    {id:"oculos", nome:"Óculos",
+      frente:`<circle cx="125" cy="136" r="21" fill="#ffffff" fill-opacity=".25" stroke="#666" stroke-width="7"/>
+        <circle cx="175" cy="136" r="21" fill="#ffffff" fill-opacity=".25" stroke="#666" stroke-width="7"/>
+        <path d="M146 134 Q150 128 154 134 M104 132 L84 128 M196 132 L216 128" fill="none" stroke="#666" stroke-width="6"/>`}
+  ]
+};
+const CATS=[
+  {id:"pele",      label:"🧑 Pele"},
+  {id:"cabelo",    label:"💇 Cabelo"},
+  {id:"blusa",     label:"👕 Blusa"},
+  {id:"baixo",     label:"👖 Calça e saia"},
+  {id:"sapato",    label:"👟 Sapato"},
+  {id:"acessorio", label:"🎀 Acessório"}
+];
+const CORES={
+  pele:["#ffe0c7","#f6c9a2","#e3a77c","#c68457","#9a5f3a","#6b3f25"],
+  cabelo:["#3a2418","#6b3e22","#b5722f","#f2c46d","#222222","#e8506e","#7b5cff"],
+  roupa:["#ff6b8b","#ffb703","#06d6a0","#3a86ff","#8b3dff","#ef476f","#ffffff","#333333"]
+};
+/* ordem de empilhamento: 1 fica atrás de tudo */
+const ORDEM=[
+  {nome:"Cabelo (trás)", cat:"cabelo",    parte:"tras"},
+  {nome:"Corpo",         cat:"pele"},
+  {nome:"Roupa neutra",  fixo:NEUTRA},
+  {nome:"Calça / saia",  cat:"baixo",     parte:"frente"},
+  {nome:"Sapato",        cat:"sapato",    parte:"frente"},
+  {nome:"Blusa",         cat:"blusa",     parte:"frente"},
+  {nome:"Rosto",         fixo:ROSTO},
+  {nome:"Cabelo (frente)",cat:"cabelo",   parte:"frente"},
+  {nome:"Acessório",     cat:"acessorio", parte:"frente"}
+];
+
+const estado={
+  pecas:{cabelo:"longo",blusa:"camiseta",baixo:"saia",sapato:"tenis",acessorio:"laco"},
+  cores:{pele:CORES.pele[1],cabelo:CORES.cabelo[1],blusa:"#ff6b8b",baixo:"#3a86ff",sapato:"#ffffff",acessorio:"#8b3dff"}
+};
+let cat="blusa";
+const $=id=>document.getElementById(id);
+const paleta=c=>c==="pele"?CORES.pele:c==="cabelo"?CORES.cabelo:CORES.roupa;
+const peca=(c,id)=>(PECAS[c]||[]).find(p=>p.id===id);
+
+/* ---- imagens: SVG -> Image (na versão final, seriam arquivos .webp) ---- */
+const imgs=new Map();
+function svgImg(chave,interno){
+  if(imgs.has(chave)) return imgs.get(chave);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 600" width="${W}" height="${H}">${interno}</svg>`;
+  const im=new Image(); im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  imgs.set(chave,im); return im;
+}
+/* registra todas as imagens e espera carregar */
+function todasImagens(){
+  svgImg("corpo",CORPO); svgImg("neutra",NEUTRA); svgImg("rosto",ROSTO);
+  for(const c in PECAS) for(const p of PECAS[c]) for(const parte of ["tras","frente"]) if(p[parte]) svgImg(`${c}/${p.id}/${parte}`,p[parte]);
+  return Promise.all([...imgs.values()].map(im=>im.decode().catch(()=>{})));
+}
+
+/* ---- a técnica de pintar: cinza x cor (multiply) e recorta pelo formato da peça ---- */
+const tintCache=new Map();
+function pintada(chave,cor){
+  const k=chave+"|"+cor;
+  if(tintCache.has(k)) return tintCache.get(k);
+  const im=imgs.get(chave), cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const x=cv.getContext("2d");
+  x.drawImage(im,0,0);
+  x.globalCompositeOperation="multiply"; x.fillStyle=cor; x.fillRect(0,0,W,H);   // cinza claro vira a cor, contorno fica escuro
+  x.globalCompositeOperation="destination-in"; x.drawImage(im,0,0);              // devolve a transparência original
+  tintCache.set(k,cv); return cv;
+}
+
+/* devolve a imagem (já pintada) de uma camada, ou null */
+function imagemDaCamada(cm){
+  if(cm.fixo) return imgs.get(cm.fixo===NEUTRA?"neutra":"rosto");
+  if(cm.cat==="pele") return pintada("corpo",estado.cores.pele);
+  const p=peca(cm.cat,estado.pecas[cm.cat]);
+  if(!p||!p[cm.parte]) return null;
+  return pintada(`${cm.cat}/${p.id}/${cm.parte}`,estado.cores[cm.cat]);
+}
+
+function desenharBoneco(){
+  const x=$("boneco").getContext("2d"); x.clearRect(0,0,W,H);
+  for(const cm of ORDEM){ const im=imagemDaCamada(cm); if(im) x.drawImage(im,0,0); }
+  if($("camadas").classList.contains("on")) desenharPilha();
+}
+function desenharPilha(){
+  $("pilha").innerHTML="";
+  ORDEM.forEach((cm,i)=>{
+    const d=document.createElement("div"); d.className="cam";
+    const cv=document.createElement("canvas"); cv.width=W/4; cv.height=H/4;
+    const im=imagemDaCamada(cm); if(im) cv.getContext("2d").drawImage(im,0,0,W/4,H/4);
+    d.innerHTML=`<b>${i+1}</b>`; d.appendChild(cv);
+    d.insertAdjacentHTML("beforeend",`<span>${cm.nome}${im?"":" (vazio)"}</span>`);
+    $("pilha").appendChild(d);
+  });
+}
+
+/* miniatura de uma peça: junta trás + frente e recorta só a área desenhada */
+const AREA={cabelo:[50,20,200,340],blusa:[55,195,190,160],baixo:[75,305,150,250],sapato:[95,440,110,125],acessorio:[80,40,145,110]};
+function miniatura(c,p){
+  const cv=document.createElement("canvas"); cv.width=160; cv.height=168;
+  const x=cv.getContext("2d");
+  if(c==="pele"){ x.drawImage(pintada("corpo",p),60,0,180,180,10,4,140,140); return cv; }
+  const [ax,ay,aw,ah]=AREA[c], esc=Math.min(cv.width/aw,cv.height/ah)/2;
+  const dw=aw*2*esc, dh=ah*2*esc;
+  for(const parte of ["tras","frente"]) if(p[parte])
+    x.drawImage(pintada(`${c}/${p.id}/${parte}`,estado.cores[c]),ax*2,ay*2,aw*2,ah*2,(cv.width-dw)/2,(cv.height-dh)/2,dw,dh);
+  return cv;
+}
+
+/* ---- interface ---- */
+function renderCats(){
+  $("cats").innerHTML=CATS.map(c=>`<button data-c="${c.id}" class="${c.id===cat?"on":""}">${c.label}</button>`).join("");
+  $("cats").querySelectorAll("button").forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderCats();renderItens();renderCores();});
+}
+function renderItens(){
+  const g=$("itens"); g.innerHTML="";
+  if(cat==="pele"){
+    const d=document.createElement("div"); d.style.cssText="grid-column:1/-1;font-size:13px;font-weight:700;padding:8px;line-height:1.4";
+    d.innerHTML="O corpo também é uma camada em cinza. Escolha o tom de pele nas bolinhas embaixo: o mesmo desenho serve para todos os tons.";
+    g.appendChild(d); return;
+  }
+  PECAS[cat].forEach(p=>{
+    const b=document.createElement("div"); b.className="item"+(estado.pecas[cat]===p.id?" on":"");
+    b.dataset.id=p.id;
+    if(p.id==="nenhum") b.innerHTML=`<div class="x">🚫</div>`; else b.appendChild(miniatura(cat,p));
+    b.insertAdjacentHTML("beforeend",`<span>${p.nome}</span>`);
+    arrastavel(b,cat,p);
+    g.appendChild(b);
+  });
+}
+function renderCores(){
+  const el=$("cores");
+  const p=cat==="pele"?null:peca(cat,estado.pecas[cat]);
+  if(cat!=="pele"&&(!p||p.id==="nenhum")){ el.innerHTML=`<small>Escolha uma peça para trocar a cor 🎨</small>`; return; }
+  el.innerHTML=`<small>🎨 Cor:</small>`+paleta(cat).map(c=>`<button class="cor${estado.cores[cat]===c?" on":""}" style="background:${c}" data-cor="${c}" aria-label="cor ${c}"></button>`).join("");
+  el.querySelectorAll(".cor").forEach(b=>b.onclick=()=>{estado.cores[cat]=b.dataset.cor;desenharBoneco();renderItens();renderCores();});
+}
+function vestir(c,id){
+  estado.pecas[c]=id;
+  const bn=$("boneco"); bn.classList.remove("pulo"); void bn.offsetWidth; bn.classList.add("pulo");
+  desenharBoneco(); renderItens(); renderCores();
+}
+
+/* ---- arrastar e soltar (toque também funciona) ---- */
+function sobreBoneco(x,y){
+  const r=$("boneco").getBoundingClientRect();
+  return x>r.left+r.width*.1&&x<r.right-r.width*.1&&y>r.top&&y<r.bottom;
+}
+function arrastavel(el,c,p){
+  el.onpointerdown=ev=>{
+    const x0=ev.clientX, y0=ev.clientY; let fant=null;
+    el.setPointerCapture(ev.pointerId);
+    el.onpointermove=e=>{
+      if(!fant&&Math.hypot(e.clientX-x0,e.clientY-y0)>8){
+        fant=document.createElement("div"); fant.className="fantasma";
+        const src=el.querySelector("canvas");
+        if(src){ const cv=document.createElement("canvas"); cv.width=src.width; cv.height=src.height; cv.getContext("2d").drawImage(src,0,0); cv.style.cssText="width:100%;height:100%"; fant.appendChild(cv); }
+        else fant.innerHTML=`<div style="font-size:50px;text-align:center;line-height:90px">🚫</div>`;
+        document.body.appendChild(fant);
+      }
+      if(fant){ fant.style.left=e.clientX+"px"; fant.style.top=e.clientY+"px";
+        $("stage").classList.toggle("alvo",sobreBoneco(e.clientX,e.clientY)); }
+    };
+    el.onpointerup=el.onpointercancel=e=>{
+      el.onpointermove=el.onpointerup=el.onpointercancel=null;
+      $("stage").classList.remove("alvo");
+      if(!fant){ vestir(c,p.id); return; }                       // foi só um toque
+      if(e.type==="pointerup"&&sobreBoneco(e.clientX,e.clientY)){   // soltou na personagem: "gruda"
+        const r=$("boneco").getBoundingClientRect();
+        fant.classList.add("entra"); fant.style.left=(r.left+r.width/2)+"px"; fant.style.top=(r.top+r.height/2)+"px";
+        vestir(c,p.id);
+      } else {                                                    // soltou fora: volta para a prateleira
+        const r=el.getBoundingClientRect();
+        fant.classList.add("volta"); fant.style.left=(r.left+r.width/2)+"px"; fant.style.top=(r.top+r.height/2)+"px"; fant.style.opacity="0";
+      }
+      setTimeout(()=>fant.remove(),280);
+    };
+  };
+}
+
+$("btnCamadas").onclick=()=>{
+  const on=$("camadas").classList.toggle("on");
+  $("btnCamadas").classList.toggle("on",on);
+  $("btnCamadas").textContent=on?"✖ Fechar":"🔍 Ver camadas";
+  if(on) desenharPilha();
+};
+
+todasImagens().then(()=>{ renderCats(); renderItens(); renderCores(); desenharBoneco(); });
+</script>
+</body>
+</html>
